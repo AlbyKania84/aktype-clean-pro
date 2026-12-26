@@ -24,6 +24,8 @@ private open class FakeWork(private val user: String = "2000") : ShellOperations
     override fun deleteOrphan(path: String) = "tolak $path"
     override fun listCacheFolders(packages: List<String>) = List(5_000) { "$packages\t$it" }
     override fun allowAutoConnect() = ""
+    override fun removeApp(user: Int, packageName: String) = "$user hapus $packageName"
+    override fun restoreApp(user: Int, packageName: String) = "$user pulihkan $packageName"
 }
 
 /** Sambungan sungguhan lewat pipa, seperti yang diberikan ADB atau su. */
@@ -169,7 +171,7 @@ class PathsTest {
     @Test
     fun `daftar operasi tetap`() {
         assertEquals(
-            listOf("IDENTIFY", "TRIM_CACHES", "LIST_ORPHANS", "DELETE_ORPHAN", "LIST_CACHE_FOLDERS", "ALLOW_AUTO_CONNECT"),
+            listOf("IDENTIFY", "TRIM_CACHES", "LIST_ORPHANS", "DELETE_ORPHAN", "LIST_CACHE_FOLDERS", "ALLOW_AUTO_CONNECT", "REMOVE_APP", "RESTORE_APP"),
             ShellOp.entries.map { it.name },
         )
         val output = java.io.ByteArrayOutputStream()
@@ -198,6 +200,8 @@ class PathsTest {
         assertEquals("Kode keluar 1\nFailure", link.trimCaches())
         assertEquals(listOf("é/a", "é/b"), link.listOrphans(listOf("a", "b")))
         assertEquals("tolak /x", link.deleteOrphan("/x"))
+        assertEquals("10 hapus a.b", link.removeApp(10, "a.b"))
+        assertEquals("0 pulihkan a.b", link.restoreApp(0, "a.b"))
         assertEquals(5_000, link.listCacheFolders(listOf("p")).size)
         assertEquals("", link.allowAutoConnect())
         link.close()

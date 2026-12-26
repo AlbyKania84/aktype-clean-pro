@@ -32,6 +32,12 @@ interface ShellOperations {
 
     /** Memberi aplikasi ini sendiri izin menyalakan debugging nirkabel. Kosong bila berhasil. */
     fun allowAutoConnect(): String
+
+    /** Menghapus aplikasi untuk satu pengguna. Kosong bila perintahnya diterima, selain itu alasannya. */
+    fun removeApp(user: Int, packageName: String): String
+
+    /** Memasang kembali aplikasi bawaan yang masih ada di partisi sistem. */
+    fun restoreApp(user: Int, packageName: String): String
 }
 
 /** Dijalankan di proses shell atau root, bukan di proses aplikasi. */
@@ -50,6 +56,32 @@ class ShellWork : ShellOperations {
             "pm", "grant", BuildConfig.APPLICATION_ID, "android.permission.WRITE_SECURE_SETTINGS",
         )
         return if (code == 0) "" else output.lineSequence().firstOrNull { it.isNotBlank() } ?: "Ditolak Android"
+    }
+
+    override fun removeApp(user: Int, packageName: String): String {
+        appProblem(user, packageName)?.let { return it }
+        AppRules.fixed[packageName]?.let { return it }
+        return reply(run("pm", "uninstall", "--user", "$user", packageName)) { it.contains("Success") }
+    }
+
+    override fun restoreApp(user: Int, packageName: String): String {
+        appProblem(user, packageName)?.let { return it }
+        return reply(run("cmd", "package", "install-existing", "--user", "$user", packageName)) {
+            it.contains("installed for user")
+        }
+    }
+
+    private fun appProblem(user: Int, packageName: String): String? = when {
+        user !in 0..999 -> "Pengguna tidak dikenal"
+        !AppRules.isPackageName(packageName) -> "Nama paket tidak wajar"
+        else -> null
+    }
+
+    private fun reply(result: Pair<Int?, String>, accepted: (String) -> Boolean): String {
+        val (code, output) = result
+        if (code == null) return "Android tidak menjawab"
+        if (code == 0 && accepted(output)) return ""
+        return AppRules.refusal(output)
     }
 
     override fun listOrphans(knownPackages: List<String>): List<String> {

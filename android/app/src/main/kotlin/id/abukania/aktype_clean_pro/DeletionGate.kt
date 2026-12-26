@@ -15,7 +15,7 @@ class DeletionGate(private val read: () -> String?, private val write: (String) 
 
     /** Null bila file boleh dihapus. Dibaca ulang tepat sebelum setiap penghapusan. */
     fun refusal(): String? =
-        if (mode == CleanMode.FULL) null else "Mode Hanya cache aktif, jadi file tidak dihapus"
+        if (mode == CleanMode.FULL) null else "Mode Hanya cache aktif, jadi tidak ada yang dihapus"
 
     /** Selama [block] berjalan mode tidak bisa diganti. */
     suspend fun <T> session(block: suspend () -> T): T {
@@ -71,6 +71,10 @@ class FileRemover(private val gate: DeletionGate) {
     /** Folder aplikasi yang sudah dicopot, dihapus proses shell. */
     fun orphan(path: String, shell: ShellOperations): String? =
         gate.refusal() ?: shell.deleteOrphan(path).ifEmpty { null }
+
+    /** Aplikasi untuk satu pengguna, dihapus proses shell. */
+    fun app(user: Int, packageName: String, shell: ShellOperations): String? =
+        gate.refusal() ?: shell.removeApp(user, packageName).ifEmpty { null }
 
     /** Benar bila semua kelompok disetujui. [ask] membuka dialog sampah Android. */
     suspend fun <T> trash(items: List<T>, ask: suspend (List<T>) -> Boolean): Boolean =

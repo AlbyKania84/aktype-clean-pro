@@ -19,6 +19,8 @@ Stream<LicenseEntry> _bundledLicenses() async* {
   const files = {
     'Oxanium': 'assets/fonts/Oxanium-OFL.txt',
     'Manrope': 'assets/fonts/Manrope-OFL.txt',
+    'Universal Android Debloater NG (daftar aplikasi)':
+        'assets/licenses/uad-ng-gpl-3.0.txt',
     'Shizuku API': 'assets/licenses/shizuku-api.txt',
     'LibADB Android': 'assets/licenses/libadb-android.txt',
     'Spake2-Java': 'assets/licenses/spake2-java.txt',

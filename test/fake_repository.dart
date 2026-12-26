@@ -433,6 +433,57 @@ class FakeRepository implements CleanerRepository {
   Future<void> openShizuku() async {}
   @override
   Future<void> openAppInfo(String packageName) async {}
+
+  List<ManagedApp> managed = sampleManaged();
+  int listSize = 5417;
+  ({List<String> packages, List<String> consented})? removedWith;
+  List<String>? restoredWith;
+  String? stopAfterFirst;
+
+  @override
+  Future<ManagedApps> managedApps() async =>
+      ManagedApps(apps: managed, listDate: '2026-12-23', listSize: listSize);
+  @override
+  Future<Uint8List?> appIcon(String packageName) async => null;
+  @override
+  Future<AppActionReport> removeApps(
+    List<String> packages,
+    List<String> consented,
+  ) async {
+    removedWith = (packages: packages, consented: consented);
+    return _switch(packages, installed: false);
+  }
+
+  @override
+  Future<AppActionReport> restoreApps(List<String> packages) async {
+    restoredWith = packages;
+    return _switch(packages, installed: true);
+  }
+
+  AppActionReport _switch(List<String> packages, {required bool installed}) {
+    final done = stopAfterFirst == null ? packages : packages.take(1).toList();
+    final labels = {for (final app in managed) app.packageName: app.label};
+    managed = [
+      for (final app in managed)
+        if (!done.contains(app.packageName))
+          app
+        else if (app.system)
+          managedApp(
+            app.label,
+            app.packageName,
+            app.risk,
+            installed: installed,
+            description: app.description,
+          ),
+    ];
+    return AppActionReport(
+      items: [
+        for (final name in done)
+          AppActionItem(packageName: name, label: labels[name]!, done: true),
+      ],
+      stopped: stopAfterFirst,
+    );
+  }
 }
 
 const cardRoot = '/storage/1234-ABCD';
@@ -729,4 +780,53 @@ List<HistoryEntry> sampleHistory() => [
     ],
     omittedFiles: 0,
   ),
+];
+
+ManagedApp managedApp(
+  String label,
+  String packageName,
+  AppRisk risk, {
+  bool installed = true,
+  bool system = true,
+  String? locked,
+  String description = '',
+  List<String> neededBy = const [],
+}) => ManagedApp(
+  packageName: packageName,
+  label: label,
+  installed: installed,
+  system: system,
+  updated: false,
+  enabled: true,
+  risk: risk,
+  description: description,
+  neededBy: neededBy,
+  needsOwnConsent:
+      risk == AppRisk.risky ||
+      risk == AppRisk.danger ||
+      (risk == AppRisk.unknown && system),
+  locked: locked,
+  sizeBytes: installed ? 48000000 : null,
+  dataBytes: installed ? 12000000 : null,
+);
+
+List<ManagedApp> sampleManaged() => [
+  managedApp(
+    'Analytics',
+    'com.miui.analytics',
+    AppRisk.safe,
+    description: 'Contoh penjelasan. Safe to remove.',
+  ),
+  managedApp('Browser', 'com.contoh.browser', AppRisk.safe),
+  managedApp('Galeri', 'com.contoh.galeri', AppRisk.careful),
+  managedApp('Peluncur', 'com.contoh.peluncur', AppRisk.risky),
+  managedApp(
+    'UI Sistem',
+    'com.android.systemui',
+    AppRisk.danger,
+    locked: 'Bagian inti Android',
+  ),
+  managedApp('Layanan pabrik', 'com.contoh.pabrik', AppRisk.unknown),
+  managedApp('Game', 'com.game.uji', AppRisk.unknown, system: false),
+  managedApp('Musik', 'com.contoh.musik', AppRisk.safe, installed: false),
 ];

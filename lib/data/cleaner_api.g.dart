@@ -317,9 +317,13 @@ enum PathChoice { auto, shizuku, adb, root }
 /// Disimpan dan ditegakkan di sisi Android, bukan hanya di layar.
 enum CleanMode { cacheOnly, full }
 
-enum HistorySource { clean, analyzer, duplicates }
+enum HistorySource { clean, analyzer, duplicates, appsRemoved, appsRestored }
 
-enum FileOutcome { pending, deleted, trashed, failed, skipped }
+enum FileOutcome { pending, deleted, trashed, failed, skipped, restored }
+
+/// Tingkat risiko menghapus aplikasi. Urutannya dari yang paling ringan;
+/// [unknown] berarti tidak ada di daftar dan tidak pernah disebut aman.
+enum AppRisk { safe, careful, risky, danger, unknown }
 
 enum WorkPhase {
   scanApps,
@@ -341,7 +345,7 @@ enum StorageCategory {
 }
 
 /// [sample] dihitung per file; [compare] dan [verify] per byte yang dibaca.
-enum AnalyzePhase { apps, files, delete, sample, compare, verify }
+enum AnalyzePhase { apps, files, delete, sample, compare, verify, manage }
 
 enum VolumeKind { internal, sdCard, usb, other }
 
@@ -2333,6 +2337,296 @@ class DuplicatePlan {
 }
 
 /// Ringkasan satu penghapusan. Semua angka dari pengukuran atau hasil nyata.
+class ManagedApp {
+  ManagedApp({
+    required this.packageName,
+    required this.label,
+    required this.installed,
+    required this.system,
+    required this.updated,
+    required this.enabled,
+    required this.risk,
+    required this.description,
+    required this.neededBy,
+    required this.needsOwnConsent,
+    this.locked,
+    this.sizeBytes,
+    this.dataBytes,
+  });
+
+  String packageName;
+
+  String label;
+
+  /// Salah berarti dihapus untuk pengguna ini, tetapi masih ada di HP.
+  bool installed;
+
+  /// Aplikasi bawaan HP.
+  bool system;
+
+  /// Aplikasi bawaan yang pernah diperbarui.
+  bool updated;
+
+  bool enabled;
+
+  AppRisk risk;
+
+  /// Penjelasan asli dari daftar, berbahasa Inggris. Bisa kosong.
+  String description;
+
+  /// Nama aplikasi terpasang yang membutuhkannya menurut daftar.
+  List<String> neededBy;
+
+  /// Harus disetujui satu per satu.
+  bool needsOwnConsent;
+
+  /// Alasan tidak bisa dihapus. Null bila bisa.
+  String? locked;
+
+  /// Null bila tidak terukur.
+  int? sizeBytes;
+
+  /// Data dan cache, bagian yang ruangnya kembali untuk aplikasi bawaan.
+  int? dataBytes;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      packageName,
+      label,
+      installed,
+      system,
+      updated,
+      enabled,
+      risk,
+      description,
+      neededBy,
+      needsOwnConsent,
+      locked,
+      sizeBytes,
+      dataBytes,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static ManagedApp decode(Object result) {
+    result as List<Object?>;
+    return ManagedApp(
+      packageName: result[0]! as String,
+      label: result[1]! as String,
+      installed: result[2]! as bool,
+      system: result[3]! as bool,
+      updated: result[4]! as bool,
+      enabled: result[5]! as bool,
+      risk: result[6]! as AppRisk,
+      description: result[7]! as String,
+      neededBy: (result[8]! as List<Object?>).cast<String>(),
+      needsOwnConsent: result[9]! as bool,
+      locked: result[10] as String?,
+      sizeBytes: result[11] as int?,
+      dataBytes: result[12] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ManagedApp || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(installed, other.installed) &&
+        _deepEquals(system, other.system) &&
+        _deepEquals(updated, other.updated) &&
+        _deepEquals(enabled, other.enabled) &&
+        _deepEquals(risk, other.risk) &&
+        _deepEquals(description, other.description) &&
+        _deepEquals(neededBy, other.neededBy) &&
+        _deepEquals(needsOwnConsent, other.needsOwnConsent) &&
+        _deepEquals(locked, other.locked) &&
+        _deepEquals(sizeBytes, other.sizeBytes) &&
+        _deepEquals(dataBytes, other.dataBytes);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ManagedApp(packageName: $packageName, label: $label, installed: $installed, system: $system, updated: $updated, enabled: $enabled, risk: $risk, description: $description, neededBy: $neededBy, needsOwnConsent: $needsOwnConsent, locked: $locked, sizeBytes: $sizeBytes, dataBytes: $dataBytes)';
+  }
+}
+
+class ManagedApps {
+  ManagedApps({
+    required this.apps,
+    required this.listDate,
+    required this.listSize,
+  });
+
+  List<ManagedApp> apps;
+
+  /// Tanggal daftar keamanan, bentuk tahun-bulan-hari.
+  String listDate;
+
+  /// Nol bila daftarnya tidak terbaca.
+  int listSize;
+
+  List<Object?> _toList() {
+    return <Object?>[apps, listDate, listSize];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static ManagedApps decode(Object result) {
+    result as List<Object?>;
+    return ManagedApps(
+      apps: (result[0]! as List<Object?>).cast<ManagedApp>(),
+      listDate: result[1]! as String,
+      listSize: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ManagedApps || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(apps, other.apps) &&
+        _deepEquals(listDate, other.listDate) &&
+        _deepEquals(listSize, other.listSize);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ManagedApps(apps: $apps, listDate: $listDate, listSize: $listSize)';
+  }
+}
+
+class AppActionItem {
+  AppActionItem({
+    required this.packageName,
+    required this.label,
+    required this.done,
+    this.reason,
+  });
+
+  String packageName;
+
+  String label;
+
+  /// Diperiksa dari keadaan Android sesudah perintah, bukan dari balasannya.
+  bool done;
+
+  String? reason;
+
+  List<Object?> _toList() {
+    return <Object?>[packageName, label, done, reason];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AppActionItem decode(Object result) {
+    result as List<Object?>;
+    return AppActionItem(
+      packageName: result[0]! as String,
+      label: result[1]! as String,
+      done: result[2]! as bool,
+      reason: result[3] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AppActionItem || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(done, other.done) &&
+        _deepEquals(reason, other.reason);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AppActionItem(packageName: $packageName, label: $label, done: $done, reason: $reason)';
+  }
+}
+
+class AppActionReport {
+  AppActionReport({required this.items, this.stopped});
+
+  List<AppActionItem> items;
+
+  /// Alasan berhenti di tengah, misalnya jalurnya terputus.
+  String? stopped;
+
+  List<Object?> _toList() {
+    return <Object?>[items, stopped];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AppActionReport decode(Object result) {
+    result as List<Object?>;
+    return AppActionReport(
+      items: (result[0]! as List<Object?>).cast<AppActionItem>(),
+      stopped: result[1] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AppActionReport || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(items, other.items) &&
+        _deepEquals(stopped, other.stopped);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AppActionReport(items: $items, stopped: $stopped)';
+  }
+}
+
 class HistorySummary {
   HistorySummary({
     required this.id,
@@ -2788,119 +3082,134 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is FileOutcome) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    } else if (value is WorkPhase) {
+    } else if (value is AppRisk) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    } else if (value is StorageCategory) {
+    } else if (value is WorkPhase) {
       buffer.putUint8(136);
       writeValue(buffer, value.index);
-    } else if (value is AnalyzePhase) {
+    } else if (value is StorageCategory) {
       buffer.putUint8(137);
       writeValue(buffer, value.index);
-    } else if (value is VolumeKind) {
+    } else if (value is AnalyzePhase) {
       buffer.putUint8(138);
       writeValue(buffer, value.index);
-    } else if (value is CopyPlace) {
+    } else if (value is VolumeKind) {
       buffer.putUint8(139);
       writeValue(buffer, value.index);
-    } else if (value is StorageInfo) {
+    } else if (value is CopyPlace) {
       buffer.putUint8(140);
-      writeValue(buffer, value.encode());
-    } else if (value is FolderSize) {
+      writeValue(buffer, value.index);
+    } else if (value is StorageInfo) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is AppCache) {
+    } else if (value is FolderSize) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    } else if (value is JunkFile) {
+    } else if (value is AppCache) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    } else if (value is PermissionStatus) {
+    } else if (value is JunkFile) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    } else if (value is ScanResult) {
+    } else if (value is PermissionStatus) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    } else if (value is CleanRequest) {
+    } else if (value is ScanResult) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    } else if (value is FailedItem) {
+    } else if (value is CleanRequest) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    } else if (value is FolderChange) {
+    } else if (value is FailedItem) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    } else if (value is AppChange) {
+    } else if (value is FolderChange) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    } else if (value is KindChange) {
+    } else if (value is AppChange) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    } else if (value is CleanResult) {
+    } else if (value is KindChange) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    } else if (value is ConnectionTest) {
+    } else if (value is CleanResult) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    } else if (value is WorkProgress) {
+    } else if (value is ConnectionTest) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    } else if (value is AnalyzeProgress) {
+    } else if (value is WorkProgress) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    } else if (value is CategoryTotal) {
+    } else if (value is AnalyzeProgress) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    } else if (value is StorageVolumeInfo) {
+    } else if (value is CategoryTotal) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    } else if (value is SpaceChange) {
+    } else if (value is StorageVolumeInfo) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    } else if (value is StorageOverview) {
+    } else if (value is SpaceChange) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    } else if (value is AppUsage) {
+    } else if (value is StorageOverview) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    } else if (value is StorageItem) {
+    } else if (value is AppUsage) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    } else if (value is DeletePlan) {
+    } else if (value is StorageItem) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    } else if (value is DeleteReport) {
+    } else if (value is DeletePlan) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateCopy) {
+    } else if (value is DeleteReport) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateGroup) {
+    } else if (value is DuplicateCopy) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateResult) {
+    } else if (value is DuplicateGroup) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlanItem) {
+    } else if (value is DuplicateResult) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlan) {
+    } else if (value is DuplicatePlanItem) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    } else if (value is HistorySummary) {
+    } else if (value is DuplicatePlan) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryApp) {
+    } else if (value is ManagedApp) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryFile) {
+    } else if (value is ManagedApps) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryEntry) {
+    } else if (value is AppActionItem) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryList) {
+    } else if (value is AppActionReport) {
       buffer.putUint8(172);
+      writeValue(buffer, value.encode());
+    } else if (value is HistorySummary) {
+      buffer.putUint8(173);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryApp) {
+      buffer.putUint8(174);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryFile) {
+      buffer.putUint8(175);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryEntry) {
+      buffer.putUint8(176);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryList) {
+      buffer.putUint8(177);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -2930,84 +3239,95 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : FileOutcome.values[value];
       case 135:
         final value = readValue(buffer) as int?;
-        return value == null ? null : WorkPhase.values[value];
+        return value == null ? null : AppRisk.values[value];
       case 136:
         final value = readValue(buffer) as int?;
-        return value == null ? null : StorageCategory.values[value];
+        return value == null ? null : WorkPhase.values[value];
       case 137:
         final value = readValue(buffer) as int?;
-        return value == null ? null : AnalyzePhase.values[value];
+        return value == null ? null : StorageCategory.values[value];
       case 138:
         final value = readValue(buffer) as int?;
-        return value == null ? null : VolumeKind.values[value];
+        return value == null ? null : AnalyzePhase.values[value];
       case 139:
         final value = readValue(buffer) as int?;
-        return value == null ? null : CopyPlace.values[value];
+        return value == null ? null : VolumeKind.values[value];
       case 140:
-        return StorageInfo.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : CopyPlace.values[value];
       case 141:
-        return FolderSize.decode(readValue(buffer)!);
+        return StorageInfo.decode(readValue(buffer)!);
       case 142:
-        return AppCache.decode(readValue(buffer)!);
+        return FolderSize.decode(readValue(buffer)!);
       case 143:
-        return JunkFile.decode(readValue(buffer)!);
+        return AppCache.decode(readValue(buffer)!);
       case 144:
-        return PermissionStatus.decode(readValue(buffer)!);
+        return JunkFile.decode(readValue(buffer)!);
       case 145:
-        return ScanResult.decode(readValue(buffer)!);
+        return PermissionStatus.decode(readValue(buffer)!);
       case 146:
-        return CleanRequest.decode(readValue(buffer)!);
+        return ScanResult.decode(readValue(buffer)!);
       case 147:
-        return FailedItem.decode(readValue(buffer)!);
+        return CleanRequest.decode(readValue(buffer)!);
       case 148:
-        return FolderChange.decode(readValue(buffer)!);
+        return FailedItem.decode(readValue(buffer)!);
       case 149:
-        return AppChange.decode(readValue(buffer)!);
+        return FolderChange.decode(readValue(buffer)!);
       case 150:
-        return KindChange.decode(readValue(buffer)!);
+        return AppChange.decode(readValue(buffer)!);
       case 151:
-        return CleanResult.decode(readValue(buffer)!);
+        return KindChange.decode(readValue(buffer)!);
       case 152:
-        return ConnectionTest.decode(readValue(buffer)!);
+        return CleanResult.decode(readValue(buffer)!);
       case 153:
-        return WorkProgress.decode(readValue(buffer)!);
+        return ConnectionTest.decode(readValue(buffer)!);
       case 154:
-        return AnalyzeProgress.decode(readValue(buffer)!);
+        return WorkProgress.decode(readValue(buffer)!);
       case 155:
-        return CategoryTotal.decode(readValue(buffer)!);
+        return AnalyzeProgress.decode(readValue(buffer)!);
       case 156:
-        return StorageVolumeInfo.decode(readValue(buffer)!);
+        return CategoryTotal.decode(readValue(buffer)!);
       case 157:
-        return SpaceChange.decode(readValue(buffer)!);
+        return StorageVolumeInfo.decode(readValue(buffer)!);
       case 158:
-        return StorageOverview.decode(readValue(buffer)!);
+        return SpaceChange.decode(readValue(buffer)!);
       case 159:
-        return AppUsage.decode(readValue(buffer)!);
+        return StorageOverview.decode(readValue(buffer)!);
       case 160:
-        return StorageItem.decode(readValue(buffer)!);
+        return AppUsage.decode(readValue(buffer)!);
       case 161:
-        return DeletePlan.decode(readValue(buffer)!);
+        return StorageItem.decode(readValue(buffer)!);
       case 162:
-        return DeleteReport.decode(readValue(buffer)!);
+        return DeletePlan.decode(readValue(buffer)!);
       case 163:
-        return DuplicateCopy.decode(readValue(buffer)!);
+        return DeleteReport.decode(readValue(buffer)!);
       case 164:
-        return DuplicateGroup.decode(readValue(buffer)!);
+        return DuplicateCopy.decode(readValue(buffer)!);
       case 165:
-        return DuplicateResult.decode(readValue(buffer)!);
+        return DuplicateGroup.decode(readValue(buffer)!);
       case 166:
-        return DuplicatePlanItem.decode(readValue(buffer)!);
+        return DuplicateResult.decode(readValue(buffer)!);
       case 167:
-        return DuplicatePlan.decode(readValue(buffer)!);
+        return DuplicatePlanItem.decode(readValue(buffer)!);
       case 168:
-        return HistorySummary.decode(readValue(buffer)!);
+        return DuplicatePlan.decode(readValue(buffer)!);
       case 169:
-        return HistoryApp.decode(readValue(buffer)!);
+        return ManagedApp.decode(readValue(buffer)!);
       case 170:
-        return HistoryFile.decode(readValue(buffer)!);
+        return ManagedApps.decode(readValue(buffer)!);
       case 171:
-        return HistoryEntry.decode(readValue(buffer)!);
+        return AppActionItem.decode(readValue(buffer)!);
       case 172:
+        return AppActionReport.decode(readValue(buffer)!);
+      case 173:
+        return HistorySummary.decode(readValue(buffer)!);
+      case 174:
+        return HistoryApp.decode(readValue(buffer)!);
+      case 175:
+        return HistoryFile.decode(readValue(buffer)!);
+      case 176:
+        return HistoryEntry.decode(readValue(buffer)!);
+      case 177:
         return HistoryList.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -3760,6 +4080,90 @@ class CleanerHostApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as DeleteReport;
+  }
+
+  /// Semua aplikasi, termasuk bawaan yang sudah dihapus untuk pengguna ini.
+  Future<ManagedApps> managedApps() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.managedApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as ManagedApps;
+  }
+
+  /// PNG kecil, atau null.
+  Future<Uint8List?> appIcon(String packageName) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.appIcon$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as Uint8List?;
+  }
+
+  /// [consented] berisi paket berisiko yang disetujui satu per satu.
+  Future<AppActionReport> removeApps(
+    List<String> packages,
+    List<String> consented,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.removeApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packages, consented],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AppActionReport;
+  }
+
+  Future<AppActionReport> restoreApps(List<String> packages) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.restoreApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packages],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AppActionReport;
   }
 
   /// JPEG kecil untuk foto dan video, atau null.

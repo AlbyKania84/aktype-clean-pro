@@ -16,7 +16,10 @@ import kotlin.concurrent.schedule
 import kotlin.system.exitProcess
 
 /** Daftar tetap operasi yang bisa lewat sambungan ADB dan root. */
-enum class ShellOp { IDENTIFY, TRIM_CACHES, LIST_ORPHANS, DELETE_ORPHAN, LIST_CACHE_FOLDERS, ALLOW_AUTO_CONNECT }
+enum class ShellOp {
+    IDENTIFY, TRIM_CACHES, LIST_ORPHANS, DELETE_ORPHAN, LIST_CACHE_FOLDERS, ALLOW_AUTO_CONNECT,
+    REMOVE_APP, RESTORE_APP,
+}
 
 /**
  * Dijalankan `app_process` sebagai shell atau root. Kode pembersihnya sama dengan jalur
@@ -68,6 +71,8 @@ object ShellLink {
                     ShellOp.DELETE_ORPHAN -> listOf(work.deleteOrphan(arguments.single()))
                     ShellOp.LIST_CACHE_FOLDERS -> work.listCacheFolders(arguments)
                     ShellOp.ALLOW_AUTO_CONNECT -> listOf(work.allowAutoConnect())
+                    ShellOp.REMOVE_APP -> listOf(work.removeApp(arguments[0].toInt(), arguments[1]))
+                    ShellOp.RESTORE_APP -> listOf(work.restoreApp(arguments[0].toInt(), arguments[1]))
                 }
                 replies.writeByte(0)
                 replies.writeTexts(result)
@@ -138,6 +143,10 @@ class RemoteOperations(
     override fun deleteOrphan(path: String) = call(ShellOp.DELETE_ORPHAN, listOf(path)).single()
     override fun listCacheFolders(packages: List<String>) = call(ShellOp.LIST_CACHE_FOLDERS, packages)
     override fun allowAutoConnect() = call(ShellOp.ALLOW_AUTO_CONNECT, timeoutMs = 20_000).single()
+    override fun removeApp(user: Int, packageName: String) =
+        call(ShellOp.REMOVE_APP, listOf("$user", packageName), timeoutMs = 200_000).single()
+    override fun restoreApp(user: Int, packageName: String) =
+        call(ShellOp.RESTORE_APP, listOf("$user", packageName), timeoutMs = 200_000).single()
 
     @Synchronized
     private fun call(op: ShellOp, arguments: List<String> = emptyList(), timeoutMs: Long = 120_000): List<String> {

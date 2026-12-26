@@ -212,7 +212,7 @@ void main() {
     tester.view.devicePixelRatio = 2;
     await run(tester, 600);
     final items = find.byWidgetPredicate((w) => w is PopupMenuItem);
-    expect(items, findsNWidgets(7));
+    expect(items, findsNWidgets(8));
     final icons = <IconData?>{};
     for (final element in items.evaluate()) {
       expect(element.size!.height, greaterThanOrEqualTo(48));
@@ -227,7 +227,7 @@ void main() {
             .icon,
       );
     }
-    expect(icons, hasLength(7), reason: 'tiap menu ikonnya berbeda');
+    expect(icons, hasLength(8), reason: 'tiap menu ikonnya berbeda');
     await shot(tester, '64_menu_besar');
     expect(tester.takeException(), isNull);
   });

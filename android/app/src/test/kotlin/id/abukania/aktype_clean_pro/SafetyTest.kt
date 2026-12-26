@@ -28,6 +28,8 @@ class SafetyTest {
         override fun deleteOrphan(path: String) = "".also { deleted += path }
         override fun listCacheFolders(packages: List<String>) = emptyList<String>()
         override fun allowAutoConnect() = ""
+        override fun removeApp(user: Int, packageName: String) = "".also { deleted += packageName }
+        override fun restoreApp(user: Int, packageName: String) = ""
     }
 
     // Mode

@@ -42,16 +42,16 @@ class _ModeScreenState extends State<ModeScreen> {
             CleanMode.cacheOnly,
             Icons.lock_outline,
             'Hanya cache',
-            'Hanya cache aplikasi yang bisa dihapus. File sisa dan Analisis '
-                'penyimpanan bisa dilihat, tetapi tombol hapusnya dimatikan.',
+            'Hanya cache aplikasi yang bisa dihapus. File dan daftar aplikasi '
+                'bisa dilihat, tetapi tombol hapusnya dimatikan.',
           ),
           const SizedBox(height: 12),
           _card(
             CleanMode.full,
             Icons.lock_open,
             'Lengkap',
-            'Cache, file sisa, dan file yang Anda pilih di Analisis '
-                'penyimpanan. Tidak ada file yang tercentang otomatis.',
+            'Cache, file sisa, serta file dan aplikasi yang Anda pilih. '
+                'Tidak ada yang tercentang otomatis.',
           ),
           if (changed && full) ...[
             const SizedBox(height: 24),
@@ -59,7 +59,8 @@ class _ModeScreenState extends State<ModeScreen> {
             const SizedBox(height: 6),
             Text(
               'Hanya foto, video, dan audio yang terdaftar di galeri masuk '
-              'sampah Android. File lain yang Anda pilih dihapus permanen.',
+              'sampah Android. File lain yang Anda pilih dihapus permanen. '
+              'Aplikasi yang Anda hapus kehilangan datanya.',
               style: text.bodyMedium?.copyWith(color: Neon.text),
             ),
             const SizedBox(height: 8),

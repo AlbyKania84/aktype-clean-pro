@@ -16,6 +16,8 @@ class ShellCleaner : IShellCleaner.Stub() {
     override fun trimCaches() = work.trimCaches()
     override fun deleteOrphan(path: String) = work.deleteOrphan(path)
     override fun allowAutoConnect() = work.allowAutoConnect()
+    override fun removeApp(user: Int, packageName: String) = work.removeApp(user, packageName)
+    override fun restoreApp(user: Int, packageName: String) = work.restoreApp(user, packageName)
 
     override fun listOrphans(knownPackages: Array<String>): Array<String> =
         work.listOrphans(knownPackages.toList()).toTypedArray()
@@ -30,6 +32,8 @@ class ShizukuOperations(private val service: IShellCleaner) : ShellOperations {
     override fun trimCaches(): String = service.trimCaches()
     override fun deleteOrphan(path: String): String = service.deleteOrphan(path)
     override fun allowAutoConnect(): String = service.allowAutoConnect()
+    override fun removeApp(user: Int, packageName: String): String = service.removeApp(user, packageName)
+    override fun restoreApp(user: Int, packageName: String): String = service.restoreApp(user, packageName)
 
     override fun listOrphans(knownPackages: List<String>) =
         service.listOrphans(knownPackages.toTypedArray()).toList()

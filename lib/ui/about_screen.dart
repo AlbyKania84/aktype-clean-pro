@@ -73,8 +73,18 @@ class AboutScreen extends StatelessWidget {
           ),
           _section(
             context,
+            'Manajer aplikasi',
+            'Menghapus aplikasi untuk pengguna ini saja, hanya di mode Lengkap '
+                'dan setelah disetujui. Aplikasi bawaan bisa dipulihkan, tetapi '
+                'datanya tidak. Paket yang dibutuhkan Android dikunci. Tingkat '
+                'risikonya dari daftar Universal Android Debloater NG (GPL-3.0) '
+                'yang disertakan di aplikasi ini, tidak diunduh.',
+          ),
+          _section(
+            context,
             'Yang tidak disentuh',
-            'Akun dan data aplikasi. Foto, video, dokumen, dan isi WhatsApp '
+            'Akun dan data aplikasi, kecuali aplikasi yang Anda hapus sendiri. '
+                'Foto, video, dokumen, dan isi WhatsApp '
                 'tidak pernah dianggap sampah atau dipilih otomatis. '
                 'Android bisa menolak menghapus sebagian cache, dan aplikasi '
                 'akan membuat cache baru saat dipakai lagi.',

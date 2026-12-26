@@ -40,6 +40,13 @@ abstract interface class CleanerRepository {
   Future<DuplicateResult> currentDuplicates();
   Future<DuplicatePlan> planDuplicates(List<String> paths);
   Future<DeleteReport> runDuplicates(int planId);
+  Future<ManagedApps> managedApps();
+  Future<Uint8List?> appIcon(String packageName);
+  Future<AppActionReport> removeApps(
+    List<String> packages,
+    List<String> consented,
+  );
+  Future<AppActionReport> restoreApps(List<String> packages);
   Future<Uint8List?> preview(String path, int size);
   Future<String?> openFile(String path);
   Future<bool> openLink(String address);
@@ -142,6 +149,19 @@ class AndroidCleanerRepository implements CleanerRepository {
   @override
   Future<DeleteReport> runDuplicates(int planId) =>
       _guard(() => _api.runDuplicates(planId));
+  @override
+  Future<ManagedApps> managedApps() => _guard(_api.managedApps);
+  @override
+  Future<Uint8List?> appIcon(String packageName) =>
+      _guard(() => _api.appIcon(packageName));
+  @override
+  Future<AppActionReport> removeApps(
+    List<String> packages,
+    List<String> consented,
+  ) => _guard(() => _api.removeApps(packages, consented));
+  @override
+  Future<AppActionReport> restoreApps(List<String> packages) =>
+      _guard(() => _api.restoreApps(packages));
   @override
   Future<Uint8List?> preview(String path, int size) =>
       _guard(() => _api.preview(path, size));

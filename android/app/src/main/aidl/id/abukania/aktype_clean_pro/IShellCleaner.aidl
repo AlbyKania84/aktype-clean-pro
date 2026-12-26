@@ -11,4 +11,6 @@ interface IShellCleaner {
     String[] listCacheFolders(in String[] packages) = 4;
     String identify() = 5;
     String allowAutoConnect() = 6;
+    String removeApp(int user, String packageName) = 7;
+    String restoreApp(int user, String packageName) = 8;
 }

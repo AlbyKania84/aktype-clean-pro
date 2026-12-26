@@ -305,7 +305,8 @@ class HistoryNote internal constructor(
             cacheMeasured = cacheKnown && apps.any { it.afterBytes != null },
             cacheFreedBytes = shrunk.sumOf { it.beforeBytes - it.afterBytes!! },
             cacheApps = shrunk.size.toLong(),
-            deletedCount = count(FileOutcome.DELETED), deletedBytes = bytes(FileOutcome.DELETED),
+            // Aplikasi yang dipulihkan ikut dihitung di sini; sumber catatannya membedakan keduanya.
+            deletedCount = count(FileOutcome.DELETED) + count(FileOutcome.RESTORED), deletedBytes = bytes(FileOutcome.DELETED),
             trashedCount = count(FileOutcome.TRASHED), trashedBytes = bytes(FileOutcome.TRASHED),
             failedCount = count(FileOutcome.FAILED), pendingCount = count(FileOutcome.PENDING),
             path = path, finishedMs = finishedMs,

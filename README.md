@@ -1,8 +1,8 @@
 # Aktype Clean Pro
 
 Pembersih cache dan file sisa untuk HP pribadi (Android 11 ke atas). Cache semua
-aplikasi dihapus sekali tekan lewat Shizuku, ADB bawaan, atau root. Tidak untuk
-Play Store.
+aplikasi dihapus sekali tekan lewat Shizuku, ADB bawaan, atau root. Ada juga Manajer
+aplikasi untuk menghapus dan memulihkan aplikasi bawaan. Tidak untuk Play Store.
 
 ## Menjalankan
 
@@ -40,8 +40,9 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Belum terbukti di HP
 
-Versi 1.6.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
+Versi 1.7.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
 
+- Menghapus aplikasi bawaan. Emulatornya menolak (`only root can delete system app for a particular user`), jadi penghapusan yang berhasil, keadaannya setelah HP dinyalakan ulang, dan nasib pembaruan aplikasi bawaan belum pernah terlihat. Yang terbukti: penolakannya dilaporkan, aplikasi yang dipasang sendiri terhapus, dan `install-existing` memulihkan.
 - Penyandingan ADB bawaan dan Sambung otomatis.
 - Jalur Shizuku setelah kodenya disusun ulang di 1.4.0.
 - Jalur root. Emulatornya tidak di-root, jadi jalur ini belum pernah dijalankan sungguhan.
@@ -106,6 +107,15 @@ Versi 1.6.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14
 - Untuk media di galeri, pemeriksaan itu dilakukan tepat sebelum permintaan ke Android. Setelah masuk sampah, salinan yang disimpan diperiksa lagi.
 - Semua jalur penghapusan bergiliran lewat `Safety.turn`.
 - Layar menampilkan 1.000 kelompok terbesar; totalnya tetap menghitung semua.
+
+## Manajer aplikasi
+
+- Menghapus dengan `pm uninstall --user`, memulihkan dengan `cmd package install-existing --user`, satu per satu. Setelah tiap perintah, keadaannya dibaca lagi dari Android; balasan perintah saja tidak dipercaya.
+- Hanya di mode Lengkap. Memulihkan boleh di kedua mode.
+- `AppRules.kt` memegang paket yang dikunci beserta alasannya, dan memeriksanya lagi tepat sebelum tiap penghapusan. Daftar tetapnya juga diperiksa di proses shell.
+- Berisiko dan Belum dikenal perlu persetujuan per aplikasi. Paket yang tidak ada di daftar tidak pernah disebut aman; bila daftarnya rusak, semuanya Belum dikenal.
+- Tingkat risiko berasal dari `android/app/src/main/res/raw/uad_lists.json`, salinan utuh `resources/assets/uad_lists.json` dari [Universal Android Debloater NG](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) pada commit `3ad76093ac019a39a71a0bb36c34fcd348031762` (23 Desember 2026), SHA-256 `bf4afd3107a6fe3c8dcce4835b563dcc9a7257b962cb0c9a8b75aad1749a3015`. Lisensinya GPL-3.0, teksnya di `assets/licenses/uad-ng-gpl-3.0.txt`. Tidak ada yang diunduh saat aplikasi berjalan.
+- `AppChanger.kt` menjalankan dan mencatat Riwayat; `AppManager.kt` membaca daftar aplikasi dari Android; layarnya di `lib/ui/apps`.
 
 ## Dukung pengembang
 

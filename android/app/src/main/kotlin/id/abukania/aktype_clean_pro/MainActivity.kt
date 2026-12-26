@@ -36,6 +36,9 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private val duplicates by lazy {
         DuplicateCleaner(analyzer, volumes, trashBin, safety) { analyzeSink?.success(it) }
     }
+    private val appManager by lazy {
+        AppManager(applicationContext, paths, safety, { engine.hasUsageAccess }) { analyzeSink?.success(it) }
+    }
     @Volatile private var volumeSink: CleanerApiPigeonEventSink<Boolean>? = null
     private val volumes by lazy { Volumes(applicationContext) { volumeSink?.success(true) } }
     private val outside = OutsideOpener(this) { volumes.list() }
@@ -239,6 +242,23 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     override suspend fun planDuplicates(paths: List<String>): DuplicatePlan = duplicates.plan(paths)
 
     override suspend fun runDuplicates(planId: Long): DeleteReport = duplicates.run(planId)
+
+    override suspend fun managedApps(): ManagedApps = appManager.apps()
+
+    override suspend fun appIcon(packageName: String): ByteArray? =
+        withContext(Dispatchers.IO) { appManager.icon(packageName) }
+
+    override suspend fun removeApps(packages: List<String>, consented: List<String>): AppActionReport =
+        shellAction { appManager.remove(packages, consented) }
+
+    override suspend fun restoreApps(packages: List<String>): AppActionReport =
+        shellAction { appManager.restore(packages) }
+
+    private suspend fun shellAction(action: suspend () -> AppActionReport): AppActionReport = try {
+        action()
+    } catch (e: IOException) {
+        throw FlutterError("jalur", e.message ?: "Sambungan gagal")
+    }
 
     override suspend fun preview(path: String, size: Long): ByteArray? =
         withContext(Dispatchers.IO) { outside.preview(path, size.toInt().coerceIn(64, 1024)) }

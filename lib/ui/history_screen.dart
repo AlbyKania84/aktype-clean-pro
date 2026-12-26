@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/cleaner_repository.dart';
 import '../util/format.dart';
+import 'apps/restore_button.dart';
 import 'analyzer/category_style.dart' show groupDigits, placedPath, spaceText;
 import 'cleaner_view_model.dart';
 import 'history_text.dart';
@@ -88,7 +89,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Semua yang pernah dihapus aplikasi ini. Catatannya '
+                      'Semua yang pernah dihapus atau dipulihkan aplikasi ini. Catatannya '
                       'hanya tersimpan di HP ini.',
                       style: text.bodyMedium?.copyWith(color: Neon.text),
                     ),
@@ -187,6 +188,7 @@ class _HistoryEntryScreenState extends State<HistoryEntryScreen> {
   );
 
   List<Widget Function()> _rows(HistoryEntry entry) {
+    if (entry.summary.aboutApps) return _appRows(entry);
     final apps = [
       for (final app in entry.apps) (app: app, change: appChange(app)),
     ]..sort((a, b) => _freed(b.app).compareTo(_freed(a.app)));
@@ -234,6 +236,32 @@ class _HistoryEntryScreenState extends State<HistoryEntryScreen> {
       if (_showRest)
         for (final row in rest)
           () => _row(row.app.label, row.change.text, Neon.textSoft),
+    ];
+  }
+
+  List<Widget Function()> _appRows(HistoryEntry entry) {
+    final labels = {for (final app in entry.apps) app.packageName: app.label};
+    return [
+      () => _header(entry.summary),
+      () => _section('Aplikasi'),
+      for (final app in entry.files)
+        () => _row(
+          labels[app.path] ?? app.path,
+          '${app.path}\n${appOutcome(app)}',
+          switch (app.outcome) {
+            FileOutcome.deleted => Neon.orange,
+            FileOutcome.restored => Neon.cyan,
+            _ => Neon.textSoft,
+          },
+        ),
+      if (entry.summary.source == HistorySource.appsRemoved)
+        () => RestoreButton(
+          repository: widget.repository,
+          packages: {
+            for (final app in entry.files)
+              if (app.outcome != FileOutcome.failed) app.path,
+          },
+        ),
     ];
   }
 

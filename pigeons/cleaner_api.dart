@@ -19,9 +19,13 @@ enum PathChoice { auto, shizuku, adb, root }
 /// Disimpan dan ditegakkan di sisi Android, bukan hanya di layar.
 enum CleanMode { cacheOnly, full }
 
-enum HistorySource { clean, analyzer, duplicates }
+enum HistorySource { clean, analyzer, duplicates, appsRemoved, appsRestored }
 
-enum FileOutcome { pending, deleted, trashed, failed, skipped }
+enum FileOutcome { pending, deleted, trashed, failed, skipped, restored }
+
+/// Tingkat risiko menghapus aplikasi. Urutannya dari yang paling ringan;
+/// [unknown] berarti tidak ada di daftar dan tidak pernah disebut aman.
+enum AppRisk { safe, careful, risky, danger, unknown }
 
 enum WorkPhase {
   scanApps,
@@ -292,7 +296,7 @@ enum StorageCategory {
 }
 
 /// [sample] dihitung per file; [compare] dan [verify] per byte yang dibaca.
-enum AnalyzePhase { apps, files, delete, sample, compare, verify }
+enum AnalyzePhase { apps, files, delete, sample, compare, verify, manage }
 
 class AnalyzeProgress {
   AnalyzeProgress({
@@ -545,6 +549,93 @@ class DuplicatePlan {
 }
 
 /// Ringkasan satu penghapusan. Semua angka dari pengukuran atau hasil nyata.
+class ManagedApp {
+  ManagedApp({
+    required this.packageName,
+    required this.label,
+    required this.installed,
+    required this.system,
+    required this.updated,
+    required this.enabled,
+    required this.risk,
+    required this.description,
+    required this.neededBy,
+    required this.needsOwnConsent,
+    this.locked,
+    this.sizeBytes,
+    this.dataBytes,
+  });
+  String packageName;
+  String label;
+
+  /// Salah berarti dihapus untuk pengguna ini, tetapi masih ada di HP.
+  bool installed;
+
+  /// Aplikasi bawaan HP.
+  bool system;
+
+  /// Aplikasi bawaan yang pernah diperbarui.
+  bool updated;
+  bool enabled;
+  AppRisk risk;
+
+  /// Penjelasan asli dari daftar, berbahasa Inggris. Bisa kosong.
+  String description;
+
+  /// Nama aplikasi terpasang yang membutuhkannya menurut daftar.
+  List<String> neededBy;
+
+  /// Harus disetujui satu per satu.
+  bool needsOwnConsent;
+
+  /// Alasan tidak bisa dihapus. Null bila bisa.
+  String? locked;
+
+  /// Null bila tidak terukur.
+  int? sizeBytes;
+
+  /// Data dan cache, bagian yang ruangnya kembali untuk aplikasi bawaan.
+  int? dataBytes;
+}
+
+class ManagedApps {
+  ManagedApps({
+    required this.apps,
+    required this.listDate,
+    required this.listSize,
+  });
+  List<ManagedApp> apps;
+
+  /// Tanggal daftar keamanan, bentuk tahun-bulan-hari.
+  String listDate;
+
+  /// Nol bila daftarnya tidak terbaca.
+  int listSize;
+}
+
+class AppActionItem {
+  AppActionItem({
+    required this.packageName,
+    required this.label,
+    required this.done,
+    this.reason,
+  });
+  String packageName;
+  String label;
+
+  /// Diperiksa dari keadaan Android sesudah perintah, bukan dari balasannya.
+  bool done;
+  String? reason;
+}
+
+class AppActionReport {
+  AppActionReport({required this.items, this.stopped});
+  List<AppActionItem> items;
+
+  /// Alasan berhenti di tengah, misalnya jalurnya terputus.
+  String? stopped;
+}
+
 class HistorySummary {
   HistorySummary({
     required this.id,
@@ -777,6 +868,21 @@ abstract class CleanerHostApi {
 
   @async
   DeleteReport runDuplicates(int planId);
+
+  /// Semua aplikasi, termasuk bawaan yang sudah dihapus untuk pengguna ini.
+  @async
+  ManagedApps managedApps();
+
+  /// PNG kecil, atau null.
+  @async
+  Uint8List? appIcon(String packageName);
+
+  /// [consented] berisi paket berisiko yang disetujui satu per satu.
+  @async
+  AppActionReport removeApps(List<String> packages, List<String> consented);
+
+  @async
+  AppActionReport restoreApps(List<String> packages);
 
   /// JPEG kecil untuk foto dan video, atau null.
   @async

@@ -5,7 +5,15 @@ import '../util/format.dart';
 extension HistoryText on HistorySummary {
   int get _files => deletedCount + trashedCount + failedCount + pendingCount;
 
-  String get title => source == HistorySource.analyzer
+  bool get aboutApps =>
+      source == HistorySource.appsRemoved ||
+      source == HistorySource.appsRestored;
+
+  String get title => source == HistorySource.appsRemoved
+      ? 'Aplikasi dihapus'
+      : source == HistorySource.appsRestored
+      ? 'Aplikasi dipulihkan'
+      : source == HistorySource.analyzer
       ? 'Analisis penyimpanan'
       : source == HistorySource.duplicates
       ? 'File duplikat'
@@ -34,12 +42,21 @@ extension HistoryText on HistorySummary {
           : 'Tidak ada cache yang mengecil'
     else if (cacheIncluded && !interrupted && !running)
       'Perubahan cache tidak terukur',
-    if (deletedCount > 0)
-      '$deletedCount file dihapus permanen, ${formatBytes(deletedBytes)}',
-    if (trashedCount > 0)
-      '$trashedCount file masuk sampah Android, ${formatBytes(trashedBytes)}',
-    if (failedCount > 0) '$failedCount file gagal dihapus',
-    if (pendingCount > 0) '$pendingCount file tidak tercatat hasilnya',
+    if (aboutApps) ...[
+      if (deletedCount > 0)
+        source == HistorySource.appsRemoved
+            ? '$deletedCount aplikasi dihapus'
+            : '$deletedCount aplikasi dipulihkan',
+      if (failedCount > 0) '$failedCount aplikasi gagal',
+      if (pendingCount > 0) '$pendingCount aplikasi tidak tercatat hasilnya',
+    ] else ...[
+      if (deletedCount > 0)
+        '$deletedCount file dihapus permanen, ${formatBytes(deletedBytes)}',
+      if (trashedCount > 0)
+        '$trashedCount file masuk sampah Android, ${formatBytes(trashedBytes)}',
+      if (failedCount > 0) '$failedCount file gagal dihapus',
+      if (pendingCount > 0) '$pendingCount file tidak tercatat hasilnya',
+    ],
   ];
 }
 
@@ -77,4 +94,11 @@ String fileOutcome(HistoryFile file) => switch (file.outcome) {
   FileOutcome.failed => 'Gagal dihapus: ${file.reason ?? 'tanpa alasan'}',
   FileOutcome.skipped => 'Tidak dihapus: ${file.reason ?? 'dibatalkan'}',
   FileOutcome.pending => 'Hasil tidak tercatat',
+  FileOutcome.restored => 'Dipulihkan',
+};
+
+String appOutcome(HistoryFile app) => switch (app.outcome) {
+  FileOutcome.deleted => 'Dihapus',
+  FileOutcome.failed => 'Gagal: ${app.reason ?? 'tanpa alasan'}',
+  _ => fileOutcome(app),
 };

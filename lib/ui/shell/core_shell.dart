@@ -6,6 +6,7 @@ import '../../data/cleaner_repository.dart';
 import '../about_screen.dart';
 import '../analyzer/duplicates_screen.dart';
 import '../analyzer/overview_screen.dart';
+import '../apps/apps_manager_screen.dart';
 import '../cleaner_view_model.dart';
 import '../core/core_motion.dart';
 import '../core/core_painter.dart';
@@ -145,6 +146,20 @@ class _CoreShellState extends State<CoreShell>
         builder: (_) => DuplicatesScreen(
           repository: _model.repository,
           fresh: true,
+          cacheOnly: () => _model.cacheOnly,
+          onMode: _openMode,
+          onPermissions: _openPermissions,
+        ),
+      ),
+    );
+    await _afterDeleting(changed);
+  }
+
+  Future<void> _openApps() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AppsManagerScreen(
+          repository: _model.repository,
           cacheOnly: () => _model.cacheOnly,
           onMode: _openMode,
           onPermissions: _openPermissions,
@@ -364,6 +379,7 @@ class _CoreShellState extends State<CoreShell>
           _openAnalyzer,
         ),
         _menuItem(Icons.file_copy_outlined, 'File duplikat', _openDuplicates),
+        _menuItem(Icons.apps, 'Manajer aplikasi', _openApps),
         _menuItem(
           Icons.fact_check_outlined,
           'Hasil terakhir',
