@@ -25,11 +25,15 @@ const _months = [
   'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
 ];
 
+String formatDay(int milliseconds) {
+  final time = DateTime.fromMillisecondsSinceEpoch(milliseconds);
+  return '${time.day} ${_months[time.month - 1]} ${time.year}';
+}
+
 String formatMoment(int milliseconds) {
   final time = DateTime.fromMillisecondsSinceEpoch(milliseconds);
   String two(int value) => value.toString().padLeft(2, '0');
-  return '${time.day} ${_months[time.month - 1]} ${time.year}, '
-      '${two(time.hour)}.${two(time.minute)}';
+  return '${formatDay(milliseconds)}, ${two(time.hour)}.${two(time.minute)}';
 }
 
 /// Dibulatkan ke MB dengan titik ribuan, untuk dicocokkan dengan angka Android.

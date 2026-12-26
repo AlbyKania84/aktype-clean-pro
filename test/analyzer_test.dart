@@ -89,6 +89,8 @@ void main() {
     final repository = FakeRepository(reviewed: true)..holdAnalysis = hold;
     await openApp(tester, repository);
     await shot(tester, '1_beranda');
+    await tester.tap(find.byTooltip('Menu'));
+    await run(tester, 400);
     await tester.tap(find.text('Analisis penyimpanan'));
     await run(tester, 600);
     repository.analyzeEvents.add(
@@ -168,7 +170,7 @@ void main() {
     await openApp(tester, repository);
     await tester.tap(find.byTooltip('Menu'));
     await run(tester, 400);
-    await tester.tap(find.text('Analisis penyimpanan').last);
+    await tester.tap(find.text('Analisis penyimpanan'));
     await run(tester, 600);
     await tester.tap(find.text('Batalkan'));
     await run(tester, 800);
@@ -186,7 +188,8 @@ void main() {
     tester.view.physicalSize = const Size(720, 1280);
     tester.view.devicePixelRatio = 2;
     await run(tester, 300);
-    await tester.ensureVisible(find.text('Analisis penyimpanan'));
+    await tester.tap(find.byTooltip('Menu'));
+    await run(tester, 400);
     await tester.tap(find.text('Analisis penyimpanan'));
     await run(tester, 800);
     await tester.drag(find.byType(ListView), const Offset(0, -3000));

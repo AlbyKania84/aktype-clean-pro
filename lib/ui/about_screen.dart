@@ -49,11 +49,13 @@ class AboutScreen extends StatelessWidget {
           _section(
             context,
             'Yang dihapus',
-            'Cache aplikasi, dan hanya file sisa yang Anda centang sendiri: APK '
-                'di Download, log dan file sementara lama, serta folder aplikasi '
+            'Dalam mode Hanya cache, hanya cache aplikasi. Permintaan menghapus '
+                'file apa pun ditolak sampai Anda mengaktifkan mode Lengkap. '
+                'Di mode Lengkap, juga file sisa yang Anda centang: APK di '
+                'Download, log dan file sementara lama, serta folder aplikasi '
                 'yang sudah dicopot. Di Analisis penyimpanan, hanya yang Anda '
-                'pilih dan setujui: foto, video, dan audio masuk sampah Android, '
-                'file lain dihapus permanen.',
+                'pilih dan setujui: foto, video, dan audio yang terdaftar di '
+                'galeri masuk sampah Android, file lain dihapus permanen.',
           ),
           _section(
             context,
@@ -62,6 +64,13 @@ class AboutScreen extends StatelessWidget {
                 'tidak pernah dianggap sampah atau dipilih otomatis. '
                 'Android bisa menolak menghapus sebagian cache, dan aplikasi '
                 'akan membuat cache baru saat dipakai lagi.',
+          ),
+          _section(
+            context,
+            'Riwayat',
+            'Setiap penghapusan sejak versi 1.5.0 dicatat di HP ini sebelum '
+                'dimulai, lalu dilengkapi hasilnya. Bila catatan tidak bisa '
+                'ditulis, penghapusan tidak dijalankan.',
           ),
           _section(
             context,

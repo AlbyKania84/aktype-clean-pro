@@ -79,8 +79,19 @@ ScanResult sampleScan({int cacheScale = 1, bool withFiles = true}) =>
     );
 
 class FakeRepository implements CleanerRepository {
-  FakeRepository({this.reviewed = false, this.shizuku = true, ScanResult? scan})
-    : nextScan = scan ?? sampleScan();
+  FakeRepository({
+    this.reviewed = false,
+    this.shizuku = true,
+    this.mode = CleanMode.full,
+    this.welcomeSeen = true,
+    ScanResult? scan,
+  }) : nextScan = scan ?? sampleScan();
+
+  CleanMode mode;
+  bool welcomeSeen;
+  String? modeProblem;
+  List<HistoryEntry> entries = [];
+  int unreadable = 0;
 
   bool reviewed;
   bool shizuku;
@@ -134,6 +145,39 @@ class FakeRepository implements CleanerRepository {
   Future<bool> isReviewApproved() async => reviewed;
   @override
   Future<void> setReviewApproved() async => reviewed = true;
+  @override
+  Future<bool> isWelcomeSeen() async => welcomeSeen;
+  @override
+  Future<void> setWelcomeSeen() async => welcomeSeen = true;
+  @override
+  Future<CleanMode> cleanMode() async => mode;
+  @override
+  Future<String?> setCleanMode(
+    CleanMode value, {
+    required bool understood,
+  }) async {
+    if (value == CleanMode.full && !understood) return 'Perlu persetujuan';
+    if (modeProblem == null) mode = value;
+    return modeProblem;
+  }
+
+  @override
+  Future<HistoryList> history() async => HistoryList(
+    entries: [for (final entry in entries) entry.summary],
+    unreadable: unreadable,
+    maxEntries: 100,
+    maxFiles: 5000,
+  );
+  @override
+  Future<HistoryEntry?> historyEntry(int id) async =>
+      entries.where((entry) => entry.summary.id == id).firstOrNull;
+  @override
+  Future<String?> clearHistory() async {
+    entries = [];
+    unreadable = 0;
+    return null;
+  }
+
   @override
   Future<ScanResult> scan({required bool startedByUser}) async {
     scans++;
@@ -382,3 +426,113 @@ DeleteReport sampleReport() => DeleteReport(
   freeAfter: 12200000000,
   cancelled: false,
 );
+
+HistorySummary sampleSummary({
+  int id = 1,
+  HistorySource source = HistorySource.clean,
+  bool interrupted = false,
+  bool cache = true,
+  int freed = 5720000000,
+  int deleted = 0,
+  int trashed = 0,
+  int failed = 0,
+  int pending = 0,
+}) => HistorySummary(
+  id: id,
+  source: source,
+  mode: cache ? CleanMode.cacheOnly : CleanMode.full,
+  startedMs: DateTime(2026, 7, id, 9, 4).millisecondsSinceEpoch,
+  finishedMs: interrupted ? null : 1,
+  interrupted: interrupted,
+  cacheIncluded: cache,
+  cacheMeasured: cache && !interrupted,
+  cacheFreedBytes: cache && !interrupted ? freed : 0,
+  cacheApps: cache && !interrupted && freed > 0 ? 2 : 0,
+  deletedCount: deleted,
+  deletedBytes: deleted * 1000000,
+  trashedCount: trashed,
+  trashedBytes: trashed * 2000000,
+  failedCount: failed,
+  pendingCount: pending,
+  path: cache ? ShellPath.adb : null,
+  freeBefore: interrupted ? null : 11200000000,
+  freeAfter: interrupted ? null : 16960000000,
+);
+
+List<HistoryEntry> sampleHistory() => [
+  HistoryEntry(
+    summary: sampleSummary(id: 3),
+    apps: [
+      HistoryApp(
+        packageName: 'a',
+        label: 'Instagram',
+        beforeBytes: 900000000,
+        afterBytes: 880000000,
+      ),
+      HistoryApp(
+        packageName: 'b',
+        label: 'TikTok',
+        beforeBytes: 5800000000,
+        afterBytes: 100000000,
+      ),
+      HistoryApp(
+        packageName: 'c',
+        label: 'Peta',
+        beforeBytes: 50000000,
+        afterBytes: 50000000,
+      ),
+    ],
+    files: [],
+    omittedFiles: 0,
+  ),
+  HistoryEntry(
+    summary: sampleSummary(
+      id: 2,
+      source: HistorySource.analyzer,
+      cache: false,
+      deleted: 1,
+      trashed: 2,
+      failed: 1,
+    ),
+    apps: [],
+    files: [
+      HistoryFile(
+        path: '$root/Uji/arsip.zip',
+        bytes: 1000000,
+        outcome: FileOutcome.deleted,
+      ),
+      HistoryFile(
+        path: '$root/DCIM/uji.jpg',
+        bytes: 2000000,
+        outcome: FileOutcome.trashed,
+        expiresMs: DateTime(2026, 8, 1).millisecondsSinceEpoch,
+      ),
+      HistoryFile(
+        path: '$root/DCIM/uji2.jpg',
+        bytes: 2000000,
+        outcome: FileOutcome.trashed,
+      ),
+      HistoryFile(
+        path: '$root/Uji/b.bin',
+        bytes: 1000,
+        outcome: FileOutcome.failed,
+        reason: 'Ditolak oleh sistem',
+      ),
+    ],
+    omittedFiles: 12000,
+  ),
+  HistoryEntry(
+    summary: sampleSummary(id: 1, interrupted: true, pending: 1),
+    apps: [
+      HistoryApp(packageName: 'b', label: 'TikTok', beforeBytes: 5800000000),
+    ],
+    files: [
+      HistoryFile(
+        path: '$root/Download/x.apk',
+        bytes: 5,
+        outcome: FileOutcome.pending,
+      ),
+    ],
+    omittedFiles: 0,
+  ),
+];

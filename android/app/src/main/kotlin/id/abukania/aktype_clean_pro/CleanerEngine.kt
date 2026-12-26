@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 class CleanerEngine(
     private val context: Context,
     private val access: ShellAccess,
+    private val safety: Safety,
     private val onProgress: (WorkProgress) -> Unit,
 ) {
     private val packages = context.packageManager
@@ -83,11 +84,16 @@ class CleanerEngine(
     }
 
     suspend fun clean(request: CleanRequest): CleanResult = mutex.withLock {
-        withContext(Dispatchers.IO) {
-            freedSoFar = null
-            shellProblem = access.prepare(mayEnable = true)
-            val path = access.active
-            val cacheBefore = measureCaches(WorkPhase.MEASURE)
+        safety.gate.session { withContext(Dispatchers.IO) { cleanNow(request) } }
+    }
+
+    private suspend fun cleanNow(request: CleanRequest): CleanResult {
+        freedSoFar = null
+        shellProblem = access.prepare(mayEnable = true)
+        val path = access.active
+        val cacheBefore = measureCaches(WorkPhase.MEASURE)
+        val note = beginNote(request, path, cacheBefore)
+        try {
             // Ruang kosong diukur serapat mungkin di sekitar penghapusan, supaya tulisan
             // aplikasi lain selama pengukuran cache tidak mengurangi angkanya.
             val before = storage()
@@ -98,7 +104,7 @@ class CleanerEngine(
                 val started = SystemClock.elapsedRealtime()
                 val outcome = if (request.clearCache) trimCaches() else null to null
                 if (request.clearCache) commandMs = SystemClock.elapsedRealtime() - started
-                val undeleted = deleteSelected(request.paths)
+                val undeleted = deleteSelected(request.paths, note)
                 // Ruang kosong baru terbarui sesaat setelah sistem berkas selesai menulis.
                 delay(700)
                 watcher.cancel()
@@ -111,7 +117,14 @@ class CleanerEngine(
             if (request.clearCache && cacheError == null && cacheAfter != null) {
                 stuckCache.remember(cacheAfter)
             }
-            CleanResult(
+            note.finish(
+                freeBefore = before.freeBytes,
+                freeAfter = after.freeBytes,
+                // Tanpa perintah hapus, perubahan ukuran bukan hasil aplikasi ini.
+                after = cacheAfter.takeIf { shellProblem == null }?.associate { it.packageName to it.cacheBytes },
+                cacheError = cacheError,
+            )
+            return CleanResult(
                 finishedAtMs = System.currentTimeMillis(),
                 before = before,
                 after = after,
@@ -129,8 +142,30 @@ class CleanerEngine(
                 commandOutput = commandOutput,
                 path = path,
                 commandMs = commandMs,
-            ).also(resultStore::save).also { freedSoFar = null }
+            ).also(resultStore::save)
+        } finally {
+            note.close()
+            freedSoFar = null
         }
+    }
+
+    /** Niat dicatat ke disk lebih dulu. Tanpa catatan itu tidak ada yang dihapus. */
+    private fun beginNote(request: CleanRequest, path: ShellPath?, cache: List<AppCache>?): HistoryNote = try {
+        safety.history.begin(
+            source = HistorySource.CLEAN,
+            mode = safety.gate.mode,
+            path = path,
+            cacheIncluded = request.clearCache,
+            apps = if (request.clearCache) {
+                cache.orEmpty().filter { it.cacheBytes > 0 }
+                    .map { HistoryApp(it.packageName, it.label, it.cacheBytes) }
+            } else {
+                emptyList()
+            },
+            files = request.paths.map { HistoryFile(it, known[it]?.bytes ?: 0, FileOutcome.PENDING) },
+        )
+    } catch (_: IOException) {
+        throw FlutterError("riwayat", HISTORY_PROBLEM)
     }
 
     /** Mengirim kenaikan ruang kosong yang benar-benar terukur selama penghapusan. */
@@ -273,7 +308,7 @@ class CleanerEngine(
         }
     }
 
-    private suspend fun deleteSelected(paths: List<String>): List<FailedItem> {
+    private suspend fun deleteSelected(paths: List<String>, note: HistoryNote): List<FailedItem> {
         val failed = mutableListOf<FailedItem>()
         paths.forEachIndexed { index, path ->
             report(WorkPhase.DELETE_FILES, index, paths.size)
@@ -284,12 +319,13 @@ class CleanerEngine(
                 else -> deleteFile(item)
             }
             if (reason != null) failed += FailedItem(path, reason)
+            note.record(path, if (reason == null) FileOutcome.DELETED else FileOutcome.FAILED, reason)
         }
         return failed
     }
 
     private suspend fun deleteOrphan(path: String): String? = try {
-        access.use { it.deleteOrphan(path) }.ifEmpty { null }
+        access.use { safety.remover.orphan(path, it) }
     } catch (e: Exception) {
         if (e is CancellationException) throw e
         e.message ?: "Sambungan terputus"
@@ -304,13 +340,16 @@ class CleanerEngine(
                 "File berubah sejak dipindai"
             SafeFileRules.classify(item.path, item.modifiedMs, System.currentTimeMillis()) != item.kind ->
                 "Tidak lolos aturan file aman"
-            !file.delete() -> "Ditolak oleh sistem"
-            else -> null
+            else -> safety.remover.file(file)
         }
     }
 
     private fun report(phase: WorkPhase, done: Int, total: Int) {
         lastProgress = WorkProgress(phase, done.toLong(), total.toLong(), freedSoFar)
         onProgress(lastProgress)
+    }
+
+    companion object {
+        const val HISTORY_PROBLEM = "Riwayat tidak bisa ditulis, jadi tidak ada yang dihapus"
     }
 }

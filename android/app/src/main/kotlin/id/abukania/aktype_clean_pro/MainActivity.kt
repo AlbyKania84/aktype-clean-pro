@@ -14,6 +14,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : FlutterActivity(), CleanerHostApi {
     @Volatile private var progressSink: CleanerApiPigeonEventSink<WorkProgress>? = null
@@ -21,12 +23,13 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private val shizuku get() = paths.shizuku
     private var notificationAnswer: CompletableDeferred<Boolean>? = null
     private val engine by lazy {
-        CleanerEngine(applicationContext, paths.access) { progressSink?.success(it) }
+        CleanerEngine(applicationContext, paths.access, safety) { progressSink?.success(it) }
     }
-    private val trashBin = TrashBin(this)
+    private val safety by lazy { Safety.of(applicationContext) }
+    private val trashBin = TrashBin(this) { safety.remover }
     @Volatile private var analyzeSink: CleanerApiPigeonEventSink<AnalyzeProgress>? = null
     private val analyzer by lazy {
-        StorageAnalyzer(applicationContext, trashBin, { engine.hasUsageAccess }, { engine.hasAllFiles }) {
+        StorageAnalyzer(applicationContext, trashBin, safety, { engine.hasUsageAccess }, { engine.hasAllFiles }) {
             analyzeSink?.success(it)
         }
     }
@@ -88,6 +91,25 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     override fun setReviewApproved() {
         preferences.edit().putBoolean(KEY_REVIEWED, true).apply()
+    }
+
+    override fun isWelcomeSeen() = safety.welcomeSeen
+
+    override fun setWelcomeSeen() {
+        safety.welcomeSeen = true
+    }
+
+    override fun cleanMode(): CleanMode = safety.gate.mode
+
+    override fun setCleanMode(mode: CleanMode, understood: Boolean): String? = safety.gate.change(mode, understood)
+
+    override suspend fun history(): HistoryList = withContext(Dispatchers.IO) { safety.history.list() }
+
+    override suspend fun historyEntry(id: Long): HistoryEntry? =
+        withContext(Dispatchers.IO) { safety.history.entry(id) }
+
+    override suspend fun clearHistory(): String? = withContext(Dispatchers.IO) {
+        safety.gate.whenIdle { if (safety.history.clear()) null else "Sebagian catatan tidak bisa dihapus" }
     }
 
     override suspend fun scan(startedByUser: Boolean): ScanResult = engine.scan(startedByUser)

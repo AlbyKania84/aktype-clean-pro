@@ -19,7 +19,7 @@ void main() {
     await openApp(tester, repository);
     await shot(tester, '1_beranda');
 
-    await tester.tap(find.text('Tinjau dan bersihkan'));
+    await tester.tap(find.text('Bersihkan'));
     await run(tester, 600);
     expect(find.text('Rincian'), findsOneWidget);
     expect(repository.lastRequest, isNull);
@@ -174,7 +174,7 @@ void main() {
   ) async {
     final repository = FakeRepository(reviewed: true, shizuku: false);
     await openApp(tester, repository);
-    await tester.tap(find.textContaining('Bersihkan '));
+    await tester.tap(find.text('Bersihkan'));
     await run(tester, 600);
     expect(find.text('Buka Shizuku'), findsOneWidget);
     expect(repository.lastRequest, isNull);
@@ -185,7 +185,7 @@ void main() {
       ..freed = 0
       ..cacheError = 'SecurityException';
     await openApp(tester, repository);
-    await tester.tap(find.textContaining('Bersihkan '));
+    await tester.tap(find.text('Bersihkan'));
     await run(tester, 5500);
     expect(find.text('ruang tidak bertambah'), findsOneWidget);
     expect(find.textContaining('Cache belum dibersihkan'), findsOneWidget);
@@ -199,7 +199,7 @@ void main() {
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await openApp(tester, FakeRepository(reviewed: true));
-    await tester.tap(find.textContaining('Bersihkan '));
+    await tester.tap(find.text('Bersihkan'));
     await run(tester, 500);
     expect(find.text('ruang kosong bertambah'), findsOneWidget);
   });
@@ -217,8 +217,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(AktypeApp(repository: repository));
     await run(tester, 1500);
-    await tester.ensureVisible(find.textContaining('Bersihkan '));
-    await tester.tap(find.textContaining('Bersihkan '));
+    await tester.ensureVisible(find.text('Bersihkan'));
+    await tester.tap(find.text('Bersihkan'));
     await run(tester, 5500);
     expect(find.text('Selesai'), findsOneWidget);
     expect(tester.takeException(), isNull);

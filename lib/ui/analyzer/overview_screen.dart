@@ -19,10 +19,14 @@ class OverviewScreen extends StatefulWidget {
   const OverviewScreen({
     required this.repository,
     required this.onPermissions,
+    required this.cacheOnly,
+    required this.onMode,
     super.key,
   });
 
   final CleanerRepository repository;
+  final ValueGetter<bool> cacheOnly;
+  final Future<void> Function() onMode;
   final Future<void> Function() onPermissions;
 
   @override
@@ -86,6 +90,8 @@ class _OverviewScreenState extends State<OverviewScreen> {
         builder: (_) => FolderScreen(
           browser: browser,
           title: title,
+          cacheOnly: widget.cacheOnly,
+          onMode: widget.onMode,
           onDeleted: () async {
             _changed = true;
             await _analyze();

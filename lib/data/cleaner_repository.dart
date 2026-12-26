@@ -15,6 +15,13 @@ abstract interface class CleanerRepository {
   Future<PermissionStatus> permissions();
   Future<bool> isReviewApproved();
   Future<void> setReviewApproved();
+  Future<bool> isWelcomeSeen();
+  Future<void> setWelcomeSeen();
+  Future<CleanMode> cleanMode();
+  Future<String?> setCleanMode(CleanMode mode, {required bool understood});
+  Future<HistoryList> history();
+  Future<HistoryEntry?> historyEntry(int id);
+  Future<String?> clearHistory();
   Future<ScanResult> scan({required bool startedByUser});
   Future<CleanResult> clean(CleanRequest request);
   Future<CleanResult?> lastResult();
@@ -56,6 +63,22 @@ class AndroidCleanerRepository implements CleanerRepository {
   Future<bool> isReviewApproved() => _guard(_api.isReviewApproved);
   @override
   Future<void> setReviewApproved() => _guard(_api.setReviewApproved);
+  @override
+  Future<bool> isWelcomeSeen() => _guard(_api.isWelcomeSeen);
+  @override
+  Future<void> setWelcomeSeen() => _guard(_api.setWelcomeSeen);
+  @override
+  Future<CleanMode> cleanMode() => _guard(_api.cleanMode);
+  @override
+  Future<String?> setCleanMode(CleanMode mode, {required bool understood}) =>
+      _guard(() => _api.setCleanMode(mode, understood));
+  @override
+  Future<HistoryList> history() => _guard(_api.history);
+  @override
+  Future<HistoryEntry?> historyEntry(int id) =>
+      _guard(() => _api.historyEntry(id));
+  @override
+  Future<String?> clearHistory() => _guard(_api.clearHistory);
   @override
   Future<ScanResult> scan({required bool startedByUser}) =>
       _guard(() => _api.scan(startedByUser));

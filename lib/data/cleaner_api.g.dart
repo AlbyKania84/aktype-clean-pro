@@ -314,6 +314,13 @@ enum ShellPath { shizuku, adb, root }
 
 enum PathChoice { auto, shizuku, adb, root }
 
+/// Disimpan dan ditegakkan di sisi Android, bukan hanya di layar.
+enum CleanMode { cacheOnly, full }
+
+enum HistorySource { clean, analyzer }
+
+enum FileOutcome { pending, deleted, trashed, failed, skipped }
+
 enum WorkPhase {
   scanApps,
   scanFiles,
@@ -1857,6 +1864,416 @@ class DeleteReport {
   }
 }
 
+/// Ringkasan satu penghapusan. Semua angka dari pengukuran atau hasil nyata.
+class HistorySummary {
+  HistorySummary({
+    required this.id,
+    required this.source,
+    required this.mode,
+    required this.startedMs,
+    required this.interrupted,
+    required this.cacheIncluded,
+    required this.cacheMeasured,
+    required this.cacheFreedBytes,
+    required this.cacheApps,
+    required this.deletedCount,
+    required this.deletedBytes,
+    required this.trashedCount,
+    required this.trashedBytes,
+    required this.failedCount,
+    required this.pendingCount,
+    this.path,
+    this.finishedMs,
+    this.freeBefore,
+    this.freeAfter,
+    this.cacheError,
+  });
+
+  int id;
+
+  HistorySource source;
+
+  CleanMode mode;
+
+  int startedMs;
+
+  /// Benar bila prosesnya berhenti sebelum hasilnya selesai dicatat.
+  bool interrupted;
+
+  bool cacheIncluded;
+
+  /// Ukuran cache terbaca sebelum dan sesudahnya.
+  bool cacheMeasured;
+
+  /// Jumlah penyusutan dari aplikasi yang cachenya memang mengecil.
+  int cacheFreedBytes;
+
+  int cacheApps;
+
+  int deletedCount;
+
+  int deletedBytes;
+
+  int trashedCount;
+
+  int trashedBytes;
+
+  int failedCount;
+
+  /// File yang hasilnya tidak sempat dicatat.
+  int pendingCount;
+
+  ShellPath? path;
+
+  int? finishedMs;
+
+  int? freeBefore;
+
+  int? freeAfter;
+
+  String? cacheError;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      id,
+      source,
+      mode,
+      startedMs,
+      interrupted,
+      cacheIncluded,
+      cacheMeasured,
+      cacheFreedBytes,
+      cacheApps,
+      deletedCount,
+      deletedBytes,
+      trashedCount,
+      trashedBytes,
+      failedCount,
+      pendingCount,
+      path,
+      finishedMs,
+      freeBefore,
+      freeAfter,
+      cacheError,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static HistorySummary decode(Object result) {
+    result as List<Object?>;
+    return HistorySummary(
+      id: result[0]! as int,
+      source: result[1]! as HistorySource,
+      mode: result[2]! as CleanMode,
+      startedMs: result[3]! as int,
+      interrupted: result[4]! as bool,
+      cacheIncluded: result[5]! as bool,
+      cacheMeasured: result[6]! as bool,
+      cacheFreedBytes: result[7]! as int,
+      cacheApps: result[8]! as int,
+      deletedCount: result[9]! as int,
+      deletedBytes: result[10]! as int,
+      trashedCount: result[11]! as int,
+      trashedBytes: result[12]! as int,
+      failedCount: result[13]! as int,
+      pendingCount: result[14]! as int,
+      path: result[15] as ShellPath?,
+      finishedMs: result[16] as int?,
+      freeBefore: result[17] as int?,
+      freeAfter: result[18] as int?,
+      cacheError: result[19] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! HistorySummary || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(source, other.source) &&
+        _deepEquals(mode, other.mode) &&
+        _deepEquals(startedMs, other.startedMs) &&
+        _deepEquals(interrupted, other.interrupted) &&
+        _deepEquals(cacheIncluded, other.cacheIncluded) &&
+        _deepEquals(cacheMeasured, other.cacheMeasured) &&
+        _deepEquals(cacheFreedBytes, other.cacheFreedBytes) &&
+        _deepEquals(cacheApps, other.cacheApps) &&
+        _deepEquals(deletedCount, other.deletedCount) &&
+        _deepEquals(deletedBytes, other.deletedBytes) &&
+        _deepEquals(trashedCount, other.trashedCount) &&
+        _deepEquals(trashedBytes, other.trashedBytes) &&
+        _deepEquals(failedCount, other.failedCount) &&
+        _deepEquals(pendingCount, other.pendingCount) &&
+        _deepEquals(path, other.path) &&
+        _deepEquals(finishedMs, other.finishedMs) &&
+        _deepEquals(freeBefore, other.freeBefore) &&
+        _deepEquals(freeAfter, other.freeAfter) &&
+        _deepEquals(cacheError, other.cacheError);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'HistorySummary(id: $id, source: $source, mode: $mode, startedMs: $startedMs, interrupted: $interrupted, cacheIncluded: $cacheIncluded, cacheMeasured: $cacheMeasured, cacheFreedBytes: $cacheFreedBytes, cacheApps: $cacheApps, deletedCount: $deletedCount, deletedBytes: $deletedBytes, trashedCount: $trashedCount, trashedBytes: $trashedBytes, failedCount: $failedCount, pendingCount: $pendingCount, path: $path, finishedMs: $finishedMs, freeBefore: $freeBefore, freeAfter: $freeAfter, cacheError: $cacheError)';
+  }
+}
+
+class HistoryApp {
+  HistoryApp({
+    required this.packageName,
+    required this.label,
+    required this.beforeBytes,
+    this.afterBytes,
+  });
+
+  String packageName;
+
+  String label;
+
+  int beforeBytes;
+
+  /// Null bila tidak sempat atau tidak bisa diukur.
+  int? afterBytes;
+
+  List<Object?> _toList() {
+    return <Object?>[packageName, label, beforeBytes, afterBytes];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static HistoryApp decode(Object result) {
+    result as List<Object?>;
+    return HistoryApp(
+      packageName: result[0]! as String,
+      label: result[1]! as String,
+      beforeBytes: result[2]! as int,
+      afterBytes: result[3] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! HistoryApp || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(beforeBytes, other.beforeBytes) &&
+        _deepEquals(afterBytes, other.afterBytes);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'HistoryApp(packageName: $packageName, label: $label, beforeBytes: $beforeBytes, afterBytes: $afterBytes)';
+  }
+}
+
+class HistoryFile {
+  HistoryFile({
+    required this.path,
+    required this.bytes,
+    required this.outcome,
+    this.reason,
+    this.expiresMs,
+  });
+
+  String path;
+
+  int bytes;
+
+  FileOutcome outcome;
+
+  String? reason;
+
+  /// Kedaluwarsa sampah menurut MediaStore. Null bila tidak terbaca.
+  int? expiresMs;
+
+  List<Object?> _toList() {
+    return <Object?>[path, bytes, outcome, reason, expiresMs];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static HistoryFile decode(Object result) {
+    result as List<Object?>;
+    return HistoryFile(
+      path: result[0]! as String,
+      bytes: result[1]! as int,
+      outcome: result[2]! as FileOutcome,
+      reason: result[3] as String?,
+      expiresMs: result[4] as int?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! HistoryFile || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(path, other.path) &&
+        _deepEquals(bytes, other.bytes) &&
+        _deepEquals(outcome, other.outcome) &&
+        _deepEquals(reason, other.reason) &&
+        _deepEquals(expiresMs, other.expiresMs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'HistoryFile(path: $path, bytes: $bytes, outcome: $outcome, reason: $reason, expiresMs: $expiresMs)';
+  }
+}
+
+class HistoryEntry {
+  HistoryEntry({
+    required this.summary,
+    required this.apps,
+    required this.files,
+    required this.omittedFiles,
+  });
+
+  HistorySummary summary;
+
+  List<HistoryApp> apps;
+
+  List<HistoryFile> files;
+
+  /// Ikut dihitung di ringkasan, tetapi tidak dirinci karena batas ukuran.
+  int omittedFiles;
+
+  List<Object?> _toList() {
+    return <Object?>[summary, apps, files, omittedFiles];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static HistoryEntry decode(Object result) {
+    result as List<Object?>;
+    return HistoryEntry(
+      summary: result[0]! as HistorySummary,
+      apps: (result[1]! as List<Object?>).cast<HistoryApp>(),
+      files: (result[2]! as List<Object?>).cast<HistoryFile>(),
+      omittedFiles: result[3]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! HistoryEntry || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(summary, other.summary) &&
+        _deepEquals(apps, other.apps) &&
+        _deepEquals(files, other.files) &&
+        _deepEquals(omittedFiles, other.omittedFiles);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'HistoryEntry(summary: $summary, apps: $apps, files: $files, omittedFiles: $omittedFiles)';
+  }
+}
+
+class HistoryList {
+  HistoryList({
+    required this.entries,
+    required this.unreadable,
+    required this.maxEntries,
+    required this.maxFiles,
+  });
+
+  /// Terbaru lebih dulu.
+  List<HistorySummary> entries;
+
+  int unreadable;
+
+  int maxEntries;
+
+  int maxFiles;
+
+  List<Object?> _toList() {
+    return <Object?>[entries, unreadable, maxEntries, maxFiles];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static HistoryList decode(Object result) {
+    result as List<Object?>;
+    return HistoryList(
+      entries: (result[0]! as List<Object?>).cast<HistorySummary>(),
+      unreadable: result[1]! as int,
+      maxEntries: result[2]! as int,
+      maxFiles: result[3]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! HistoryList || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(entries, other.entries) &&
+        _deepEquals(unreadable, other.unreadable) &&
+        _deepEquals(maxEntries, other.maxEntries) &&
+        _deepEquals(maxFiles, other.maxFiles);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'HistoryList(entries: $entries, unreadable: $unreadable, maxEntries: $maxEntries, maxFiles: $maxFiles)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -1873,77 +2290,101 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is PathChoice) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is WorkPhase) {
+    } else if (value is CleanMode) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    } else if (value is StorageCategory) {
+    } else if (value is HistorySource) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    } else if (value is AnalyzePhase) {
+    } else if (value is FileOutcome) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    } else if (value is StorageInfo) {
+    } else if (value is WorkPhase) {
       buffer.putUint8(135);
-      writeValue(buffer, value.encode());
-    } else if (value is FolderSize) {
+      writeValue(buffer, value.index);
+    } else if (value is StorageCategory) {
       buffer.putUint8(136);
-      writeValue(buffer, value.encode());
-    } else if (value is AppCache) {
+      writeValue(buffer, value.index);
+    } else if (value is AnalyzePhase) {
       buffer.putUint8(137);
-      writeValue(buffer, value.encode());
-    } else if (value is JunkFile) {
+      writeValue(buffer, value.index);
+    } else if (value is StorageInfo) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    } else if (value is PermissionStatus) {
+    } else if (value is FolderSize) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    } else if (value is ScanResult) {
+    } else if (value is AppCache) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    } else if (value is CleanRequest) {
+    } else if (value is JunkFile) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is FailedItem) {
+    } else if (value is PermissionStatus) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    } else if (value is FolderChange) {
+    } else if (value is ScanResult) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    } else if (value is AppChange) {
+    } else if (value is CleanRequest) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    } else if (value is KindChange) {
+    } else if (value is FailedItem) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    } else if (value is CleanResult) {
+    } else if (value is FolderChange) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    } else if (value is ConnectionTest) {
+    } else if (value is AppChange) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    } else if (value is WorkProgress) {
+    } else if (value is KindChange) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    } else if (value is AnalyzeProgress) {
+    } else if (value is CleanResult) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    } else if (value is CategoryTotal) {
+    } else if (value is ConnectionTest) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    } else if (value is StorageOverview) {
+    } else if (value is WorkProgress) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    } else if (value is AppUsage) {
+    } else if (value is AnalyzeProgress) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    } else if (value is StorageItem) {
+    } else if (value is CategoryTotal) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    } else if (value is DeletePlan) {
+    } else if (value is StorageOverview) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    } else if (value is DeleteReport) {
+    } else if (value is AppUsage) {
       buffer.putUint8(155);
+      writeValue(buffer, value.encode());
+    } else if (value is StorageItem) {
+      buffer.putUint8(156);
+      writeValue(buffer, value.encode());
+    } else if (value is DeletePlan) {
+      buffer.putUint8(157);
+      writeValue(buffer, value.encode());
+    } else if (value is DeleteReport) {
+      buffer.putUint8(158);
+      writeValue(buffer, value.encode());
+    } else if (value is HistorySummary) {
+      buffer.putUint8(159);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryApp) {
+      buffer.putUint8(160);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryFile) {
+      buffer.putUint8(161);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryEntry) {
+      buffer.putUint8(162);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryList) {
+      buffer.putUint8(163);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1964,55 +2405,74 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : PathChoice.values[value];
       case 132:
         final value = readValue(buffer) as int?;
-        return value == null ? null : WorkPhase.values[value];
+        return value == null ? null : CleanMode.values[value];
       case 133:
         final value = readValue(buffer) as int?;
-        return value == null ? null : StorageCategory.values[value];
+        return value == null ? null : HistorySource.values[value];
       case 134:
         final value = readValue(buffer) as int?;
-        return value == null ? null : AnalyzePhase.values[value];
+        return value == null ? null : FileOutcome.values[value];
       case 135:
-        return StorageInfo.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : WorkPhase.values[value];
       case 136:
-        return FolderSize.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : StorageCategory.values[value];
       case 137:
-        return AppCache.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : AnalyzePhase.values[value];
       case 138:
-        return JunkFile.decode(readValue(buffer)!);
+        return StorageInfo.decode(readValue(buffer)!);
       case 139:
-        return PermissionStatus.decode(readValue(buffer)!);
+        return FolderSize.decode(readValue(buffer)!);
       case 140:
-        return ScanResult.decode(readValue(buffer)!);
+        return AppCache.decode(readValue(buffer)!);
       case 141:
-        return CleanRequest.decode(readValue(buffer)!);
+        return JunkFile.decode(readValue(buffer)!);
       case 142:
-        return FailedItem.decode(readValue(buffer)!);
+        return PermissionStatus.decode(readValue(buffer)!);
       case 143:
-        return FolderChange.decode(readValue(buffer)!);
+        return ScanResult.decode(readValue(buffer)!);
       case 144:
-        return AppChange.decode(readValue(buffer)!);
+        return CleanRequest.decode(readValue(buffer)!);
       case 145:
-        return KindChange.decode(readValue(buffer)!);
+        return FailedItem.decode(readValue(buffer)!);
       case 146:
-        return CleanResult.decode(readValue(buffer)!);
+        return FolderChange.decode(readValue(buffer)!);
       case 147:
-        return ConnectionTest.decode(readValue(buffer)!);
+        return AppChange.decode(readValue(buffer)!);
       case 148:
-        return WorkProgress.decode(readValue(buffer)!);
+        return KindChange.decode(readValue(buffer)!);
       case 149:
-        return AnalyzeProgress.decode(readValue(buffer)!);
+        return CleanResult.decode(readValue(buffer)!);
       case 150:
-        return CategoryTotal.decode(readValue(buffer)!);
+        return ConnectionTest.decode(readValue(buffer)!);
       case 151:
-        return StorageOverview.decode(readValue(buffer)!);
+        return WorkProgress.decode(readValue(buffer)!);
       case 152:
-        return AppUsage.decode(readValue(buffer)!);
+        return AnalyzeProgress.decode(readValue(buffer)!);
       case 153:
-        return StorageItem.decode(readValue(buffer)!);
+        return CategoryTotal.decode(readValue(buffer)!);
       case 154:
-        return DeletePlan.decode(readValue(buffer)!);
+        return StorageOverview.decode(readValue(buffer)!);
       case 155:
+        return AppUsage.decode(readValue(buffer)!);
+      case 156:
+        return StorageItem.decode(readValue(buffer)!);
+      case 157:
+        return DeletePlan.decode(readValue(buffer)!);
+      case 158:
         return DeleteReport.decode(readValue(buffer)!);
+      case 159:
+        return HistorySummary.decode(readValue(buffer)!);
+      case 160:
+        return HistoryApp.decode(readValue(buffer)!);
+      case 161:
+        return HistoryFile.decode(readValue(buffer)!);
+      case 162:
+        return HistoryEntry.decode(readValue(buffer)!);
+      case 163:
+        return HistoryList.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -2194,6 +2654,139 @@ class CleanerHostApi {
       pigeonVar_channelName,
       isNullValid: true,
     );
+  }
+
+  Future<bool> isWelcomeSeen() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.isWelcomeSeen$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<void> setWelcomeSeen() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setWelcomeSeen$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<CleanMode> cleanMode() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.cleanMode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as CleanMode;
+  }
+
+  /// Null bila berhasil, selain itu alasannya. Mode Lengkap ditolak bila
+  /// [understood] salah, dan mode tidak bisa berubah selama menghapus.
+  Future<String?> setCleanMode(CleanMode mode, bool understood) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setCleanMode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[mode, understood],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  Future<HistoryList> history() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.history$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as HistoryList;
+  }
+
+  /// Null bila catatannya sudah tidak ada atau rusak.
+  Future<HistoryEntry?> historyEntry(int id) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.historyEntry$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[id],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as HistoryEntry?;
+  }
+
+  /// Hanya menghapus catatannya. Null bila berhasil.
+  Future<String?> clearHistory() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clearHistory$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
   }
 
   Future<ScanResult> scan(bool startedByUser) async {

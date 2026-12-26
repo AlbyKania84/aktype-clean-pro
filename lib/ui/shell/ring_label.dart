@@ -93,7 +93,7 @@ class RingLabel extends StatelessWidget {
         return (
           prefix: '',
           bytes: model.totalBytes,
-          caption: 'bisa dibersihkan',
+          caption: model.cacheOnly ? 'cache siap dihapus' : 'bisa dibersihkan',
         );
     }
   }

@@ -10,12 +10,16 @@ class NeonButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.color = Neon.magenta,
+    this.compact = false,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final Color color;
+
+  /// Untuk dua tombol berdampingan.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +37,7 @@ class NeonButton extends StatelessWidget {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(58),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 24),
           backgroundColor: Color.alphaBlend(
             shown.withValues(alpha: 0.12),
             Neon.ink,
@@ -49,7 +54,9 @@ class NeonButton extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        child: Text(label, textAlign: TextAlign.center),
+        child: compact
+            ? FittedBox(fit: BoxFit.scaleDown, child: Text(label))
+            : Text(label, textAlign: TextAlign.center),
       ),
     );
   }
@@ -62,6 +69,7 @@ class LinkRow extends StatelessWidget {
     required this.detail,
     required this.value,
     required this.onTap,
+    this.leading,
     super.key,
   });
 
@@ -69,6 +77,7 @@ class LinkRow extends StatelessWidget {
   final String detail;
   final String value;
   final VoidCallback? onTap;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +89,7 @@ class LinkRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
           children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 12)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,7 +120,7 @@ class Notice extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium;
     return Material(
-      color: Neon.orange.withValues(alpha: 0.10),
+      color: Color.alphaBlend(Neon.orange.withValues(alpha: 0.10), Neon.ink),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,

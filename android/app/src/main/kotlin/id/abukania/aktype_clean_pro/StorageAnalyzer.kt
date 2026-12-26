@@ -1,6 +1,7 @@
 package id.abukania.aktype_clean_pro
 
 import android.app.usage.StorageStatsManager
+import android.content.ContentUris
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -27,6 +28,7 @@ import kotlinx.coroutines.withContext
 class StorageAnalyzer(
     context: Context,
     private val trash: TrashBin,
+    private val safety: Safety,
     private val hasUsageAccess: () -> Boolean,
     private val hasAllFiles: () -> Boolean,
     private val onProgress: (AnalyzeProgress) -> Unit,
@@ -173,14 +175,36 @@ class StorageAnalyzer(
     }
 
     suspend fun delete(id: Long): DeleteReport = mutex.withLock {
-        withContext(Dispatchers.IO) {
-            val approved = plan?.takeIf { it.id == id } ?: error("Pilihan berubah. Ulangi dari awal.")
-            plan = null
+        safety.gate.session { withContext(Dispatchers.IO) { deleteNow(id) } }
+    }
+
+    private suspend fun deleteNow(id: Long): DeleteReport {
+        safety.gate.refusal()?.let { throw FlutterError("mode", it) }
+        val approved = plan?.takeIf { it.id == id }
+            ?: throw FlutterError("pilihan", "Pilihan berubah. Ulangi dari awal.")
+        plan = null
+        val note = try {
+            safety.history.begin(
+                source = HistorySource.ANALYZER,
+                mode = safety.gate.mode,
+                path = null,
+                cacheIncluded = false,
+                apps = emptyList(),
+                files = approved.files.map { HistoryFile(absolute(it), it.bytes(), FileOutcome.PENDING) },
+            )
+        } catch (_: IOException) {
+            throw FlutterError("riwayat", CleanerEngine.HISTORY_PROBLEM)
+        }
+        try {
             val freeBefore = freeSpace()
             val failed = mutableListOf<FailedItem>()
+            fun fail(path: String, reason: String) {
+                failed += FailedItem(path, reason)
+                note.record(path, FileOutcome.FAILED, reason)
+            }
             fun check(node: StorageNode): Boolean {
                 val reason = StorageRules.problem(root.toPath(), node.relative, node.bytes(), node.modifiedMs)
-                if (reason != null) failed += FailedItem(absolute(node), reason)
+                if (reason != null) fail(absolute(node), reason)
                 return reason == null
             }
 
@@ -188,7 +212,16 @@ class StorageAnalyzer(
             val media = approved.media.filterKeys(::check)
             val accepted = media.isEmpty() || trash.moveToTrash(media.values.toList())
             val (trashed, kept) = media.keys.partition { !File(absolute(it)).exists() }
-            if (accepted) kept.forEach { failed += FailedItem(absolute(it), "Tidak dipindahkan oleh Android") }
+            val expiries = trash.expiries(trashed.map(media::getValue))
+            trashed.forEach {
+                note.record(absolute(it), FileOutcome.TRASHED, expiresMs = expiries[ContentUris.parseId(media.getValue(it))])
+            }
+            if (accepted) {
+                kept.forEach { fail(absolute(it), "Tidak dipindahkan oleh Android") }
+            } else {
+                val untouched = kept + (approved.files - approved.media.keys)
+                untouched.forEach { note.record(absolute(it), FileOutcome.SKIPPED, "Dialog Android ditolak") }
+            }
 
             val deleted = mutableListOf<StorageNode>()
             if (accepted) {
@@ -199,25 +232,32 @@ class StorageAnalyzer(
                     }
                     if (!check(node)) return@forEachIndexed
                     val file = File(absolute(node))
-                    if (file.delete() && !file.exists()) {
+                    val reason = safety.remover.file(file)
+                    if (reason == null) {
                         deleted += node
+                        note.record(file.path, FileOutcome.DELETED)
                     } else {
-                        failed += FailedItem(file.path, "Ditolak oleh sistem")
+                        fail(file.path, reason)
                     }
                 }
                 approved.folders.forEach(::removeEmptyFolders)
                 delay(700) // Ruang kosong baru terbarui sesaat setelah penghapusan.
             }
-            DeleteReport(
+            val freeAfter = freeSpace()
+            note.finish(freeBefore, freeAfter)
+            if (!accepted && trashed.isEmpty() && failed.isEmpty()) note.discard()
+            return DeleteReport(
                 deletedCount = deleted.size.toLong(),
                 deletedBytes = deleted.sumOf { it.bytes() },
                 trashedCount = trashed.size.toLong(),
                 trashedBytes = trashed.sumOf { it.bytes() },
                 failed = failed,
                 freeBefore = freeBefore,
-                freeAfter = freeSpace(),
+                freeAfter = freeAfter,
                 cancelled = !accepted,
             )
+        } finally {
+            note.close()
         }
     }
 
@@ -227,7 +267,7 @@ class StorageAnalyzer(
         fun visit(node: StorageNode) {
             node.children.orEmpty().filter { it.isFolder }.forEach(::visit)
             val folder = File(absolute(node))
-            if (folder.canonicalPath == folder.path) folder.delete()
+            if (folder.canonicalPath == folder.path) safety.remover.emptyFolder(folder)
         }
         tree?.find(relative)?.let(::visit)
     }

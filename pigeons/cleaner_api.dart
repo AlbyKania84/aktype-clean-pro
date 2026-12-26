@@ -16,6 +16,13 @@ enum ShellPath { shizuku, adb, root }
 
 enum PathChoice { auto, shizuku, adb, root }
 
+/// Disimpan dan ditegakkan di sisi Android, bukan hanya di layar.
+enum CleanMode { cacheOnly, full }
+
+enum HistorySource { clean, analyzer }
+
+enum FileOutcome { pending, deleted, trashed, failed, skipped }
+
 enum WorkPhase {
   scanApps,
   scanFiles,
@@ -416,6 +423,122 @@ class DeleteReport {
   bool cancelled;
 }
 
+/// Ringkasan satu penghapusan. Semua angka dari pengukuran atau hasil nyata.
+class HistorySummary {
+  HistorySummary({
+    required this.id,
+    required this.source,
+    required this.mode,
+    required this.startedMs,
+    required this.interrupted,
+    required this.cacheIncluded,
+    required this.cacheMeasured,
+    required this.cacheFreedBytes,
+    required this.cacheApps,
+    required this.deletedCount,
+    required this.deletedBytes,
+    required this.trashedCount,
+    required this.trashedBytes,
+    required this.failedCount,
+    required this.pendingCount,
+    this.path,
+    this.finishedMs,
+    this.freeBefore,
+    this.freeAfter,
+    this.cacheError,
+  });
+  int id;
+  HistorySource source;
+  CleanMode mode;
+  int startedMs;
+
+  /// Benar bila prosesnya berhenti sebelum hasilnya selesai dicatat.
+  bool interrupted;
+  bool cacheIncluded;
+
+  /// Ukuran cache terbaca sebelum dan sesudahnya.
+  bool cacheMeasured;
+
+  /// Jumlah penyusutan dari aplikasi yang cachenya memang mengecil.
+  int cacheFreedBytes;
+  int cacheApps;
+  int deletedCount;
+  int deletedBytes;
+  int trashedCount;
+  int trashedBytes;
+  int failedCount;
+
+  /// File yang hasilnya tidak sempat dicatat.
+  int pendingCount;
+  ShellPath? path;
+  int? finishedMs;
+  int? freeBefore;
+  int? freeAfter;
+  String? cacheError;
+}
+
+class HistoryApp {
+  HistoryApp({
+    required this.packageName,
+    required this.label,
+    required this.beforeBytes,
+    this.afterBytes,
+  });
+  String packageName;
+  String label;
+  int beforeBytes;
+
+  /// Null bila tidak sempat atau tidak bisa diukur.
+  int? afterBytes;
+}
+
+class HistoryFile {
+  HistoryFile({
+    required this.path,
+    required this.bytes,
+    required this.outcome,
+    this.reason,
+    this.expiresMs,
+  });
+  String path;
+  int bytes;
+  FileOutcome outcome;
+  String? reason;
+
+  /// Kedaluwarsa sampah menurut MediaStore. Null bila tidak terbaca.
+  int? expiresMs;
+}
+
+class HistoryEntry {
+  HistoryEntry({
+    required this.summary,
+    required this.apps,
+    required this.files,
+    required this.omittedFiles,
+  });
+  HistorySummary summary;
+  List<HistoryApp> apps;
+  List<HistoryFile> files;
+
+  /// Ikut dihitung di ringkasan, tetapi tidak dirinci karena batas ukuran.
+  int omittedFiles;
+}
+
+class HistoryList {
+  HistoryList({
+    required this.entries,
+    required this.unreadable,
+    required this.maxEntries,
+    required this.maxFiles,
+  });
+
+  /// Terbaru lebih dulu.
+  List<HistorySummary> entries;
+  int unreadable;
+  int maxEntries;
+  int maxFiles;
+}
+
 @HostApi()
 abstract class CleanerHostApi {
   @async
@@ -434,6 +557,26 @@ abstract class CleanerHostApi {
 
   bool isReviewApproved();
   void setReviewApproved();
+
+  bool isWelcomeSeen();
+  void setWelcomeSeen();
+
+  CleanMode cleanMode();
+
+  /// Null bila berhasil, selain itu alasannya. Mode Lengkap ditolak bila
+  /// [understood] salah, dan mode tidak bisa berubah selama menghapus.
+  String? setCleanMode(CleanMode mode, bool understood);
+
+  @async
+  HistoryList history();
+
+  /// Null bila catatannya sudah tidak ada atau rusak.
+  @async
+  HistoryEntry? historyEntry(int id);
+
+  /// Hanya menghapus catatannya. Null bila berhasil.
+  @async
+  String? clearHistory();
 
   @async
   ScanResult scan(bool startedByUser);

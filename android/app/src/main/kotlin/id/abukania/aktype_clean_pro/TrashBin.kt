@@ -1,8 +1,10 @@
 package id.abukania.aktype_clean_pro
 
 import android.app.Activity
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.net.Uri
+import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
 import kotlinx.coroutines.CompletableDeferred
@@ -10,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Memindahkan foto, video, dan audio ke sampah Android lewat dialog resminya. */
-class TrashBin(private val activity: Activity) {
+class TrashBin(private val activity: Activity, private val remover: () -> FileRemover) {
     private var answer: CompletableDeferred<Boolean>? = null
 
     /** Hanya file yang dikenal MediaStore; sisanya tidak bisa masuk sampah. */
@@ -41,12 +43,40 @@ class TrashBin(private val activity: Activity) {
 
     /** Benar bila pengguna menyetujui dialog Android untuk semua kelompok. */
     suspend fun moveToTrash(uris: List<Uri>): Boolean = withContext(Dispatchers.Main) {
-        uris.chunked(1000).all { part ->
+        remover().trash(uris) { part ->
             val request = MediaStore.createTrashRequest(activity.contentResolver, part, true)
             val waiting = CompletableDeferred<Boolean>().also { answer = it }
             activity.startIntentSenderForResult(request.intentSender, REQUEST, null, 0, 0, 0)
             waiting.await()
         }
+    }
+
+    /**
+     * Tanggal kedaluwarsa menurut MediaStore, hanya untuk yang memang tercatat di sampah.
+     * Nilainya null bila tanggalnya tidak terbaca.
+     */
+    fun expiries(uris: Collection<Uri>): Map<Long, Long?> {
+        val found = HashMap<Long, Long?>()
+        val table = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        for (part in uris.map(ContentUris::parseId).chunked(500)) {
+            val query = Bundle().apply {
+                putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${FileColumns._ID} IN (${part.joinToString(",")})")
+                putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
+            }
+            val columns = arrayOf(FileColumns._ID, FileColumns.IS_TRASHED, FileColumns.DATE_EXPIRES)
+            try {
+                activity.contentResolver.query(table, columns, query, null)?.use { rows ->
+                    while (rows.moveToNext()) {
+                        if (rows.getInt(1) != 1) continue
+                        val seconds = if (rows.isNull(2)) 0 else rows.getLong(2)
+                        found[rows.getLong(0)] = if (seconds > 0) seconds * 1000 else null
+                    }
+                }
+            } catch (_: RuntimeException) {
+                // Tidak terbaca: Riwayat menulis tanpa tanggal.
+            }
+        }
+        return found
     }
 
     fun onResult(requestCode: Int, resultCode: Int): Boolean {

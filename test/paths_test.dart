@@ -160,7 +160,7 @@ void main() {
     final repository = FakeRepository(reviewed: true, shizuku: false)
       ..adbPaired = true;
     await openApp(tester, repository);
-    await tester.tap(find.textContaining('Bersihkan '));
+    await tester.tap(find.text('Bersihkan'));
     await run(tester, 5500);
     expect(find.textContaining('Lewat ADB bawaan'), findsOneWidget);
   });

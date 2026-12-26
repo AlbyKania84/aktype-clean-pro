@@ -7,7 +7,7 @@ import java.nio.ByteBuffer
 /** Menyimpan hasil pembersihan terakhir di penyimpanan pribadi aplikasi. */
 class ResultStore(context: Context) {
     // Nomor versi di nama file: bentuk data bisa berubah saat aplikasi diperbarui.
-    private val file = File(context.filesDir, "hasil_terakhir_v3.bin")
+    private val file = File(context.filesDir, "hasil_terakhir_v4.bin")
 
     fun save(result: CleanResult) {
         val buffer = CleanerHostApi.codec.encodeMessage(result) ?: return

@@ -14,6 +14,8 @@ class FolderScreen extends StatefulWidget {
     required this.browser,
     required this.title,
     required this.onDeleted,
+    required this.cacheOnly,
+    required this.onMode,
     super.key,
   });
 
@@ -22,6 +24,8 @@ class FolderScreen extends StatefulWidget {
 
   /// Menganalisis ulang setelah ada yang terhapus.
   final Future<void> Function() onDeleted;
+  final ValueGetter<bool> cacheOnly;
+  final Future<void> Function() onMode;
 
   @override
   State<FolderScreen> createState() => _FolderScreenState();
@@ -228,9 +232,20 @@ class _FolderScreenState extends State<FolderScreen> {
               ],
             ),
             const SizedBox(height: 4),
+            if (widget.cacheOnly()) ...[
+              Notice(
+                text: 'Mode Hanya cache: file hanya bisa dilihat.',
+                action: 'Ubah mode',
+                onTap: () async {
+                  await widget.onMode();
+                  if (mounted) setState(() {});
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
             NeonButton(
               label: _working ? 'Memproses…' : 'Tinjau penghapusan',
-              onPressed: _working ? null : _delete,
+              onPressed: _working || widget.cacheOnly() ? null : _delete,
             ),
           ],
         ),

@@ -242,7 +242,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
       value: files.isEmpty || chosen == 0
           ? false
           : (chosen == files.length ? true : null),
-      onChanged: files.isEmpty
+      onChanged: files.isEmpty || model.cacheOnly
           ? null
           : (_) => model.toggleFiles(files, chosen < files.length),
     );
@@ -252,7 +252,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
     dense: true,
     contentPadding: const EdgeInsets.only(left: 56, right: 52),
     value: model.selectedPaths.contains(file.path),
-    onChanged: (value) => model.toggleFiles([file], value ?? false),
+    onChanged: model.cacheOnly
+        ? null
+        : (value) => model.toggleFiles([file], value ?? false),
     controlAffinity: ListTileControlAffinity.leading,
     title: Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis),
     secondary: Text(formatBytes(file.bytes)),
@@ -267,6 +269,15 @@ class _DetailsScreenState extends State<DetailsScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (model.cacheOnly && (model.scan?.files.isNotEmpty ?? false))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Mode Hanya cache: file sisa hanya bisa dilihat.',
+                style: Theme.of(context).textTheme.bodyMedium,
+                textAlign: TextAlign.center,
+              ),
+            ),
           if (count > 0)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),

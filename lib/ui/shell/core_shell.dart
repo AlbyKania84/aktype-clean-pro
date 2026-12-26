@@ -9,9 +9,12 @@ import '../cleaner_view_model.dart';
 import '../core/core_motion.dart';
 import '../core/core_painter.dart';
 import '../details_screen.dart';
+import '../history_screen.dart';
+import '../mode_screen.dart';
 import '../permissions_screen.dart';
 import '../result_details_screen.dart';
 import '../theme.dart';
+import '../welcome_screen.dart';
 import 'home_panel.dart';
 import 'result_panel.dart';
 import 'ring_label.dart';
@@ -38,7 +41,29 @@ class _CoreShellState extends State<CoreShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _model.addListener(_followScan);
-    _model.start();
+    _begin();
+  }
+
+  Future<void> _begin() async {
+    await _model.load();
+    if (!mounted) return;
+    if (_model.welcomeSeen) return _model.start();
+    final ready = _model.refreshPermissions(rescanOnChange: false);
+    await _openWelcome(ready: ready);
+  }
+
+  Future<void> _openWelcome({Future<void>? ready}) async {
+    final scan = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => WelcomeScreen(mode: _model.mode)),
+    );
+    await _model.closeWelcome();
+    await ready;
+    if (!mounted) return;
+    if (scan ?? false) {
+      if (_model.permissionsComplete) return _scanFirst();
+      await _openPermissions();
+    }
+    if (mounted && _model.scan == null) await _model.rescan();
   }
 
   @override
@@ -104,12 +129,26 @@ class _CoreShellState extends State<CoreShell>
         builder: (_) => OverviewScreen(
           repository: _model.repository,
           onPermissions: _openPermissions,
+          cacheOnly: () => _model.cacheOnly,
+          onMode: _openMode,
         ),
       ),
     );
+    if (mounted) await _model.loadHistory();
     // Ruang kosong dan file sisa di Beranda bisa berubah setelah menghapus.
     if ((changed ?? false) && mounted) await _model.rescan();
   }
+
+  Future<void> _openMode() async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => ModeScreen(model: _model)));
+    _followScan();
+  }
+
+  Future<void> _openHistory() => Navigator.of(
+    context,
+  ).push<void>(MaterialPageRoute(builder: (_) => HistoryScreen(model: _model)));
 
   Future<void> _openAbout() => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => AboutScreen(version: _model.version)),
@@ -230,7 +269,9 @@ class _CoreShellState extends State<CoreShell>
                   duration: const Duration(milliseconds: 320),
                   child: KeyedSubtree(
                     key: ValueKey(_model.stage),
-                    child: _model.stage == Stage.result
+                    child:
+                        _model.stage == Stage.result ||
+                            _model.stage == Stage.home
                         ? _panel()
                         : Align(
                             alignment: Alignment.bottomCenter,
@@ -295,6 +336,10 @@ class _CoreShellState extends State<CoreShell>
           enabled: last != null,
           child: const Text('Hasil terakhir'),
         ),
+        PopupMenuItem(
+          value: _openWelcome,
+          child: const Text('Yang dihapus dan tidak'),
+        ),
         PopupMenuItem(value: _openAbout, child: const Text('Tentang aplikasi')),
       ],
     );
@@ -307,7 +352,8 @@ class _CoreShellState extends State<CoreShell>
       onPermissions: _openPermissions,
       onClean: _clean,
       onScan: _scanFirst,
-      onAnalyze: _openAnalyzer,
+      onMode: _openMode,
+      onHistory: _openHistory,
     ),
     Stage.scanning || Stage.working => Padding(
       padding: const EdgeInsets.only(bottom: 28),

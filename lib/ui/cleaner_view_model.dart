@@ -20,6 +20,12 @@ class CleanerViewModel extends ChangeNotifier {
   StreamSubscription<WorkProgress>? _progressSubscription;
   bool _disposed = false;
   bool _reviewed = false;
+  bool _loaded = false;
+
+  /// Salinan untuk tampilan. Penentu sebenarnya ada di sisi Android.
+  CleanMode mode = CleanMode.cacheOnly;
+  bool welcomeSeen = false;
+  HistoryList? history;
 
   Stage stage = Stage.home;
   bool scanning = false;
@@ -43,7 +49,10 @@ class CleanerViewModel extends ChangeNotifier {
   int get cacheBytes =>
       scan?.apps.fold<int>(0, (sum, app) => sum + app.cacheBytes) ?? 0;
   int get filesBytes => _sum(scan?.files ?? const []);
-  int get totalBytes => cacheBytes + filesBytes;
+  bool get cacheOnly => mode == CleanMode.cacheOnly;
+
+  /// Yang bisa dihapus dalam mode sekarang.
+  int get totalBytes => cacheBytes + (cacheOnly ? 0 : filesBytes);
   int get selectedFilesBytes => _sum(selectedFiles);
   int get selectedBytes => (includeCache ? cacheBytes : 0) + selectedFilesBytes;
   bool get hasSelection => includeCache || selectedPaths.isNotEmpty;
@@ -52,7 +61,8 @@ class CleanerViewModel extends ChangeNotifier {
       .where((file) => selectedPaths.contains(file.path));
 
   bool get measuredAnything =>
-      scan != null && (scan!.cacheMeasured || scan!.filesMeasured);
+      scan != null &&
+      (scan!.cacheMeasured || (!cacheOnly && scan!.filesMeasured));
   bool get isCalm =>
       scan != null && scan!.cacheMeasured && totalBytes < calmThreshold;
 
@@ -61,17 +71,27 @@ class CleanerViewModel extends ChangeNotifier {
     return p != null && p.usageAccess && p.allFiles && p.shellReady;
   }
 
-  Future<void> start() async {
+  /// Membaca yang tersimpan saja, supaya layar pembuka bisa segera muncul.
+  Future<void> load() async {
+    if (_loaded) return;
+    _loaded = true;
     _progressSubscription = _repository.progress.listen((event) {
       progress = event;
       if (event.phase == WorkPhase.scanApps) appProgress = event;
       _notify();
     }, onError: (Object _) {});
     await _attempt(() async {
+      welcomeSeen = await _repository.isWelcomeSeen();
+      mode = await _repository.cleanMode();
       _reviewed = await _repository.isReviewApproved();
       lastResult = await _repository.lastResult();
       version = await _repository.appVersion();
     });
+    await loadHistory();
+  }
+
+  Future<void> start() async {
+    await load();
     await refreshPermissions(rescanOnChange: false);
     await rescan();
   }
@@ -123,12 +143,48 @@ class CleanerViewModel extends ChangeNotifier {
     _notify();
   }
 
+  Future<void> loadHistory() async {
+    await _attempt(() async => history = await _repository.history());
+    _notify();
+  }
+
+  Future<String?> clearHistory() async {
+    String? problem;
+    try {
+      problem = await _repository.clearHistory();
+    } on CleanerException catch (e) {
+      problem = e.message;
+    }
+    await loadHistory();
+    return problem;
+  }
+
+  Future<void> closeWelcome() async {
+    welcomeSeen = true;
+    await _attempt(_repository.setWelcomeSeen);
+  }
+
+  /// Null bila berhasil, selain itu alasannya.
+  Future<String?> setMode(CleanMode value, {required bool understood}) async {
+    String? problem;
+    try {
+      problem = await _repository.setCleanMode(value, understood: understood);
+      mode = await _repository.cleanMode();
+    } on CleanerException catch (e) {
+      problem = e.message;
+    }
+    if (cacheOnly) selectedPaths.clear();
+    _notify();
+    return problem;
+  }
+
   void setIncludeCache(bool value) {
     includeCache = value;
     _notify();
   }
 
   void toggleFiles(Iterable<JunkFile> files, bool selected) {
+    if (cacheOnly) return;
     final paths = files.map((file) => file.path).toList();
     selected ? selectedPaths.addAll(paths) : selectedPaths.removeAll(paths);
     _notify();
@@ -168,11 +224,13 @@ class CleanerViewModel extends ChangeNotifier {
     });
     if (result == null) {
       stage = Stage.home;
+      await loadHistory();
       _notify();
       return false;
     }
     lastResult = result;
     selectedPaths.clear();
+    await loadHistory();
     return true;
   }
 

@@ -40,12 +40,13 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Belum terbukti di HP
 
-Versi 1.4.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
+Versi 1.5.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
 
 - Penyandingan ADB bawaan dan Sambung otomatis.
 - Jalur Shizuku setelah kodenya disusun ulang di 1.4.0.
 - Jalur root. Emulatornya tidak di-root, jadi jalur ini belum pernah dijalankan sungguhan.
-- Penghapusan lewat Analisis penyimpanan.
+- Penghapusan lewat Analisis penyimpanan, termasuk tanggal sampah di Riwayat.
+- Versi armeabi-v7a belum pernah dijalankan di perangkat mana pun.
 
 ## Susunan
 
@@ -54,12 +55,24 @@ Versi 1.4.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14
 - `CleanerEngine.kt` memindai, mengukur, dan menghapus file yang dipilih.
 - `CacheFolders.kt` menyusun ukuran per folder sebelum dan sesudah; `ResultStore.kt` menyimpan hasil terakhir.
 - `lib/ui/breakdown.dart` pengelompokan dan urutan rincian; `lib/ui/bars.dart` bar neon.
+- `lib/ui/{welcome,mode,history}_screen.dart` layar pembuka, mode pembersihan, dan Riwayat.
+- `DeletionGate.kt` menyimpan mode dan satu-satunya jalan menghapus file di proses aplikasi (`FileRemover`); `Safety.kt` memegang satu gerbang dan satu Riwayat untuk seluruh proses.
+- `HistoryStore.kt` catatan penghapusan, satu berkas per kejadian dengan format bernomor versi.
 - `lib/ui/analyzer` penganalisis penyimpanan; `StorageTree.kt` membaca file nyata, `StorageAnalyzer.kt` mengukur dan menghapus pilihan, `TrashBin.kt` memindahkan media ke sampah Android.
 - `ShellOperations.kt` daftar tetap pekerjaan di proses shell: `pm trim-caches`, folder cache, dan folder sisa.
 - `ShellAccess.kt` memilih jalur. `ShizukuGateway.kt`, `AdbExecutor.kt`, dan `RootExecutor` (`Paths.kt`) menyambungkannya.
 - `ShellLink.kt` bahasa antara aplikasi dan `ShellMain`, proses `app_process` untuk jalur ADB dan root.
 - `AdbClient.kt` kunci ADB, penyandingan, dan batas 127.0.0.1; `PairingService.kt` menerima kode lewat notifikasi.
 - `SafeFileRules.kt` satu-satunya penentu file sampah; `StorageRules.kt` membatasi penghapusan dari penganalisis.
+
+## Mode dan Riwayat
+
+- Mode bawaan Hanya cache. Semua penghapusan file ditolak di Kotlin tepat sebelum dijalankan, apa pun yang diminta layar. Mode yang tidak terbaca dianggap Hanya cache.
+- Mode Lengkap perlu persetujuan, dan mode tidak bisa berubah selama menghapus.
+- Tes `tidak ada penghapusan file di luar gerbang` gagal bila ada kode baru yang menghapus file tanpa lewat gerbang.
+- Riwayat ditulis ke disk sebelum penghapusan. Bila gagal ditulis, tidak ada yang dihapus. Proses yang terputus tampil sebagai "Terputus, hasil tidak lengkap".
+- Riwayat ada di `noBackupFilesDir`: 100 catatan terakhir, sampai 5.000 file per catatan. Nama file tidak ditulis ke log.
+- Yang dihapus `pm trim-caches` ditentukan Android. Selain cache aplikasi, Android dapat ikut membuang berkas sementara miliknya sendiri.
 
 ## Aturan penghapusan
 

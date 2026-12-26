@@ -573,6 +573,49 @@ enum class PathChoice(val raw: Int) {
   }
 }
 
+/** Disimpan dan ditegakkan di sisi Android, bukan hanya di layar. */
+enum class CleanMode(val raw: Int) {
+  CACHE_ONLY(0),
+  FULL(1);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): CleanMode? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+enum class HistorySource(val raw: Int) {
+  CLEAN(0),
+  ANALYZER(1);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): HistorySource? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+enum class FileOutcome(val raw: Int) {
+  PENDING(0),
+  DELETED(1),
+  TRASHED(2),
+  FAILED(3),
+  SKIPPED(4);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): FileOutcome? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 enum class WorkPhase(val raw: Int) {
   SCAN_APPS(0),
   SCAN_FILES(1),
@@ -1832,6 +1875,331 @@ data class DeleteReport (
     return "DeleteReport(deletedCount=$deletedCount, deletedBytes=$deletedBytes, trashedCount=$trashedCount, trashedBytes=$trashedBytes, failed=$failed, freeBefore=$freeBefore, freeAfter=$freeAfter, cancelled=$cancelled)"
   }
 }
+
+/**
+ * Ringkasan satu penghapusan. Semua angka dari pengukuran atau hasil nyata.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class HistorySummary (
+  val id: Long,
+  val source: HistorySource,
+  val mode: CleanMode,
+  val startedMs: Long,
+  /** Benar bila prosesnya berhenti sebelum hasilnya selesai dicatat. */
+  val interrupted: Boolean,
+  val cacheIncluded: Boolean,
+  /** Ukuran cache terbaca sebelum dan sesudahnya. */
+  val cacheMeasured: Boolean,
+  /** Jumlah penyusutan dari aplikasi yang cachenya memang mengecil. */
+  val cacheFreedBytes: Long,
+  val cacheApps: Long,
+  val deletedCount: Long,
+  val deletedBytes: Long,
+  val trashedCount: Long,
+  val trashedBytes: Long,
+  val failedCount: Long,
+  /** File yang hasilnya tidak sempat dicatat. */
+  val pendingCount: Long,
+  val path: ShellPath? = null,
+  val finishedMs: Long? = null,
+  val freeBefore: Long? = null,
+  val freeAfter: Long? = null,
+  val cacheError: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): HistorySummary {
+      val id = pigeonVar_list[0] as Long
+      val source = pigeonVar_list[1] as HistorySource
+      val mode = pigeonVar_list[2] as CleanMode
+      val startedMs = pigeonVar_list[3] as Long
+      val interrupted = pigeonVar_list[4] as Boolean
+      val cacheIncluded = pigeonVar_list[5] as Boolean
+      val cacheMeasured = pigeonVar_list[6] as Boolean
+      val cacheFreedBytes = pigeonVar_list[7] as Long
+      val cacheApps = pigeonVar_list[8] as Long
+      val deletedCount = pigeonVar_list[9] as Long
+      val deletedBytes = pigeonVar_list[10] as Long
+      val trashedCount = pigeonVar_list[11] as Long
+      val trashedBytes = pigeonVar_list[12] as Long
+      val failedCount = pigeonVar_list[13] as Long
+      val pendingCount = pigeonVar_list[14] as Long
+      val path = pigeonVar_list[15] as ShellPath?
+      val finishedMs = pigeonVar_list[16] as Long?
+      val freeBefore = pigeonVar_list[17] as Long?
+      val freeAfter = pigeonVar_list[18] as Long?
+      val cacheError = pigeonVar_list[19] as String?
+      return HistorySummary(id, source, mode, startedMs, interrupted, cacheIncluded, cacheMeasured, cacheFreedBytes, cacheApps, deletedCount, deletedBytes, trashedCount, trashedBytes, failedCount, pendingCount, path, finishedMs, freeBefore, freeAfter, cacheError)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      source,
+      mode,
+      startedMs,
+      interrupted,
+      cacheIncluded,
+      cacheMeasured,
+      cacheFreedBytes,
+      cacheApps,
+      deletedCount,
+      deletedBytes,
+      trashedCount,
+      trashedBytes,
+      failedCount,
+      pendingCount,
+      path,
+      finishedMs,
+      freeBefore,
+      freeAfter,
+      cacheError,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as HistorySummary
+    return CleanerApiPigeonUtils.deepEquals(this.id, other.id) && CleanerApiPigeonUtils.deepEquals(this.source, other.source) && CleanerApiPigeonUtils.deepEquals(this.mode, other.mode) && CleanerApiPigeonUtils.deepEquals(this.startedMs, other.startedMs) && CleanerApiPigeonUtils.deepEquals(this.interrupted, other.interrupted) && CleanerApiPigeonUtils.deepEquals(this.cacheIncluded, other.cacheIncluded) && CleanerApiPigeonUtils.deepEquals(this.cacheMeasured, other.cacheMeasured) && CleanerApiPigeonUtils.deepEquals(this.cacheFreedBytes, other.cacheFreedBytes) && CleanerApiPigeonUtils.deepEquals(this.cacheApps, other.cacheApps) && CleanerApiPigeonUtils.deepEquals(this.deletedCount, other.deletedCount) && CleanerApiPigeonUtils.deepEquals(this.deletedBytes, other.deletedBytes) && CleanerApiPigeonUtils.deepEquals(this.trashedCount, other.trashedCount) && CleanerApiPigeonUtils.deepEquals(this.trashedBytes, other.trashedBytes) && CleanerApiPigeonUtils.deepEquals(this.failedCount, other.failedCount) && CleanerApiPigeonUtils.deepEquals(this.pendingCount, other.pendingCount) && CleanerApiPigeonUtils.deepEquals(this.path, other.path) && CleanerApiPigeonUtils.deepEquals(this.finishedMs, other.finishedMs) && CleanerApiPigeonUtils.deepEquals(this.freeBefore, other.freeBefore) && CleanerApiPigeonUtils.deepEquals(this.freeAfter, other.freeAfter) && CleanerApiPigeonUtils.deepEquals(this.cacheError, other.cacheError)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.id)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.source)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.mode)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.startedMs)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.interrupted)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cacheIncluded)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cacheMeasured)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cacheFreedBytes)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cacheApps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.deletedCount)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.deletedBytes)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.trashedCount)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.trashedBytes)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.failedCount)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.pendingCount)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.path)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.finishedMs)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.freeBefore)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.freeAfter)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cacheError)
+    return result
+  }
+  override fun toString(): String {
+    return "HistorySummary(id=$id, source=$source, mode=$mode, startedMs=$startedMs, interrupted=$interrupted, cacheIncluded=$cacheIncluded, cacheMeasured=$cacheMeasured, cacheFreedBytes=$cacheFreedBytes, cacheApps=$cacheApps, deletedCount=$deletedCount, deletedBytes=$deletedBytes, trashedCount=$trashedCount, trashedBytes=$trashedBytes, failedCount=$failedCount, pendingCount=$pendingCount, path=$path, finishedMs=$finishedMs, freeBefore=$freeBefore, freeAfter=$freeAfter, cacheError=$cacheError)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class HistoryApp (
+  val packageName: String,
+  val label: String,
+  val beforeBytes: Long,
+  /** Null bila tidak sempat atau tidak bisa diukur. */
+  val afterBytes: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): HistoryApp {
+      val packageName = pigeonVar_list[0] as String
+      val label = pigeonVar_list[1] as String
+      val beforeBytes = pigeonVar_list[2] as Long
+      val afterBytes = pigeonVar_list[3] as Long?
+      return HistoryApp(packageName, label, beforeBytes, afterBytes)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      packageName,
+      label,
+      beforeBytes,
+      afterBytes,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as HistoryApp
+    return CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.label, other.label) && CleanerApiPigeonUtils.deepEquals(this.beforeBytes, other.beforeBytes) && CleanerApiPigeonUtils.deepEquals(this.afterBytes, other.afterBytes)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.label)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.beforeBytes)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.afterBytes)
+    return result
+  }
+  override fun toString(): String {
+    return "HistoryApp(packageName=$packageName, label=$label, beforeBytes=$beforeBytes, afterBytes=$afterBytes)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class HistoryFile (
+  val path: String,
+  val bytes: Long,
+  val outcome: FileOutcome,
+  val reason: String? = null,
+  /** Kedaluwarsa sampah menurut MediaStore. Null bila tidak terbaca. */
+  val expiresMs: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): HistoryFile {
+      val path = pigeonVar_list[0] as String
+      val bytes = pigeonVar_list[1] as Long
+      val outcome = pigeonVar_list[2] as FileOutcome
+      val reason = pigeonVar_list[3] as String?
+      val expiresMs = pigeonVar_list[4] as Long?
+      return HistoryFile(path, bytes, outcome, reason, expiresMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      path,
+      bytes,
+      outcome,
+      reason,
+      expiresMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as HistoryFile
+    return CleanerApiPigeonUtils.deepEquals(this.path, other.path) && CleanerApiPigeonUtils.deepEquals(this.bytes, other.bytes) && CleanerApiPigeonUtils.deepEquals(this.outcome, other.outcome) && CleanerApiPigeonUtils.deepEquals(this.reason, other.reason) && CleanerApiPigeonUtils.deepEquals(this.expiresMs, other.expiresMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.path)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.bytes)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.outcome)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.reason)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.expiresMs)
+    return result
+  }
+  override fun toString(): String {
+    return "HistoryFile(path=$path, bytes=$bytes, outcome=$outcome, reason=$reason, expiresMs=$expiresMs)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class HistoryEntry (
+  val summary: HistorySummary,
+  val apps: List<HistoryApp>,
+  val files: List<HistoryFile>,
+  /** Ikut dihitung di ringkasan, tetapi tidak dirinci karena batas ukuran. */
+  val omittedFiles: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): HistoryEntry {
+      val summary = pigeonVar_list[0] as HistorySummary
+      val apps = pigeonVar_list[1] as List<HistoryApp>
+      val files = pigeonVar_list[2] as List<HistoryFile>
+      val omittedFiles = pigeonVar_list[3] as Long
+      return HistoryEntry(summary, apps, files, omittedFiles)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      summary,
+      apps,
+      files,
+      omittedFiles,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as HistoryEntry
+    return CleanerApiPigeonUtils.deepEquals(this.summary, other.summary) && CleanerApiPigeonUtils.deepEquals(this.apps, other.apps) && CleanerApiPigeonUtils.deepEquals(this.files, other.files) && CleanerApiPigeonUtils.deepEquals(this.omittedFiles, other.omittedFiles)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.summary)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.apps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.files)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.omittedFiles)
+    return result
+  }
+  override fun toString(): String {
+    return "HistoryEntry(summary=$summary, apps=$apps, files=$files, omittedFiles=$omittedFiles)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class HistoryList (
+  /** Terbaru lebih dulu. */
+  val entries: List<HistorySummary>,
+  val unreadable: Long,
+  val maxEntries: Long,
+  val maxFiles: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): HistoryList {
+      val entries = pigeonVar_list[0] as List<HistorySummary>
+      val unreadable = pigeonVar_list[1] as Long
+      val maxEntries = pigeonVar_list[2] as Long
+      val maxFiles = pigeonVar_list[3] as Long
+      return HistoryList(entries, unreadable, maxEntries, maxFiles)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      entries,
+      unreadable,
+      maxEntries,
+      maxFiles,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as HistoryList
+    return CleanerApiPigeonUtils.deepEquals(this.entries, other.entries) && CleanerApiPigeonUtils.deepEquals(this.unreadable, other.unreadable) && CleanerApiPigeonUtils.deepEquals(this.maxEntries, other.maxEntries) && CleanerApiPigeonUtils.deepEquals(this.maxFiles, other.maxFiles)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.entries)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.unreadable)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.maxEntries)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.maxFiles)
+    return result
+  }
+  override fun toString(): String {
+    return "HistoryList(entries=$entries, unreadable=$unreadable, maxEntries=$maxEntries, maxFiles=$maxFiles)"
+  }
+}
 private open class CleanerApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -1852,122 +2220,162 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
       }
       132.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          WorkPhase.ofRaw(it.toInt())
+          CleanMode.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          StorageCategory.ofRaw(it.toInt())
+          HistorySource.ofRaw(it.toInt())
         }
       }
       134.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          AnalyzePhase.ofRaw(it.toInt())
+          FileOutcome.ofRaw(it.toInt())
         }
       }
       135.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          StorageInfo.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          WorkPhase.ofRaw(it.toInt())
         }
       }
       136.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          FolderSize.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          StorageCategory.ofRaw(it.toInt())
         }
       }
       137.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          AppCache.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          AnalyzePhase.ofRaw(it.toInt())
         }
       }
       138.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          JunkFile.fromList(it)
+          StorageInfo.fromList(it)
         }
       }
       139.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PermissionStatus.fromList(it)
+          FolderSize.fromList(it)
         }
       }
       140.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScanResult.fromList(it)
+          AppCache.fromList(it)
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CleanRequest.fromList(it)
+          JunkFile.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FailedItem.fromList(it)
+          PermissionStatus.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FolderChange.fromList(it)
+          ScanResult.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppChange.fromList(it)
+          CleanRequest.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          KindChange.fromList(it)
+          FailedItem.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CleanResult.fromList(it)
+          FolderChange.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ConnectionTest.fromList(it)
+          AppChange.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WorkProgress.fromList(it)
+          KindChange.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalyzeProgress.fromList(it)
+          CleanResult.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CategoryTotal.fromList(it)
+          ConnectionTest.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StorageOverview.fromList(it)
+          WorkProgress.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppUsage.fromList(it)
+          AnalyzeProgress.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StorageItem.fromList(it)
+          CategoryTotal.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeletePlan.fromList(it)
+          StorageOverview.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          AppUsage.fromList(it)
+        }
+      }
+      156.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          StorageItem.fromList(it)
+        }
+      }
+      157.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          DeletePlan.fromList(it)
+        }
+      }
+      158.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           DeleteReport.fromList(it)
+        }
+      }
+      159.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          HistorySummary.fromList(it)
+        }
+      }
+      160.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          HistoryApp.fromList(it)
+        }
+      }
+      161.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          HistoryFile.fromList(it)
+        }
+      }
+      162.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          HistoryEntry.fromList(it)
+        }
+      }
+      163.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          HistoryList.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -1987,100 +2395,132 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is WorkPhase -> {
+      is CleanMode -> {
         stream.write(132)
         writeValue(stream, value.raw.toLong())
       }
-      is StorageCategory -> {
+      is HistorySource -> {
         stream.write(133)
         writeValue(stream, value.raw.toLong())
       }
-      is AnalyzePhase -> {
+      is FileOutcome -> {
         stream.write(134)
         writeValue(stream, value.raw.toLong())
       }
-      is StorageInfo -> {
+      is WorkPhase -> {
         stream.write(135)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is FolderSize -> {
+      is StorageCategory -> {
         stream.write(136)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is AppCache -> {
+      is AnalyzePhase -> {
         stream.write(137)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is JunkFile -> {
+      is StorageInfo -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is PermissionStatus -> {
+      is FolderSize -> {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is ScanResult -> {
+      is AppCache -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is CleanRequest -> {
+      is JunkFile -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is FailedItem -> {
+      is PermissionStatus -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is FolderChange -> {
+      is ScanResult -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is AppChange -> {
+      is CleanRequest -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is KindChange -> {
+      is FailedItem -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is CleanResult -> {
+      is FolderChange -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is ConnectionTest -> {
+      is AppChange -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is WorkProgress -> {
+      is KindChange -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is AnalyzeProgress -> {
+      is CleanResult -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is CategoryTotal -> {
+      is ConnectionTest -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is StorageOverview -> {
+      is WorkProgress -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is AppUsage -> {
+      is AnalyzeProgress -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is StorageItem -> {
+      is CategoryTotal -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is DeletePlan -> {
+      is StorageOverview -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is DeleteReport -> {
+      is AppUsage -> {
         stream.write(155)
+        writeValue(stream, value.toList())
+      }
+      is StorageItem -> {
+        stream.write(156)
+        writeValue(stream, value.toList())
+      }
+      is DeletePlan -> {
+        stream.write(157)
+        writeValue(stream, value.toList())
+      }
+      is DeleteReport -> {
+        stream.write(158)
+        writeValue(stream, value.toList())
+      }
+      is HistorySummary -> {
+        stream.write(159)
+        writeValue(stream, value.toList())
+      }
+      is HistoryApp -> {
+        stream.write(160)
+        writeValue(stream, value.toList())
+      }
+      is HistoryFile -> {
+        stream.write(161)
+        writeValue(stream, value.toList())
+      }
+      is HistoryEntry -> {
+        stream.write(162)
+        writeValue(stream, value.toList())
+      }
+      is HistoryList -> {
+        stream.write(163)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -2101,6 +2541,19 @@ interface CleanerHostApi {
   suspend fun requestShizuku(): Boolean
   fun isReviewApproved(): Boolean
   fun setReviewApproved()
+  fun isWelcomeSeen(): Boolean
+  fun setWelcomeSeen()
+  fun cleanMode(): CleanMode
+  /**
+   * Null bila berhasil, selain itu alasannya. Mode Lengkap ditolak bila
+   * [understood] salah, dan mode tidak bisa berubah selama menghapus.
+   */
+  fun setCleanMode(mode: CleanMode, understood: Boolean): String?
+  suspend fun history(): HistoryList
+  /** Null bila catatannya sudah tidak ada atau rusak. */
+  suspend fun historyEntry(id: Long): HistoryEntry?
+  /** Hanya menghapus catatannya. Null bila berhasil. */
+  suspend fun clearHistory(): String?
   suspend fun scan(startedByUser: Boolean): ScanResult
   fun setPathChoice(choice: PathChoice)
   /** Hanya menanyakan identitas proses. Tidak menghapus apa pun. */
@@ -2279,6 +2732,123 @@ interface CleanerHostApi {
               CleanerApiPigeonUtils.wrapError(exception)
             }
             reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.isWelcomeSeen$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.isWelcomeSeen())
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setWelcomeSeen$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.setWelcomeSeen()
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.cleanMode$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.cleanMode())
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setCleanMode$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val modeArg = args[0] as CleanMode
+            val understoodArg = args[1] as Boolean
+            val wrapped: List<Any?> = try {
+              listOf(api.setCleanMode(modeArg, understoodArg))
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.history$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.history())
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.historyEntry$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val idArg = args[0] as Long
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.historyEntry(idArg))
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clearHistory$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.clearHistory())
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
           }
         } else {
           channel.setMessageHandler(null)
