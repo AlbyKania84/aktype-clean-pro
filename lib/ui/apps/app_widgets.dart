@@ -123,6 +123,8 @@ class AppRow extends StatelessWidget {
                         Text(app.label, style: text.bodyLarge),
                         Text(app.packageName, style: text.bodyMedium),
                         if (showsRisk(app)) RiskBadge(app.risk),
+                        if (app.sizeUnread)
+                          Text('Ukuran tidak terbaca', style: text.bodyMedium),
                       ],
                     ),
                   ),

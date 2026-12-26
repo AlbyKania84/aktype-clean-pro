@@ -58,6 +58,8 @@ data class AppFacts(
     val uid: Int,
     /** Alasan paket ini sedang dipakai Android, misalnya sebagai keyboard bawaan. */
     val role: String? = null,
+    /** Peran aplikasi di Android tidak terbaca lengkap, jadi [role] belum tentu benar. */
+    val unsure: Boolean = false,
 )
 
 /** Penentu tunggal aplikasi yang tidak boleh dihapus. Tanpa ketergantungan Android. */
@@ -134,6 +136,9 @@ object AppRules {
     /** Harus disetujui satu per satu, bukan lewat daftar bersama. */
     fun needsOwnConsent(risk: AppRisk, system: Boolean) =
         risk == AppRisk.RISKY || risk == AppRisk.DANGER || (risk == AppRisk.UNKNOWN && system)
+
+    fun needsOwnConsent(app: AppFacts, list: SafetyList) =
+        app.unsure || needsOwnConsent(list.risk(app.packageName), app.system)
 
     private const val PER_USER = 100_000
     private const val FIRST_APP_UID = 10_000

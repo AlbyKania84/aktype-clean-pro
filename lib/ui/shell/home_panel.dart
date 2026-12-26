@@ -61,7 +61,11 @@ class HomePanel extends StatelessWidget {
                   ),
                   title: 'Cache aplikasi',
                   detail: scan?.cacheMeasured ?? false
-                      ? '${scan!.apps.length} aplikasi'
+                      ? [
+                          '${scan!.apps.length} aplikasi',
+                          if (scan.unreadApps > 0)
+                            '${scan.unreadApps} tidak terbaca',
+                        ].join(', ')
                       : 'Belum terukur',
                   value: scan?.cacheMeasured ?? false
                       ? formatBytes(model.cacheBytes)

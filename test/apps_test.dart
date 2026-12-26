@@ -237,6 +237,51 @@ void main() {
     expect(find.textContaining('1 aplikasi sudah dihapus'), findsOneWidget);
   });
 
+  testWidgets('daftar gagal: pesan jelas, tanpa angka nol, bisa dicoba lagi', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    final repository = FakeRepository(reviewed: true)
+      ..managedError = const CleanerException(
+        'Daftar aplikasi tidak bisa dibaca dari Android',
+        'java.lang.NullPointerException: UUID.toString()',
+      );
+    await _openManager(tester, repository);
+    expect(find.textContaining('tidak bisa dibaca'), findsOneWidget);
+    expect(find.textContaining('NullPointer'), findsNothing);
+    expect(find.textContaining('Tidak ada aplikasi'), findsNothing);
+    expect(find.text('Sudah dihapus'), findsOneWidget);
+    await shot(tester, '78_manajer_gagal');
+    await tester.tap(find.text('Salin detail'));
+    await run(tester, 200);
+    expect(copied, contains('NullPointerException'));
+    repository.managedError = null;
+    await tester.tap(find.text('Coba lagi'));
+    await run(tester, 400);
+    expect(find.text('7 aplikasi'), findsOneWidget);
+  });
+
+  testWidgets('ukuran yang tidak terbaca disebutkan, bukan nol', (
+    tester,
+  ) async {
+    final repository = FakeRepository(reviewed: true)
+      ..managed = [
+        managedApp('Aneh', 'com.contoh.aneh', AppRisk.safe, sizeUnread: true),
+      ];
+    await _openManager(tester, repository);
+    expect(find.text('Ukuran tidak terbaca'), findsOneWidget);
+    expect(find.text('0 KB'), findsNothing);
+  });
+
   testWidgets('salin daftar dan halaman bantuan', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(

@@ -1029,6 +1029,8 @@ data class ScanResult (
   val storage: StorageInfo,
   /** Cache yang tersisa setelah pembersihan terakhir, tidak ikut dihitung di [apps]. */
   val stuckCacheBytes: Long,
+  /** Jumlah aplikasi yang ukuran cachenya tidak terbaca. */
+  val unreadApps: Long,
   /** Salah bila izin terkait belum ada, sehingga nilainya bukan nol sungguhan. */
   val cacheMeasured: Boolean,
   val filesMeasured: Boolean,
@@ -1042,11 +1044,12 @@ data class ScanResult (
       val files = pigeonVar_list[1] as List<JunkFile>
       val storage = pigeonVar_list[2] as StorageInfo
       val stuckCacheBytes = pigeonVar_list[3] as Long
-      val cacheMeasured = pigeonVar_list[4] as Boolean
-      val filesMeasured = pigeonVar_list[5] as Boolean
-      val orphansMeasured = pigeonVar_list[6] as Boolean
-      val foldersMeasured = pigeonVar_list[7] as Boolean
-      return ScanResult(apps, files, storage, stuckCacheBytes, cacheMeasured, filesMeasured, orphansMeasured, foldersMeasured)
+      val unreadApps = pigeonVar_list[4] as Long
+      val cacheMeasured = pigeonVar_list[5] as Boolean
+      val filesMeasured = pigeonVar_list[6] as Boolean
+      val orphansMeasured = pigeonVar_list[7] as Boolean
+      val foldersMeasured = pigeonVar_list[8] as Boolean
+      return ScanResult(apps, files, storage, stuckCacheBytes, unreadApps, cacheMeasured, filesMeasured, orphansMeasured, foldersMeasured)
     }
   }
   fun toList(): List<Any?> {
@@ -1055,6 +1058,7 @@ data class ScanResult (
       files,
       storage,
       stuckCacheBytes,
+      unreadApps,
       cacheMeasured,
       filesMeasured,
       orphansMeasured,
@@ -1069,7 +1073,7 @@ data class ScanResult (
       return true
     }
     val other = other as ScanResult
-    return CleanerApiPigeonUtils.deepEquals(this.apps, other.apps) && CleanerApiPigeonUtils.deepEquals(this.files, other.files) && CleanerApiPigeonUtils.deepEquals(this.storage, other.storage) && CleanerApiPigeonUtils.deepEquals(this.stuckCacheBytes, other.stuckCacheBytes) && CleanerApiPigeonUtils.deepEquals(this.cacheMeasured, other.cacheMeasured) && CleanerApiPigeonUtils.deepEquals(this.filesMeasured, other.filesMeasured) && CleanerApiPigeonUtils.deepEquals(this.orphansMeasured, other.orphansMeasured) && CleanerApiPigeonUtils.deepEquals(this.foldersMeasured, other.foldersMeasured)
+    return CleanerApiPigeonUtils.deepEquals(this.apps, other.apps) && CleanerApiPigeonUtils.deepEquals(this.files, other.files) && CleanerApiPigeonUtils.deepEquals(this.storage, other.storage) && CleanerApiPigeonUtils.deepEquals(this.stuckCacheBytes, other.stuckCacheBytes) && CleanerApiPigeonUtils.deepEquals(this.unreadApps, other.unreadApps) && CleanerApiPigeonUtils.deepEquals(this.cacheMeasured, other.cacheMeasured) && CleanerApiPigeonUtils.deepEquals(this.filesMeasured, other.filesMeasured) && CleanerApiPigeonUtils.deepEquals(this.orphansMeasured, other.orphansMeasured) && CleanerApiPigeonUtils.deepEquals(this.foldersMeasured, other.foldersMeasured)
   }
 
   override fun hashCode(): Int {
@@ -1078,6 +1082,7 @@ data class ScanResult (
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.files)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.storage)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.stuckCacheBytes)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.unreadApps)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cacheMeasured)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.filesMeasured)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.orphansMeasured)
@@ -1085,7 +1090,7 @@ data class ScanResult (
     return result
   }
   override fun toString(): String {
-    return "ScanResult(apps=$apps, files=$files, storage=$storage, stuckCacheBytes=$stuckCacheBytes, cacheMeasured=$cacheMeasured, filesMeasured=$filesMeasured, orphansMeasured=$orphansMeasured, foldersMeasured=$foldersMeasured)"
+    return "ScanResult(apps=$apps, files=$files, storage=$storage, stuckCacheBytes=$stuckCacheBytes, unreadApps=$unreadApps, cacheMeasured=$cacheMeasured, filesMeasured=$filesMeasured, orphansMeasured=$orphansMeasured, foldersMeasured=$foldersMeasured)"
   }
 }
 
@@ -1808,6 +1813,8 @@ data class StorageOverview (
 data class AppUsage (
   val packageName: String,
   val label: String,
+  /** Ukurannya tidak terbaca, jadi angkanya nol tanpa arti. */
+  val unread: Boolean,
   val appBytes: Long,
   /** Tanpa cache. */
   val dataBytes: Long,
@@ -1818,16 +1825,18 @@ data class AppUsage (
     fun fromList(pigeonVar_list: List<Any?>): AppUsage {
       val packageName = pigeonVar_list[0] as String
       val label = pigeonVar_list[1] as String
-      val appBytes = pigeonVar_list[2] as Long
-      val dataBytes = pigeonVar_list[3] as Long
-      val cacheBytes = pigeonVar_list[4] as Long
-      return AppUsage(packageName, label, appBytes, dataBytes, cacheBytes)
+      val unread = pigeonVar_list[2] as Boolean
+      val appBytes = pigeonVar_list[3] as Long
+      val dataBytes = pigeonVar_list[4] as Long
+      val cacheBytes = pigeonVar_list[5] as Long
+      return AppUsage(packageName, label, unread, appBytes, dataBytes, cacheBytes)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       packageName,
       label,
+      unread,
       appBytes,
       dataBytes,
       cacheBytes,
@@ -1841,20 +1850,21 @@ data class AppUsage (
       return true
     }
     val other = other as AppUsage
-    return CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.label, other.label) && CleanerApiPigeonUtils.deepEquals(this.appBytes, other.appBytes) && CleanerApiPigeonUtils.deepEquals(this.dataBytes, other.dataBytes) && CleanerApiPigeonUtils.deepEquals(this.cacheBytes, other.cacheBytes)
+    return CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.label, other.label) && CleanerApiPigeonUtils.deepEquals(this.unread, other.unread) && CleanerApiPigeonUtils.deepEquals(this.appBytes, other.appBytes) && CleanerApiPigeonUtils.deepEquals(this.dataBytes, other.dataBytes) && CleanerApiPigeonUtils.deepEquals(this.cacheBytes, other.cacheBytes)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.packageName)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.label)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.unread)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.appBytes)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.dataBytes)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cacheBytes)
     return result
   }
   override fun toString(): String {
-    return "AppUsage(packageName=$packageName, label=$label, appBytes=$appBytes, dataBytes=$dataBytes, cacheBytes=$cacheBytes)"
+    return "AppUsage(packageName=$packageName, label=$label, unread=$unread, appBytes=$appBytes, dataBytes=$dataBytes, cacheBytes=$cacheBytes)"
   }
 }
 
@@ -2344,6 +2354,8 @@ data class ManagedApp (
   val description: String,
   /** Nama aplikasi terpasang yang membutuhkannya menurut daftar. */
   val neededBy: List<String>,
+  /** Terpasang dan izinnya ada, tetapi ukurannya gagal dibaca. */
+  val sizeUnread: Boolean,
   /** Harus disetujui satu per satu. */
   val needsOwnConsent: Boolean,
   /** Alasan tidak bisa dihapus. Null bila bisa. */
@@ -2365,11 +2377,12 @@ data class ManagedApp (
       val risk = pigeonVar_list[6] as AppRisk
       val description = pigeonVar_list[7] as String
       val neededBy = pigeonVar_list[8] as List<String>
-      val needsOwnConsent = pigeonVar_list[9] as Boolean
-      val locked = pigeonVar_list[10] as String?
-      val sizeBytes = pigeonVar_list[11] as Long?
-      val dataBytes = pigeonVar_list[12] as Long?
-      return ManagedApp(packageName, label, installed, system, updated, enabled, risk, description, neededBy, needsOwnConsent, locked, sizeBytes, dataBytes)
+      val sizeUnread = pigeonVar_list[9] as Boolean
+      val needsOwnConsent = pigeonVar_list[10] as Boolean
+      val locked = pigeonVar_list[11] as String?
+      val sizeBytes = pigeonVar_list[12] as Long?
+      val dataBytes = pigeonVar_list[13] as Long?
+      return ManagedApp(packageName, label, installed, system, updated, enabled, risk, description, neededBy, sizeUnread, needsOwnConsent, locked, sizeBytes, dataBytes)
     }
   }
   fun toList(): List<Any?> {
@@ -2383,6 +2396,7 @@ data class ManagedApp (
       risk,
       description,
       neededBy,
+      sizeUnread,
       needsOwnConsent,
       locked,
       sizeBytes,
@@ -2397,7 +2411,7 @@ data class ManagedApp (
       return true
     }
     val other = other as ManagedApp
-    return CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.label, other.label) && CleanerApiPigeonUtils.deepEquals(this.installed, other.installed) && CleanerApiPigeonUtils.deepEquals(this.system, other.system) && CleanerApiPigeonUtils.deepEquals(this.updated, other.updated) && CleanerApiPigeonUtils.deepEquals(this.enabled, other.enabled) && CleanerApiPigeonUtils.deepEquals(this.risk, other.risk) && CleanerApiPigeonUtils.deepEquals(this.description, other.description) && CleanerApiPigeonUtils.deepEquals(this.neededBy, other.neededBy) && CleanerApiPigeonUtils.deepEquals(this.needsOwnConsent, other.needsOwnConsent) && CleanerApiPigeonUtils.deepEquals(this.locked, other.locked) && CleanerApiPigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && CleanerApiPigeonUtils.deepEquals(this.dataBytes, other.dataBytes)
+    return CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.label, other.label) && CleanerApiPigeonUtils.deepEquals(this.installed, other.installed) && CleanerApiPigeonUtils.deepEquals(this.system, other.system) && CleanerApiPigeonUtils.deepEquals(this.updated, other.updated) && CleanerApiPigeonUtils.deepEquals(this.enabled, other.enabled) && CleanerApiPigeonUtils.deepEquals(this.risk, other.risk) && CleanerApiPigeonUtils.deepEquals(this.description, other.description) && CleanerApiPigeonUtils.deepEquals(this.neededBy, other.neededBy) && CleanerApiPigeonUtils.deepEquals(this.sizeUnread, other.sizeUnread) && CleanerApiPigeonUtils.deepEquals(this.needsOwnConsent, other.needsOwnConsent) && CleanerApiPigeonUtils.deepEquals(this.locked, other.locked) && CleanerApiPigeonUtils.deepEquals(this.sizeBytes, other.sizeBytes) && CleanerApiPigeonUtils.deepEquals(this.dataBytes, other.dataBytes)
   }
 
   override fun hashCode(): Int {
@@ -2411,6 +2425,7 @@ data class ManagedApp (
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.risk)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.description)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.neededBy)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.sizeUnread)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.needsOwnConsent)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.locked)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.sizeBytes)
@@ -2418,7 +2433,7 @@ data class ManagedApp (
     return result
   }
   override fun toString(): String {
-    return "ManagedApp(packageName=$packageName, label=$label, installed=$installed, system=$system, updated=$updated, enabled=$enabled, risk=$risk, description=$description, neededBy=$neededBy, needsOwnConsent=$needsOwnConsent, locked=$locked, sizeBytes=$sizeBytes, dataBytes=$dataBytes)"
+    return "ManagedApp(packageName=$packageName, label=$label, installed=$installed, system=$system, updated=$updated, enabled=$enabled, risk=$risk, description=$description, neededBy=$neededBy, sizeUnread=$sizeUnread, needsOwnConsent=$needsOwnConsent, locked=$locked, sizeBytes=$sizeBytes, dataBytes=$dataBytes)"
   }
 }
 

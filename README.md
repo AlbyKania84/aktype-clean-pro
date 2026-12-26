@@ -40,7 +40,7 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Belum terbukti di HP
 
-Versi 1.7.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
+Versi 1.7.1 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
 
 - Menghapus aplikasi bawaan. Emulatornya menolak (`only root can delete system app for a particular user`), jadi penghapusan yang berhasil, keadaannya setelah HP dinyalakan ulang, dan nasib pembaruan aplikasi bawaan belum pernah terlihat. Yang terbukti: penolakannya dilaporkan, aplikasi yang dipasang sendiri terhapus, dan `install-existing` memulihkan.
 - Penyandingan ADB bawaan dan Sambung otomatis.
@@ -112,6 +112,7 @@ Versi 1.7.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14
 
 - Menghapus dengan `pm uninstall --user`, memulihkan dengan `cmd package install-existing --user`, satu per satu. Setelah tiap perintah, keadaannya dibaca lagi dari Android; balasan perintah saja tidak dipercaya.
 - Hanya di mode Lengkap. Memulihkan boleh di kedua mode.
+- `AppReading.kt` satu-satunya pembaca ukuran aplikasi. Di Android 13, `storageUuid` bisa null walau tidak didokumentasikan; satu aplikasi yang gagal dibaca tidak boleh menggagalkan daftar.
 - `AppRules.kt` memegang paket yang dikunci beserta alasannya, dan memeriksanya lagi tepat sebelum tiap penghapusan. Daftar tetapnya juga diperiksa di proses shell.
 - Berisiko dan Belum dikenal perlu persetujuan per aplikasi. Paket yang tidak ada di daftar tidak pernah disebut aman; bila daftarnya rusak, semuanya Belum dikenal.
 - Tingkat risiko berasal dari `android/app/src/main/res/raw/uad_lists.json`, salinan utuh `resources/assets/uad_lists.json` dari [Universal Android Debloater NG](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) pada commit `3ad76093ac019a39a71a0bb36c34fcd348031762` (23 Desember 2026), SHA-256 `bf4afd3107a6fe3c8dcce4835b563dcc9a7257b962cb0c9a8b75aad1749a3015`. Lisensinya GPL-3.0, teksnya di `assets/licenses/uad-ng-gpl-3.0.txt`. Tidak ada yang diunduh saat aplikasi berjalan.

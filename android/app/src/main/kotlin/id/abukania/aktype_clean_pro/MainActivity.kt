@@ -13,6 +13,7 @@ import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -243,7 +244,16 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     override suspend fun runDuplicates(planId: Long): DeleteReport = duplicates.run(planId)
 
-    override suspend fun managedApps(): ManagedApps = appManager.apps()
+    override suspend fun managedApps(): ManagedApps = try {
+        appManager.apps()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        val device = "Aktype Clean Pro ${BuildConfig.VERSION_NAME}, Android ${Build.VERSION.RELEASE}, ${Build.MODEL}"
+        throw FlutterError(
+            "daftar", "Daftar aplikasi tidak bisa dibaca dari Android", "$device\n${e.stackTraceToString().take(4000)}",
+        )
+    }
 
     override suspend fun appIcon(packageName: String): ByteArray? =
         withContext(Dispatchers.IO) { appManager.icon(packageName) }

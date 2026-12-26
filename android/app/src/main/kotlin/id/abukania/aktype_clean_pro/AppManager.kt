@@ -15,7 +15,6 @@ import android.provider.Telephony
 import android.telecom.TelecomManager
 import android.webkit.WebView
 import java.io.ByteArrayOutputStream
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -47,10 +46,15 @@ class AppManager(
 
     override val user = Process.myUid() / 100_000
 
-    override fun facts(packageName: String): AppFacts? = info(packageName)?.let { facts(it, roles()) }
+    override fun facts(packageName: String): AppFacts? {
+        val installed = info(packageName, 0)
+        val app = installed ?: info(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES) ?: return null
+        return facts(app, installed != null, roles())
+    }
 
-    override fun label(packageName: String): String =
-        info(packageName)?.loadLabel(packages)?.toString() ?: packageName
+    override fun label(packageName: String): String = AppReading.name(packageName) {
+        info(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)?.loadLabel(packages)
+    }
 
     suspend fun remove(packages: List<String>, consented: List<String>) = changer.remove(packages, consented.toSet())
 
@@ -58,35 +62,25 @@ class AppManager(
 
     suspend fun apps(): ManagedApps = withContext(Dispatchers.IO) {
         val roles = roles()
-        val found = packages.getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES)
+        // Tanpa MATCH_UNINSTALLED_PACKAGES, Android sendiri yang menentukan mana yang terpasang.
+        // Tanda FLAG_INSTALLED tidak dipakai karena bisa keliru pada paket yang sudah dihapus.
+        val present = packages.getInstalledApplications(0)
+        val installed = present.mapTo(HashSet()) { it.packageName }
+        val removed = packages.getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES)
             // Aplikasi pengguna yang sudah dicopot tidak bisa dipulihkan dari sini.
-            .filter { it.isInstalled || it.isSystem }
-        val labels = found.associate { it.packageName to it.loadLabel(packages).toString() }
-        val installed = found.filter { it.isInstalled }.mapTo(HashSet()) { it.packageName }
+            .filter { it.packageName !in installed && it.isSystem }
+        val found = present + removed
+        val labels = found.associate { it.packageName to AppReading.label(packages, it) }
         val measured = hasUsageAccess()
         val slots = Semaphore(4)
         val apps = coroutineScope {
             found.map { app ->
                 async {
                     slots.withPermit {
-                        val listed = list[app.packageName]
-                        val risk = list.risk(app.packageName)
-                        val size = if (measured && app.isInstalled) size(app) else null
-                        ManagedApp(
-                            packageName = app.packageName,
-                            label = labels.getValue(app.packageName),
-                            installed = app.isInstalled,
-                            system = app.isSystem,
-                            updated = app.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0,
-                            enabled = app.enabled,
-                            risk = risk,
-                            description = listed?.description.orEmpty(),
-                            neededBy = listed?.neededBy.orEmpty().filter { it in installed }.map { labels[it] ?: it },
-                            needsOwnConsent = AppRules.needsOwnConsent(risk, app.isSystem),
-                            locked = AppRules.locked(facts(app, roles), list) { it in installed },
-                            sizeBytes = size?.first,
-                            dataBytes = size?.second,
-                        )
+                        val here = app.packageName in installed
+                        AppReading.orBroken(app, { read(it, here, measured, roles, labels, installed) }) {
+                            broken(it, here, labels)
+                        }
                     }
                 }
             }.awaitAll()
@@ -94,9 +88,54 @@ class AppManager(
         ManagedApps(apps.sortedBy { it.label.lowercase() }, SafetyList.DATE, list.size.toLong())
     }
 
+    private fun read(
+        app: ApplicationInfo,
+        here: Boolean,
+        measured: Boolean,
+        roles: Roles,
+        labels: Map<String, String>,
+        installed: Set<String>,
+    ): ManagedApp {
+        val listed = list[app.packageName]
+        val facts = facts(app, here, roles)
+        val size = if (measured && here) AppReading.size(stats, app) else null
+        return ManagedApp(
+            packageName = app.packageName,
+            label = labels.getValue(app.packageName),
+            installed = here,
+            system = app.isSystem,
+            updated = app.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0,
+            enabled = app.enabled,
+            risk = list.risk(app.packageName),
+            description = listed?.description.orEmpty(),
+            neededBy = listed?.neededBy.orEmpty().filter { it in installed }.map { labels[it] ?: it },
+            needsOwnConsent = AppRules.needsOwnConsent(facts, list),
+            locked = AppRules.locked(facts, list) { it in installed },
+            sizeBytes = size?.let { it.appBytes + it.dataBytes },
+            dataBytes = size?.dataBytes,
+            sizeUnread = measured && here && size == null,
+        )
+    }
+
+    /** Aplikasi yang keterangannya gagal dibaca tetap tampil, tetapi terkunci. */
+    private fun broken(app: ApplicationInfo, here: Boolean, labels: Map<String, String>) = ManagedApp(
+        packageName = app.packageName,
+        label = labels[app.packageName] ?: app.packageName,
+        installed = here,
+        system = app.isSystem,
+        updated = false,
+        enabled = true,
+        risk = AppRisk.UNKNOWN,
+        description = "",
+        neededBy = emptyList(),
+        needsOwnConsent = true,
+        locked = "Keterangan aplikasi ini tidak terbaca",
+        sizeUnread = here,
+    )
+
     fun icon(packageName: String): ByteArray? {
-        val app = info(packageName) ?: return null
         return runCatching {
+            val app = info(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES) ?: return null
             val bitmap = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
             app.loadIcon(packages).apply {
                 setBounds(0, 0, ICON_PX, ICON_PX)
@@ -106,58 +145,62 @@ class AppManager(
         }.getOrNull()
     }
 
-    /** Ukuran seluruhnya, dan bagian data beserta cache. */
-    private fun size(app: ApplicationInfo): Pair<Long, Long>? = try {
-        val usage = stats.queryStatsForPackage(app.storageUuid, app.packageName, Process.myUserHandle())
-        usage.appBytes + usage.dataBytes to usage.dataBytes
-    } catch (_: PackageManager.NameNotFoundException) {
-        null
-    } catch (_: IOException) {
-        null
-    }
-
-    private fun info(packageName: String): ApplicationInfo? = try {
-        packages.getApplicationInfo(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+    private fun info(packageName: String, flags: Int): ApplicationInfo? = try {
+        packages.getApplicationInfo(packageName, flags)
     } catch (_: PackageManager.NameNotFoundException) {
         null
     }
 
-    private fun facts(app: ApplicationInfo, roles: Map<String, String>) =
-        AppFacts(app.packageName, app.isInstalled, app.isSystem, app.uid, roles[app.packageName])
+    private fun facts(app: ApplicationInfo, installed: Boolean, roles: Roles) = AppFacts(
+        app.packageName, installed, app.isSystem, app.uid, roles.reasons[app.packageName], roles.incomplete,
+    )
+
+    /** [incomplete] benar bila sebagian peran gagal dibaca, sehingga semua perlu persetujuan sendiri. */
+    private class Roles(val reasons: Map<String, String>, val incomplete: Boolean)
 
     /** Aplikasi yang sedang dipakai Android, dengan alasannya. */
-    private fun roles(): Map<String, String> = buildMap {
-        fun add(packageName: String?, reason: String) {
-            if (!packageName.isNullOrEmpty()) putIfAbsent(packageName, reason)
+    private fun roles(): Roles {
+        val reasons = HashMap<String, String>()
+        var incomplete = false
+        fun add(reason: String, find: () -> List<String?>) {
+            try {
+                find().filterNotNull().filter { it.isNotEmpty() }.forEach { reasons.putIfAbsent(it, reason) }
+            } catch (_: Exception) {
+                incomplete = true
+            }
         }
         fun handler(intent: Intent) =
-            packages.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+            listOf(packages.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName)
 
-        add(context.packageName, "Aplikasi ini sendiri")
-        if (shizuku.isConfigured) add(ShizukuGateway.MANAGER_PACKAGE, "Dipakai sebagai jalur aplikasi ini")
-        add(handler(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)), "Peluncur (layar utama) yang sedang dipakai")
-        val keyboard = Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
-        add(keyboard?.substringBefore('/'), "Keyboard yang sedang dipakai")
-        add(runCatching { WebView.getCurrentWebViewPackage() }.getOrNull()?.packageName, "WebView yang sedang dipakai")
-        add(
-            runCatching { context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage }.getOrNull(),
-            "Aplikasi telepon bawaan",
-        )
-        add(runCatching { Telephony.Sms.getDefaultSmsPackage(context) }.getOrNull(), "Aplikasi SMS bawaan")
-        add(
+        reasons[context.packageName] = "Aplikasi ini sendiri"
+        add("Dipakai sebagai jalur aplikasi ini") {
+            if (shizuku.isConfigured) listOf(ShizukuGateway.MANAGER_PACKAGE) else emptyList()
+        }
+        add("Peluncur (layar utama) yang sedang dipakai") {
+            handler(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+        }
+        add("Keyboard yang sedang dipakai") {
+            val keyboard = Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+            listOf(keyboard?.substringBefore('/'))
+        }
+        add("WebView yang sedang dipakai") { listOf(WebView.getCurrentWebViewPackage()?.packageName) }
+        add("Aplikasi telepon bawaan") {
+            listOf(context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage)
+        }
+        add("Aplikasi SMS bawaan") { listOf(Telephony.Sms.getDefaultSmsPackage(context)) }
+        add("Pemasang aplikasi") {
             handler(
                 Intent(Intent.ACTION_VIEW)
                     .setDataAndType(Uri.parse("content://paket/a.apk"), "application/vnd.android.package-archive"),
-            ),
-            "Pemasang aplikasi",
-        )
-        context.getSystemService(DevicePolicyManager::class.java)?.activeAdmins.orEmpty()
-            .forEach { add(it.packageName, "Admin perangkat yang aktif") }
-        runCatching { packages.getInstalledModules(0) }.getOrDefault(emptyList())
-            .forEach { add(it.packageName, "Modul inti Android") }
+            )
+        }
+        add("Admin perangkat yang aktif") {
+            context.getSystemService(DevicePolicyManager::class.java)?.activeAdmins.orEmpty().map { it?.packageName }
+        }
+        add("Modul inti Android") { packages.getInstalledModules(0).map { it?.packageName } }
+        return Roles(reasons, incomplete)
     }
 
-    private val ApplicationInfo.isInstalled get() = flags and ApplicationInfo.FLAG_INSTALLED != 0
     private val ApplicationInfo.isSystem get() = flags and ApplicationInfo.FLAG_SYSTEM != 0
 
     private companion object {

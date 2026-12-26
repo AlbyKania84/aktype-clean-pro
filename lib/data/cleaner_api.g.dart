@@ -734,6 +734,7 @@ class ScanResult {
     required this.files,
     required this.storage,
     required this.stuckCacheBytes,
+    required this.unreadApps,
     required this.cacheMeasured,
     required this.filesMeasured,
     required this.orphansMeasured,
@@ -748,6 +749,9 @@ class ScanResult {
 
   /// Cache yang tersisa setelah pembersihan terakhir, tidak ikut dihitung di [apps].
   int stuckCacheBytes;
+
+  /// Jumlah aplikasi yang ukuran cachenya tidak terbaca.
+  int unreadApps;
 
   /// Salah bila izin terkait belum ada, sehingga nilainya bukan nol sungguhan.
   bool cacheMeasured;
@@ -764,6 +768,7 @@ class ScanResult {
       files,
       storage,
       stuckCacheBytes,
+      unreadApps,
       cacheMeasured,
       filesMeasured,
       orphansMeasured,
@@ -782,10 +787,11 @@ class ScanResult {
       files: (result[1]! as List<Object?>).cast<JunkFile>(),
       storage: result[2]! as StorageInfo,
       stuckCacheBytes: result[3]! as int,
-      cacheMeasured: result[4]! as bool,
-      filesMeasured: result[5]! as bool,
-      orphansMeasured: result[6]! as bool,
-      foldersMeasured: result[7]! as bool,
+      unreadApps: result[4]! as int,
+      cacheMeasured: result[5]! as bool,
+      filesMeasured: result[6]! as bool,
+      orphansMeasured: result[7]! as bool,
+      foldersMeasured: result[8]! as bool,
     );
   }
 
@@ -802,6 +808,7 @@ class ScanResult {
         _deepEquals(files, other.files) &&
         _deepEquals(storage, other.storage) &&
         _deepEquals(stuckCacheBytes, other.stuckCacheBytes) &&
+        _deepEquals(unreadApps, other.unreadApps) &&
         _deepEquals(cacheMeasured, other.cacheMeasured) &&
         _deepEquals(filesMeasured, other.filesMeasured) &&
         _deepEquals(orphansMeasured, other.orphansMeasured) &&
@@ -814,7 +821,7 @@ class ScanResult {
 
   @override
   String toString() {
-    return 'ScanResult(apps: $apps, files: $files, storage: $storage, stuckCacheBytes: $stuckCacheBytes, cacheMeasured: $cacheMeasured, filesMeasured: $filesMeasured, orphansMeasured: $orphansMeasured, foldersMeasured: $foldersMeasured)';
+    return 'ScanResult(apps: $apps, files: $files, storage: $storage, stuckCacheBytes: $stuckCacheBytes, unreadApps: $unreadApps, cacheMeasured: $cacheMeasured, filesMeasured: $filesMeasured, orphansMeasured: $orphansMeasured, foldersMeasured: $foldersMeasured)';
   }
 }
 
@@ -1687,6 +1694,7 @@ class AppUsage {
   AppUsage({
     required this.packageName,
     required this.label,
+    required this.unread,
     required this.appBytes,
     required this.dataBytes,
     required this.cacheBytes,
@@ -1696,6 +1704,9 @@ class AppUsage {
 
   String label;
 
+  /// Ukurannya tidak terbaca, jadi angkanya nol tanpa arti.
+  bool unread;
+
   int appBytes;
 
   /// Tanpa cache.
@@ -1704,7 +1715,14 @@ class AppUsage {
   int cacheBytes;
 
   List<Object?> _toList() {
-    return <Object?>[packageName, label, appBytes, dataBytes, cacheBytes];
+    return <Object?>[
+      packageName,
+      label,
+      unread,
+      appBytes,
+      dataBytes,
+      cacheBytes,
+    ];
   }
 
   Object encode() {
@@ -1716,9 +1734,10 @@ class AppUsage {
     return AppUsage(
       packageName: result[0]! as String,
       label: result[1]! as String,
-      appBytes: result[2]! as int,
-      dataBytes: result[3]! as int,
-      cacheBytes: result[4]! as int,
+      unread: result[2]! as bool,
+      appBytes: result[3]! as int,
+      dataBytes: result[4]! as int,
+      cacheBytes: result[5]! as int,
     );
   }
 
@@ -1733,6 +1752,7 @@ class AppUsage {
     }
     return _deepEquals(packageName, other.packageName) &&
         _deepEquals(label, other.label) &&
+        _deepEquals(unread, other.unread) &&
         _deepEquals(appBytes, other.appBytes) &&
         _deepEquals(dataBytes, other.dataBytes) &&
         _deepEquals(cacheBytes, other.cacheBytes);
@@ -1744,7 +1764,7 @@ class AppUsage {
 
   @override
   String toString() {
-    return 'AppUsage(packageName: $packageName, label: $label, appBytes: $appBytes, dataBytes: $dataBytes, cacheBytes: $cacheBytes)';
+    return 'AppUsage(packageName: $packageName, label: $label, unread: $unread, appBytes: $appBytes, dataBytes: $dataBytes, cacheBytes: $cacheBytes)';
   }
 }
 
@@ -2348,6 +2368,7 @@ class ManagedApp {
     required this.risk,
     required this.description,
     required this.neededBy,
+    required this.sizeUnread,
     required this.needsOwnConsent,
     this.locked,
     this.sizeBytes,
@@ -2377,6 +2398,9 @@ class ManagedApp {
   /// Nama aplikasi terpasang yang membutuhkannya menurut daftar.
   List<String> neededBy;
 
+  /// Terpasang dan izinnya ada, tetapi ukurannya gagal dibaca.
+  bool sizeUnread;
+
   /// Harus disetujui satu per satu.
   bool needsOwnConsent;
 
@@ -2400,6 +2424,7 @@ class ManagedApp {
       risk,
       description,
       neededBy,
+      sizeUnread,
       needsOwnConsent,
       locked,
       sizeBytes,
@@ -2423,10 +2448,11 @@ class ManagedApp {
       risk: result[6]! as AppRisk,
       description: result[7]! as String,
       neededBy: (result[8]! as List<Object?>).cast<String>(),
-      needsOwnConsent: result[9]! as bool,
-      locked: result[10] as String?,
-      sizeBytes: result[11] as int?,
-      dataBytes: result[12] as int?,
+      sizeUnread: result[9]! as bool,
+      needsOwnConsent: result[10]! as bool,
+      locked: result[11] as String?,
+      sizeBytes: result[12] as int?,
+      dataBytes: result[13] as int?,
     );
   }
 
@@ -2448,6 +2474,7 @@ class ManagedApp {
         _deepEquals(risk, other.risk) &&
         _deepEquals(description, other.description) &&
         _deepEquals(neededBy, other.neededBy) &&
+        _deepEquals(sizeUnread, other.sizeUnread) &&
         _deepEquals(needsOwnConsent, other.needsOwnConsent) &&
         _deepEquals(locked, other.locked) &&
         _deepEquals(sizeBytes, other.sizeBytes) &&
@@ -2460,7 +2487,7 @@ class ManagedApp {
 
   @override
   String toString() {
-    return 'ManagedApp(packageName: $packageName, label: $label, installed: $installed, system: $system, updated: $updated, enabled: $enabled, risk: $risk, description: $description, neededBy: $neededBy, needsOwnConsent: $needsOwnConsent, locked: $locked, sizeBytes: $sizeBytes, dataBytes: $dataBytes)';
+    return 'ManagedApp(packageName: $packageName, label: $label, installed: $installed, system: $system, updated: $updated, enabled: $enabled, risk: $risk, description: $description, neededBy: $neededBy, sizeUnread: $sizeUnread, needsOwnConsent: $needsOwnConsent, locked: $locked, sizeBytes: $sizeBytes, dataBytes: $dataBytes)';
   }
 }
 

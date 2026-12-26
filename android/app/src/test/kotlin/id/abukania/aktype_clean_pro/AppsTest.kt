@@ -33,7 +33,9 @@ class AppsTest {
     private inner class Device : AppDevice {
         override val user = 0
         val apps = LinkedHashMap<String, AppFacts>()
-        override fun facts(packageName: String) = apps[packageName]
+        var unreadable: String? = null
+        override fun facts(packageName: String) =
+            if (packageName == unreadable) throw SecurityException() else apps[packageName]
         override fun label(packageName: String) = "Nama $packageName"
         fun add(name: String, installed: Boolean = true, system: Boolean = true, uid: Int = 10_100, role: String? = null) {
             apps[name] = AppFacts(name, installed, system, uid, role)
@@ -271,6 +273,18 @@ class AppsTest {
         assertTrue(AppRules.refusal(android17).endsWith(android17))
         assertEquals("Failure [DELETE_FAILED_USER_RESTRICTED]", AppRules.refusal("Failure [DELETE_FAILED_USER_RESTRICTED]"))
         assertEquals("Ditolak Android", AppRules.refusal(" \n"))
+    }
+
+    @Test
+    fun `keadaan yang tidak terbaca tidak dihapus dan yang lain tetap berjalan`() = runBlocking {
+        device.add("a.satu", system = false)
+        device.add("a.dua", system = false)
+        device.unreadable = "a.satu"
+        val report = changer(Shell()).remove(listOf("a.satu", "a.dua"), emptySet())
+        assertFalse(report.items.first().done)
+        assertTrue(report.items.first().reason!!.contains("tidak terbaca"))
+        assertEquals(2, report.items.size)
+        assertNull(report.stopped)
     }
 
     @Test

@@ -63,7 +63,7 @@ class AppChanger(
         val app = device.facts(name)
         if (app == null || !app.installed) return "Sudah tidak terpasang"
         locked(app)?.let { return it }
-        if (AppRules.needsOwnConsent(list().risk(name), app.system) && name !in consented) {
+        if (AppRules.needsOwnConsent(app, list()) && name !in consented) {
             return "Belum disetujui satu per satu"
         }
         return null
@@ -115,6 +115,8 @@ class AppChanger(
                 } catch (_: RemoteException) {
                     stopped = "Sambungan Shizuku terputus"
                     break
+                } catch (_: RuntimeException) {
+                    "Keadaan aplikasi ini tidak terbaca dari Android"
                 }
                 note.record(name, if (reason == null) success else FileOutcome.FAILED, reason)
                 items += AppActionItem(name, labels.getValue(name), done = reason == null, reason = reason)
@@ -123,7 +125,8 @@ class AppChanger(
                 // Perintah terakhir mungkin sempat berjalan, jadi keadaannya dibaca langsung.
                 val name = packages[items.size]
                 val wanted = success == FileOutcome.RESTORED
-                if ((device.facts(name)?.installed == true) == wanted) {
+                val now = runCatching { device.facts(name)?.installed == true }.getOrNull()
+                if (now == wanted) {
                     note.record(name, success)
                     items += AppActionItem(name, labels.getValue(name), done = true)
                 }

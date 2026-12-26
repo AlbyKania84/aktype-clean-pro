@@ -78,6 +78,7 @@ class AppDetailScreen extends StatelessWidget {
                   : 'Terpasang, tetapi dinonaktifkan',
             ),
             if (size != null) ('Ukuran', formatBytes(size)),
+            if (app.sizeUnread) ('Ukuran', 'Ukuran tidak terbaca'),
             if (data != null) ('Data dan cache', formatBytes(data)),
             if (app.neededBy.isNotEmpty)
               ('Dibutuhkan oleh', app.neededBy.join(', ')),

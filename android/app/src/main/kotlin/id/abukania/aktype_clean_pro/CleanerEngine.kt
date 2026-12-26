@@ -74,6 +74,7 @@ class CleanerEngine(
                 apps = apps.orEmpty().filter { it.cacheBytes > 0 }.sortedByDescending { it.cacheBytes },
                 files = all.sortedByDescending { it.bytes },
                 storage = storage(),
+                unreadApps = if (apps == null) 0 else unreadApps.toLong(),
                 stuckCacheBytes = apps.orEmpty().sumOf { it.stuckBytes },
                 cacheMeasured = apps != null,
                 filesMeasured = files != null,
@@ -196,6 +197,9 @@ class CleanerEngine(
 
     private fun freeSpace() = StatFs(Environment.getDataDirectory().path).availableBytes
 
+    /** Aplikasi yang ukurannya tidak terbaca pada pengukuran terakhir. */
+    @Volatile private var unreadApps = 0
+
     /** Mengukur beberapa aplikasi sekaligus karena tiap permintaan menunggu sistem. */
     private suspend fun measureCaches(phase: WorkPhase): List<AppCache>? {
         if (!hasUsageAccess) return null
@@ -215,6 +219,7 @@ class CleanerEngine(
             }.awaitAll().filterNotNull()
         }
         if (phase == WorkPhase.SCAN_APPS) report(WorkPhase.READ_FOLDERS, 0, 0)
+        unreadApps = installed.size - sizes.size
         val folders = readCacheFolders(sizes.filter { it.cacheBytes > 0 }.map { it.packageName })
         return sizes.map { it.copy(folders = folders[it.packageName].orEmpty()) }
     }
@@ -233,21 +238,17 @@ class CleanerEngine(
         }
     }
 
-    private fun measureCache(app: ApplicationInfo): AppCache? = try {
-        val usage = stats.queryStatsForPackage(app.storageUuid, app.packageName, Process.myUserHandle())
+    private fun measureCache(app: ApplicationInfo): AppCache? {
+        val usage = AppReading.size(stats, app) ?: return null
         val external = if (Build.VERSION.SDK_INT >= 31) usage.externalCacheBytes else 0
-        AppCache(
+        return AppCache(
             packageName = app.packageName,
-            label = app.loadLabel(packages).toString(),
+            label = AppReading.label(packages, app),
             cacheBytes = usage.cacheBytes,
             stuckBytes = 0,
             internalBytes = (usage.cacheBytes - external).coerceAtLeast(0),
             folders = emptyList(),
         )
-    } catch (_: PackageManager.NameNotFoundException) {
-        null // Dihapus saat pemindaian berjalan.
-    } catch (_: IOException) {
-        null
     }
 
     private fun scanFiles(): List<JunkFile> {

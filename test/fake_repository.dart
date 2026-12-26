@@ -72,6 +72,7 @@ ScanResult sampleScan({int cacheScale = 1, bool withFiles = true}) =>
         ],
       ],
       storage: StorageInfo(totalBytes: 128 * gb, freeBytes: 11200000000),
+      unreadApps: 0,
       stuckCacheBytes: 0,
       cacheMeasured: true,
       foldersMeasured: true,
@@ -290,6 +291,15 @@ class FakeRepository implements CleanerRepository {
       appBytes: 400000000,
       dataBytes: 900000000,
       cacheBytes: 1400000000,
+      unread: false,
+    ),
+    AppUsage(
+      packageName: 'com.contoh.gagal',
+      label: 'Gagal Baca',
+      appBytes: 0,
+      dataBytes: 0,
+      cacheBytes: 0,
+      unread: true,
     ),
   ];
   @override
@@ -436,13 +446,21 @@ class FakeRepository implements CleanerRepository {
 
   List<ManagedApp> managed = sampleManaged();
   int listSize = 5417;
+  CleanerException? managedError;
   ({List<String> packages, List<String> consented})? removedWith;
   List<String>? restoredWith;
   String? stopAfterFirst;
 
   @override
-  Future<ManagedApps> managedApps() async =>
-      ManagedApps(apps: managed, listDate: '2026-12-23', listSize: listSize);
+  Future<ManagedApps> managedApps() async {
+    if (managedError case final error?) throw error;
+    return ManagedApps(
+      apps: managed,
+      listDate: '2026-12-23',
+      listSize: listSize,
+    );
+  }
+
   @override
   Future<Uint8List?> appIcon(String packageName) async => null;
   @override
@@ -791,6 +809,7 @@ ManagedApp managedApp(
   String? locked,
   String description = '',
   List<String> neededBy = const [],
+  bool sizeUnread = false,
 }) => ManagedApp(
   packageName: packageName,
   label: label,
@@ -806,8 +825,9 @@ ManagedApp managedApp(
       risk == AppRisk.danger ||
       (risk == AppRisk.unknown && system),
   locked: locked,
-  sizeBytes: installed ? 48000000 : null,
-  dataBytes: installed ? 12000000 : null,
+  sizeUnread: sizeUnread,
+  sizeBytes: installed && !sizeUnread ? 48000000 : null,
+  dataBytes: installed && !sizeUnread ? 12000000 : null,
 );
 
 List<ManagedApp> sampleManaged() => [

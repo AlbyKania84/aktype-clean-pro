@@ -46,7 +46,7 @@ class _AppsScreenState extends State<AppsScreen> {
       children: [
         BreakdownRow(
           title: app.label,
-          value: formatBytes(_total(app)),
+          value: app.unread ? 'Ukuran tidak terbaca' : formatBytes(_total(app)),
           bar: NeonBar(
             value: _total(app),
             largest: largest,
@@ -57,9 +57,11 @@ class _AppsScreenState extends State<AppsScreen> {
         ),
         if (open) ...[
           for (final (title, bytes) in [
-            ('Aplikasi', app.appBytes),
-            ('Data', app.dataBytes),
-            ('Cache', app.cacheBytes),
+            if (!app.unread) ...[
+              ('Aplikasi', app.appBytes),
+              ('Data', app.dataBytes),
+              ('Cache', app.cacheBytes),
+            ],
           ])
             BreakdownRow(
               title: title,

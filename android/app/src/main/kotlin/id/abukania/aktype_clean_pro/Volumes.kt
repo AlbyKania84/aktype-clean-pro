@@ -152,7 +152,7 @@ class Volumes(private val context: Context, private val onChange: () -> Unit) {
 
     /** Kartu yang digabung Android menjadi bagian memori internal. */
     private fun joined(volume: Volume): Set<UUID> {
-        val apps = context.packageManager.getInstalledApplications(0).mapTo(HashSet()) { it.storageUuid }
+        val apps = context.packageManager.getInstalledApplications(0).mapNotNullTo(HashSet<UUID>()) { it.storageUuid }
         runCatching { storage.getUuidForPath(File(volume.root)) }.getOrNull()?.let(apps::add)
         return apps - StorageManager.UUID_DEFAULT
     }

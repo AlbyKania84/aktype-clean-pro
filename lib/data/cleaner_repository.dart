@@ -6,8 +6,11 @@ export 'cleaner_api.g.dart' hide CleanerHostApi;
 
 /// Kegagalan dari sisi Android dengan pesan yang bisa ditampilkan.
 class CleanerException implements Exception {
-  const CleanerException(this.message);
+  const CleanerException(this.message, [this.detail]);
   final String message;
+
+  /// Keterangan teknis untuk dilaporkan, tidak ditampilkan langsung.
+  final String? detail;
 }
 
 abstract interface class CleanerRepository {
@@ -206,7 +209,7 @@ class AndroidCleanerRepository implements CleanerRepository {
     try {
       return await call();
     } on PlatformException catch (e) {
-      throw CleanerException(e.message ?? e.code);
+      throw CleanerException(e.message ?? e.code, e.details?.toString());
     }
   }
 }

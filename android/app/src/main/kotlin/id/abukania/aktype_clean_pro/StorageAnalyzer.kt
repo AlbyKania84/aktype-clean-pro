@@ -169,20 +169,19 @@ class StorageAnalyzer(
         }.awaitAll().filterNotNull().sortedByDescending { it.appBytes + it.dataBytes + it.cacheBytes }
     }
 
-    private fun measureApp(app: ApplicationInfo): AppUsage? = try {
-        val usage = stats.queryStatsForPackage(app.storageUuid, app.packageName, Process.myUserHandle())
-        AppUsage(
+    private fun measureApp(app: ApplicationInfo): AppUsage {
+        val label = AppReading.label(packages, app)
+        val usage = AppReading.size(stats, app)
+            ?: return AppUsage(app.packageName, label, appBytes = 0, dataBytes = 0, cacheBytes = 0, unread = true)
+        return AppUsage(
             packageName = app.packageName,
-            label = app.loadLabel(packages).toString(),
+            label = label,
             appBytes = usage.appBytes,
             // Android memasukkan cache ke dalam data; dipisah supaya tidak terhitung dua kali.
             dataBytes = (usage.dataBytes - usage.cacheBytes).coerceAtLeast(0),
             cacheBytes = usage.cacheBytes,
+            unread = false,
         )
-    } catch (_: PackageManager.NameNotFoundException) {
-        null
-    } catch (_: IOException) {
-        null
     }
 
     suspend fun list(path: String, filter: StorageCategory?): List<StorageItem> = withContext(Dispatchers.Default) {

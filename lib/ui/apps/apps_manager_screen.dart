@@ -37,7 +37,7 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
   final _chosen = <String>{};
   late final StreamSubscription<AnalyzeProgress> _subscription;
   ManagedApps? _found;
-  String? _error;
+  CleanerException? _error;
   bool _shellReady = true;
   bool _installed = true;
   AppOrigin _origin = AppOrigin.all;
@@ -72,20 +72,21 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
 
   Future<void> _load() async {
     ManagedApps? found;
-    String? error;
+    CleanerException? error;
     var ready = _shellReady;
     try {
       ready = (await _repository.permissions()).shellReady;
       found = await _repository.managedApps();
     } on CleanerException catch (e) {
-      error = e.message;
+      error = e;
     }
     if (!mounted) return;
     setState(() {
       _shellReady = ready;
       _error = error;
+      // Daftar lama tidak dipertahankan, karena bisa sudah tidak benar.
+      _found = found;
       if (found != null) {
-        _found = found;
         final selectable = {
           for (final app in found.apps)
             if (_selectable(app)) app.packageName,
@@ -173,6 +174,14 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
     ),
   );
 
+  Future<void> _copyError() async {
+    final error = _error!;
+    await Clipboard.setData(
+      ClipboardData(text: [error.message, ?error.detail].join('\n')),
+    );
+    if (mounted) _say('Detail disalin');
+  }
+
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: exportRemoved(_removed)));
     if (mounted) _say('Daftar disalin. Simpan di tempat lain.');
@@ -230,7 +239,11 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
                   const ButtonSegment(value: true, label: Text('Terpasang')),
                   ButtonSegment(
                     value: false,
-                    label: Text('Sudah dihapus (${_removed.length})'),
+                    label: Text(
+                      _found == null
+                          ? 'Sudah dihapus'
+                          : 'Sudah dihapus (${_removed.length})',
+                    ),
                   ),
                 ],
                 selected: {_installed},
@@ -257,31 +270,59 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
             ],
           ),
         ),
-        Expanded(
-          child: ListView.builder(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(8, 0, 16, 28),
-            itemCount: shown.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) return _header(shown.length);
-              final app = shown[index - 1];
-              return AppRow(
-                key: ValueKey(app.packageName),
-                app: app,
-                repository: _repository,
-                chosen: _chosen.contains(app.packageName),
-                onToggle: _selectable(app) ? () => _toggle(app) : null,
-                onOpen: () => _open(app),
-              );
-            },
+        if (_error case final error?)
+          Expanded(child: _failure(error))
+        else
+          Expanded(
+            child: ListView.builder(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(8, 0, 16, 28),
+              itemCount: shown.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) return _header(shown.length);
+                final app = shown[index - 1];
+                return AppRow(
+                  key: ValueKey(app.packageName),
+                  app: app,
+                  repository: _repository,
+                  chosen: _chosen.contains(app.packageName),
+                  onToggle: _selectable(app) ? () => _toggle(app) : null,
+                  onOpen: () => _open(app),
+                );
+              },
+            ),
           ),
-        ),
         // Selama keyboard terbuka, bilahnya akan menutupi hasil pencarian.
         if (_chosen.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom == 0)
           _bar(),
       ],
     );
   }
+
+  Widget _failure(CleanerException error) => ListView(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+    children: [
+      Notice(
+        text:
+            '${error.message}. Membaca daftar tidak menghapus apa pun. Bila terjadi '
+            'lagi, salin detailnya untuk dilaporkan.',
+      ),
+      const SizedBox(height: 16),
+      NeonButton(label: 'Coba lagi', color: Neon.cyan, onPressed: _load),
+      const SizedBox(height: 8),
+      TextButton.icon(
+        onPressed: _copyError,
+        icon: const Icon(Icons.copy, size: 20),
+        label: const Text('Salin detail'),
+      ),
+    ],
+  );
+
+  /// Satu baris yang bisa digeser, supaya daftarnya mendapat tempat.
+  Widget _chips(List<Widget> chips) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(spacing: 8, children: chips),
+  );
 
   static BorderSide _chipSide(bool selected) =>
       BorderSide(color: selected ? Neon.cyan : Neon.line, width: 1.4);
@@ -297,10 +338,6 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_error case final error?) ...[
-              Notice(text: 'Gagal: $error', action: 'Coba lagi', onTap: _load),
-              const SizedBox(height: 8),
-            ],
             if (!_shellReady) ...[
               Notice(
                 text:
@@ -328,40 +365,32 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
               const SizedBox(height: 8),
             ],
             if (_installed) ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final origin in AppOrigin.values)
-                    ChoiceChip(
-                      selectedColor: Neon.cyan.withValues(alpha: 0.22),
-                      side: _chipSide(_origin == origin),
-                      checkmarkColor: Neon.cyan,
-                      labelStyle: text.bodyMedium?.copyWith(color: Neon.text),
-                      label: Text(origin.label),
-                      selected: _origin == origin,
-                      onSelected: (_) => setState(() => _origin = origin),
-                    ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final risk in AppRisk.values)
-                    FilterChip(
-                      selectedColor: Neon.cyan.withValues(alpha: 0.22),
-                      side: _chipSide(_risk == risk),
-                      labelStyle: text.bodyMedium?.copyWith(color: Neon.text),
-                      avatar: Icon(risk.icon, color: risk.color, size: 18),
-                      showCheckmark: false,
-                      label: Text(risk.label),
-                      selected: _risk == risk,
-                      onSelected: (on) =>
-                          setState(() => _risk = on ? risk : null),
-                    ),
-                ],
-              ),
+              _chips([
+                for (final origin in AppOrigin.values)
+                  ChoiceChip(
+                    selectedColor: Neon.cyan.withValues(alpha: 0.22),
+                    side: _chipSide(_origin == origin),
+                    checkmarkColor: Neon.cyan,
+                    labelStyle: text.bodyMedium?.copyWith(color: Neon.text),
+                    label: Text(origin.label),
+                    selected: _origin == origin,
+                    onSelected: (_) => setState(() => _origin = origin),
+                  ),
+              ]),
+              _chips([
+                for (final risk in AppRisk.values)
+                  FilterChip(
+                    selectedColor: Neon.cyan.withValues(alpha: 0.22),
+                    side: _chipSide(_risk == risk),
+                    labelStyle: text.bodyMedium?.copyWith(color: Neon.text),
+                    avatar: Icon(risk.icon, color: risk.color, size: 18),
+                    showCheckmark: false,
+                    label: Text(risk.label),
+                    selected: _risk == risk,
+                    onSelected: (on) =>
+                        setState(() => _risk = on ? risk : null),
+                  ),
+              ]),
             ] else ...[
               Text(
                 'Aplikasi bawaan yang tidak terpasang untuk pengguna ini, '

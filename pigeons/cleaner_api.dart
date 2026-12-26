@@ -136,6 +136,7 @@ class ScanResult {
     required this.files,
     required this.storage,
     required this.stuckCacheBytes,
+    required this.unreadApps,
     required this.cacheMeasured,
     required this.filesMeasured,
     required this.orphansMeasured,
@@ -147,6 +148,9 @@ class ScanResult {
 
   /// Cache yang tersisa setelah pembersihan terakhir, tidak ikut dihitung di [apps].
   int stuckCacheBytes;
+
+  /// Jumlah aplikasi yang ukuran cachenya tidak terbaca.
+  int unreadApps;
 
   /// Salah bila izin terkait belum ada, sehingga nilainya bukan nol sungguhan.
   bool cacheMeasured;
@@ -387,9 +391,13 @@ class AppUsage {
     required this.appBytes,
     required this.dataBytes,
     required this.cacheBytes,
+    required this.unread,
   });
   String packageName;
   String label;
+
+  /// Ukurannya tidak terbaca, jadi angkanya nol tanpa arti.
+  bool unread;
   int appBytes;
 
   /// Tanpa cache.
@@ -561,6 +569,7 @@ class ManagedApp {
     required this.description,
     required this.neededBy,
     required this.needsOwnConsent,
+    required this.sizeUnread,
     this.locked,
     this.sizeBytes,
     this.dataBytes,
@@ -584,6 +593,9 @@ class ManagedApp {
 
   /// Nama aplikasi terpasang yang membutuhkannya menurut daftar.
   List<String> neededBy;
+
+  /// Terpasang dan izinnya ada, tetapi ukurannya gagal dibaca.
+  bool sizeUnread;
 
   /// Harus disetujui satu per satu.
   bool needsOwnConsent;
