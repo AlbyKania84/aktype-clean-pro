@@ -1,0 +1,139 @@
+package id.abukania.aktype_clean_pro
+
+import java.io.File
+import java.io.IOException
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
+import java.util.concurrent.TimeUnit
+
+/**
+ * Satu-satunya pekerjaan yang bisa diminta dari proses shell, sama untuk Shizuku, ADB,
+ * dan root. Tidak ada operasi yang menerima teks perintah.
+ */
+interface ShellOperations {
+    /** Nomor pengguna proses: 2000 untuk shell, 0 untuk root. */
+    fun identify(): String
+
+    /** Kode keluar dan keluaran asli perintahnya. */
+    fun trimCaches(): String
+
+    /** Baris berbentuk "path<TAB>byte<TAB>waktuUbahMs". */
+    fun listOrphans(knownPackages: List<String>): List<String>
+
+    /** Kosong bila terhapus, selain itu alasan gagal. */
+    fun deleteOrphan(path: String): String
+
+    /** Hanya membaca. Baris berbentuk "paket<TAB>path<TAB>byte<TAB>jumlahFile". */
+    fun listCacheFolders(packages: List<String>): List<String>
+
+    /** Memberi aplikasi ini sendiri izin menyalakan debugging nirkabel. Kosong bila berhasil. */
+    fun allowAutoConnect(): String
+}
+
+/** Dijalankan di proses shell atau root, bukan di proses aplikasi. */
+class ShellWork : ShellOperations {
+    override fun identify() = android.os.Process.myUid().toString()
+
+    // Target yang mustahil tercapai membuat Android melewati semua tahap pembersihan cache.
+    // Karena itu perintah biasanya melapor gagal walau cache sudah terhapus.
+    override fun trimCaches(): String {
+        val (code, output) = run("pm", "trim-caches", "999G")
+        return if (code != null) "Kode keluar $code\n$output".trim() else "Waktu habis. $output".trim()
+    }
+
+    override fun allowAutoConnect(): String {
+        val (code, output) = run(
+            "pm", "grant", BuildConfig.APPLICATION_ID, "android.permission.WRITE_SECURE_SETTINGS",
+        )
+        return if (code == 0) "" else output.lineSequence().firstOrNull { it.isNotBlank() } ?: "Ditolak Android"
+    }
+
+    override fun listOrphans(knownPackages: List<String>): List<String> {
+        val known = knownPackages.toSet()
+        if (known.isEmpty()) return emptyList()
+        return listOf("data", "obb")
+            .flatMap { File("${SafeFileRules.STORAGE_ROOT}/Android/$it").listFiles().orEmpty().toList() }
+            .filter { it.isDirectory && SafeFileRules.isOrphan(it.path, known) }
+            .map { "${it.path}\t${measure(it.toPath()).first}\t${it.lastModified()}" }
+    }
+
+    override fun listCacheFolders(packages: List<String>): List<String> = packages.flatMap { name ->
+        val root = SafeFileRules.cacheFolder(name)?.let(::File)
+        val children = root?.listFiles().orEmpty()
+        val folders = children
+            .filter { it.isDirectory && !Files.isSymbolicLink(it.toPath()) }
+            .map { folder -> measure(folder.toPath()).let { FolderSize(folder.path, it.first, it.second) } }
+        val loose = children.filter { it.isFile }
+        val rows = CacheFolders.limit(folders, root?.path.orEmpty()) +
+            FolderSize(root?.path.orEmpty(), loose.sumOf { it.length() }, loose.size.toLong())
+        rows.filter { it.fileCount > 0 }
+            .map { "$name\t${it.path.replace('\t', ' ')}\t${it.bytes}\t${it.fileCount}" }
+    }
+
+    override fun deleteOrphan(path: String): String {
+        val name = SafeFileRules.orphanPackage(path) ?: return "Folder ini tidak boleh dihapus"
+        val root = File(path).toPath()
+        if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) return "Folder sudah tidak ada"
+
+        // -u ikut memuat aplikasi yang dihapus tetapi datanya sengaja disimpan.
+        val (code, output) = run("pm", "list", "packages", "-u")
+        val installed = output.lineSequence()
+            .filter { it.startsWith("package:") }
+            .map { it.removePrefix("package:").trim() }
+            .toSet()
+        if (code != 0 || installed.isEmpty()) return "Daftar aplikasi tidak bisa diperiksa"
+        if (name in installed) return "Aplikasinya masih terpasang"
+
+        return try {
+            Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
+                override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                    Files.delete(file)
+                    return FileVisitResult.CONTINUE
+                }
+
+                override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+                    if (exc != null) throw exc
+                    Files.delete(dir)
+                    return FileVisitResult.CONTINUE
+                }
+            })
+            ""
+        } catch (e: IOException) {
+            "Sebagian isi tidak bisa dihapus"
+        }
+    }
+
+    /** Jumlah byte dan jumlah file di bawah [root]. */
+    private fun measure(root: Path): Pair<Long, Long> {
+        var bytes = 0L
+        var files = 0L
+        Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
+            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                bytes += attrs.size()
+                files++
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun visitFileFailed(file: Path, exc: IOException) = FileVisitResult.CONTINUE
+            override fun postVisitDirectory(dir: Path, exc: IOException?) = FileVisitResult.CONTINUE
+        })
+        return bytes to files
+    }
+
+    /** Kode keluar (null bila waktu habis) dan keluaran perintah. */
+    private fun run(vararg command: String): Pair<Int?, String> {
+        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+        process.outputStream.close()
+        val output = StringBuilder()
+        val reader = Thread { output.append(process.inputStream.bufferedReader().readText()) }
+        reader.start()
+        val finished = process.waitFor(3, TimeUnit.MINUTES)
+        if (!finished) process.destroyForcibly()
+        reader.join(5_000)
+        return (if (finished) process.exitValue() else null) to output.toString().trim()
+    }
+}

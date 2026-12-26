@@ -1,0 +1,86 @@
+# Aktype Clean Pro
+
+Pembersih cache dan file sisa untuk HP pribadi (Android 11 ke atas). Cache semua
+aplikasi dihapus sekali tekan lewat Shizuku, ADB bawaan, atau root. Tidak untuk
+Play Store.
+
+## Menjalankan
+
+```
+flutter run --release
+flutter test
+flutter build apk
+```
+
+Tes aturan file aman (Kotlin), dari folder `android`, butuh `JAVA_HOME` dan `ANDROID_HOME`:
+
+```
+./gradlew :app:testDebugUnitTest
+```
+
+Setelah mengganti logo di `tool/ikon_asli.png`, buat ulang ikonnya:
+
+```
+flutter test tool/buat_ikon.dart
+```
+
+Setelah mengubah `pigeons/cleaner_api.dart`:
+
+```
+dart run pigeon --input pigeons/cleaner_api.dart
+```
+
+Hasilnya ada di `build/app/outputs/flutter-apk/app-release.apk`.
+
+## Kunci tanda tangan
+
+Kunci tanda tangan tidak ada di repo ini dan harus dicadangkan sendiri. APK dari kunci lain
+tidak bisa dipasang sebagai pembaruan; aplikasi lama harus dicopot dulu, dan izinnya hilang.
+Build rilis memakai kunci debug Android di PC yang membangunnya.
+
+## Belum terbukti di HP
+
+Versi 1.4.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
+
+- Penyandingan ADB bawaan dan Sambung otomatis.
+- Jalur Shizuku setelah kodenya disusun ulang di 1.4.0.
+- Jalur root. Emulatornya tidak di-root, jadi jalur ini belum pernah dijalankan sungguhan.
+- Penghapusan lewat Analisis penyimpanan.
+
+## Susunan
+
+- `lib/ui` layar dan `CleanerViewModel`; `lib/ui/core` animasi cincin "Inti".
+- `lib/data` repository dan jembatan Pigeon ke Kotlin.
+- `CleanerEngine.kt` memindai, mengukur, dan menghapus file yang dipilih.
+- `CacheFolders.kt` menyusun ukuran per folder sebelum dan sesudah; `ResultStore.kt` menyimpan hasil terakhir.
+- `lib/ui/breakdown.dart` pengelompokan dan urutan rincian; `lib/ui/bars.dart` bar neon.
+- `lib/ui/analyzer` penganalisis penyimpanan; `StorageTree.kt` membaca file nyata, `StorageAnalyzer.kt` mengukur dan menghapus pilihan, `TrashBin.kt` memindahkan media ke sampah Android.
+- `ShellOperations.kt` daftar tetap pekerjaan di proses shell: `pm trim-caches`, folder cache, dan folder sisa.
+- `ShellAccess.kt` memilih jalur. `ShizukuGateway.kt`, `AdbExecutor.kt`, dan `RootExecutor` (`Paths.kt`) menyambungkannya.
+- `ShellLink.kt` bahasa antara aplikasi dan `ShellMain`, proses `app_process` untuk jalur ADB dan root.
+- `AdbClient.kt` kunci ADB, penyandingan, dan batas 127.0.0.1; `PairingService.kt` menerima kode lewat notifikasi.
+- `SafeFileRules.kt` satu-satunya penentu file sampah; `StorageRules.kt` membatasi penghapusan dari penganalisis.
+
+## Aturan penghapusan
+
+- File sisa tidak pernah tercentang otomatis, dan pembersihan pertama wajib lewat Rincian.
+- APK hanya dari folder Download. Log dan file sementara harus berumur lebih dari satu hari.
+- Foto, video, dokumen, cadangan, dan folder WhatsApp tidak dipindai sebagai sampah.
+- Setiap file diperiksa lagi tepat sebelum dihapus. File yang berubah sejak dipindai dilewati.
+- `pm clear` tidak pernah dipakai karena menghapus data dan akun aplikasi.
+- Penganalisis tidak memilih apa pun sendiri. Foto, video, dan audio yang dikenal MediaStore masuk sampah Android; file lain dihapus permanen setelah konfirmasi.
+- Folder inti, isi `Android`, dan folder WhatsApp tidak bisa dihapus sebagai satu folder. Tautan simbolik tidak diikuti.
+
+## Jalur pembersih
+
+- Otomatis: Shizuku bila aktif, lalu ADB bawaan bila tersanding, lalu root bila sudah disetujui. Pilihan manual tidak pernah diganti diam-diam.
+- Jalur hanya berpindah bila gagal tersambung, tidak pernah di tengah penghapusan.
+- Izin INTERNET hanya untuk soket ke 127.0.0.1. Alamat lain ditolak di `Loopback` dan diuji.
+- Kunci ADB ada di `noBackupFilesDir`, dan seluruh data aplikasi dikecualikan dari cadangan.
+- Sambung otomatis memberi aplikasi ini sendiri WRITE_SECURE_SETTINGS setelah disetujui. Debugging nirkabel dinyalakan hanya untuk pemindaian atau pembersihan yang dimulai pengguna, lalu dimatikan lagi.
+
+## Tanpa gimik
+
+- Angka selama menghapus hanya kenaikan ruang kosong yang terukur (`watchFreeSpace`). Tidak ada persentase dari waktu animasi.
+- Efek berhasil hanya muncul bila ada yang terhapus, ruang kosong naik, dan tidak ada yang gagal (`succeeded`).
+- Sebelum/Sesudah hanya memutar ulang hasil tersimpan.

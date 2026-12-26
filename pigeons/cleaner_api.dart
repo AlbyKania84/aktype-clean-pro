@@ -1,0 +1,493 @@
+import 'package:pigeon/pigeon.dart';
+
+// Jalankan ulang setelah mengubah berkas ini:
+//   dart run pigeon --input pigeons/cleaner_api.dart
+@ConfigurePigeon(
+  PigeonOptions(
+    dartOut: 'lib/data/cleaner_api.g.dart',
+    kotlinOut: 'android/app/src/main/kotlin/id/abukania/aktype_clean_pro/CleanerApi.g.kt',
+    kotlinOptions: KotlinOptions(package: 'id.abukania.aktype_clean_pro'),
+    dartPackageName: 'aktype_clean_pro',
+  ),
+)
+enum JunkKind { apk, logTemp, orphan }
+
+enum ShellPath { shizuku, adb, root }
+
+enum PathChoice { auto, shizuku, adb, root }
+
+enum WorkPhase {
+  scanApps,
+  scanFiles,
+  readFolders,
+  trimCache,
+  deleteFiles,
+  measure,
+}
+
+class StorageInfo {
+  StorageInfo({required this.totalBytes, required this.freeBytes});
+  int totalBytes;
+  int freeBytes;
+}
+
+/// Satu folder di dalam cache eksternal aplikasi. File yang langsung berada di
+/// folder cache dicatat dengan path folder cache itu sendiri.
+class FolderSize {
+  FolderSize({
+    required this.path,
+    required this.bytes,
+    required this.fileCount,
+  });
+  String path;
+  int bytes;
+  int fileCount;
+}
+
+class AppCache {
+  AppCache({
+    required this.packageName,
+    required this.label,
+    required this.cacheBytes,
+    required this.stuckBytes,
+    required this.internalBytes,
+    required this.folders,
+  });
+  String packageName;
+  String label;
+
+  /// Yang masih bisa dihapus; [stuckBytes] sudah dikurangkan.
+  int cacheBytes;
+  int stuckBytes;
+
+  /// Bagian yang isinya tidak bisa dibaca tanpa root.
+  int internalBytes;
+  List<FolderSize> folders;
+}
+
+class JunkFile {
+  JunkFile({
+    required this.path,
+    required this.name,
+    required this.bytes,
+    required this.kind,
+    required this.modifiedMs,
+  });
+  String path;
+  String name;
+  int bytes;
+  JunkKind kind;
+  int modifiedMs;
+}
+
+class PermissionStatus {
+  PermissionStatus({
+    required this.usageAccess,
+    required this.allFiles,
+    required this.shizukuInstalled,
+    required this.shizukuRunning,
+    required this.shizukuGranted,
+    required this.choice,
+    required this.shellReady,
+    required this.adbPaired,
+    required this.autoConnect,
+    required this.wifiConnected,
+    required this.wirelessDebugging,
+    required this.rootDetected,
+    required this.rootApproved,
+    required this.isXiaomi,
+    this.activePath,
+  });
+  bool usageAccess;
+  bool allFiles;
+  bool shizukuInstalled;
+  bool shizukuRunning;
+  bool shizukuGranted;
+  PathChoice choice;
+
+  /// Ada jalur yang sudah disetujui untuk [choice].
+  bool shellReady;
+  bool adbPaired;
+  bool autoConnect;
+  bool wifiConnected;
+  bool wirelessDebugging;
+  bool rootDetected;
+  bool rootApproved;
+  bool isXiaomi;
+
+  /// Jalur terakhir yang benar-benar tersambung.
+  ShellPath? activePath;
+}
+
+class ScanResult {
+  ScanResult({
+    required this.apps,
+    required this.files,
+    required this.storage,
+    required this.stuckCacheBytes,
+    required this.cacheMeasured,
+    required this.filesMeasured,
+    required this.orphansMeasured,
+    required this.foldersMeasured,
+  });
+  List<AppCache> apps;
+  List<JunkFile> files;
+  StorageInfo storage;
+
+  /// Cache yang tersisa setelah pembersihan terakhir, tidak ikut dihitung di [apps].
+  int stuckCacheBytes;
+
+  /// Salah bila izin terkait belum ada, sehingga nilainya bukan nol sungguhan.
+  bool cacheMeasured;
+  bool filesMeasured;
+  bool orphansMeasured;
+  bool foldersMeasured;
+}
+
+class CleanRequest {
+  CleanRequest({required this.clearCache, required this.paths});
+  bool clearCache;
+  List<String> paths;
+}
+
+class FailedItem {
+  FailedItem({required this.path, required this.reason});
+  String path;
+  String reason;
+}
+
+/// Ukuran satu folder sebelum dan sesudah, keduanya dari pengukuran nyata.
+class FolderChange {
+  FolderChange({
+    required this.path,
+    required this.beforeBytes,
+    required this.afterBytes,
+    required this.beforeFiles,
+    required this.afterFiles,
+  });
+  String path;
+  int beforeBytes;
+  int afterBytes;
+  int beforeFiles;
+  int afterFiles;
+}
+
+class AppChange {
+  AppChange({
+    required this.packageName,
+    required this.label,
+    required this.beforeBytes,
+    required this.afterBytes,
+    required this.internalBefore,
+    required this.internalAfter,
+    required this.folders,
+  });
+  String packageName;
+  String label;
+  int beforeBytes;
+  int afterBytes;
+  int internalBefore;
+  int internalAfter;
+  List<FolderChange> folders;
+}
+
+class KindChange {
+  KindChange({
+    required this.kind,
+    required this.beforeBytes,
+    required this.afterBytes,
+    required this.folders,
+  });
+  JunkKind kind;
+  int beforeBytes;
+  int afterBytes;
+  List<FolderChange> folders;
+}
+
+class CleanResult {
+  CleanResult({
+    required this.finishedAtMs,
+    required this.before,
+    required this.after,
+    required this.cacheBefore,
+    required this.cacheAfter,
+    required this.deletedCount,
+    required this.failed,
+    required this.apps,
+    required this.kinds,
+    this.cacheError,
+    this.commandOutput,
+    this.path,
+    this.commandMs,
+  });
+  int finishedAtMs;
+  StorageInfo before;
+  StorageInfo after;
+
+  /// Null bila izin akses penggunaan belum ada.
+  int? cacheBefore;
+  int? cacheAfter;
+  int deletedCount;
+  List<FailedItem> failed;
+  List<AppChange> apps;
+  List<KindChange> kinds;
+  String? cacheError;
+
+  /// Kode keluar dan keluaran asli `pm trim-caches`, tanpa diubah.
+  String? commandOutput;
+
+  /// Jalur yang dipakai, null bila tidak ada yang tersambung.
+  ShellPath? path;
+
+  /// Lama perintah hapus cache berjalan.
+  int? commandMs;
+}
+
+class ConnectionTest {
+  ConnectionTest({
+    required this.problem,
+    required this.path,
+    required this.isRoot,
+    required this.durationMs,
+  });
+
+  /// Null bila tersambung.
+  String? problem;
+  ShellPath? path;
+  bool isRoot;
+  int durationMs;
+}
+
+class WorkProgress {
+  WorkProgress({
+    required this.phase,
+    required this.done,
+    required this.total,
+    this.freedBytes,
+  });
+  WorkPhase phase;
+  int done;
+  int total;
+
+  /// Ruang kosong terukur saat ini dikurangi saat penghapusan dimulai.
+  /// Null bila penghapusan belum mulai.
+  int? freedBytes;
+}
+
+enum StorageCategory {
+  apps,
+  photos,
+  videos,
+  audio,
+  documents,
+  downloads,
+  other,
+}
+
+enum AnalyzePhase { apps, files, delete }
+
+class AnalyzeProgress {
+  AnalyzeProgress({
+    required this.phase,
+    required this.done,
+    required this.total,
+  });
+  AnalyzePhase phase;
+  int done;
+
+  /// Nol bila jumlahnya memang belum diketahui.
+  int total;
+}
+
+class CategoryTotal {
+  CategoryTotal({
+    required this.category,
+    required this.bytes,
+    required this.count,
+  });
+  StorageCategory category;
+  int bytes;
+  int count;
+}
+
+class StorageOverview {
+  StorageOverview({
+    required this.totalBytes,
+    required this.freeBytes,
+    required this.systemBytes,
+    required this.categories,
+    required this.appsMeasured,
+    required this.filesMeasured,
+    required this.unreadableFolders,
+    required this.durationMs,
+  });
+  int totalBytes;
+  int freeBytes;
+
+  /// Sisa kapasitas yang tidak bisa dirinci: sistem Android dan lainnya.
+  int systemBytes;
+  List<CategoryTotal> categories;
+  bool appsMeasured;
+  bool filesMeasured;
+  int unreadableFolders;
+  int durationMs;
+}
+
+class AppUsage {
+  AppUsage({
+    required this.packageName,
+    required this.label,
+    required this.appBytes,
+    required this.dataBytes,
+    required this.cacheBytes,
+  });
+  String packageName;
+  String label;
+  int appBytes;
+
+  /// Tanpa cache.
+  int dataBytes;
+  int cacheBytes;
+}
+
+class StorageItem {
+  StorageItem({
+    required this.path,
+    required this.name,
+    required this.isFolder,
+    required this.bytes,
+    required this.fileCount,
+    required this.modifiedMs,
+    required this.selectable,
+    required this.readable,
+  });
+  String path;
+  String name;
+  bool isFolder;
+  int bytes;
+  int fileCount;
+  int modifiedMs;
+
+  /// Salah untuk folder inti yang tidak boleh dihapus sekaligus.
+  bool selectable;
+  bool readable;
+}
+
+/// Isi persis yang akan dihapus, dihitung sebelum pengguna menyetujui.
+class DeletePlan {
+  DeletePlan({
+    required this.id,
+    required this.trashCount,
+    required this.trashBytes,
+    required this.permanentCount,
+    required this.permanentBytes,
+    required this.locations,
+  });
+  int id;
+
+  /// Foto, video, dan audio yang masuk sampah Android dan bisa dipulihkan.
+  int trashCount;
+  int trashBytes;
+  int permanentCount;
+  int permanentBytes;
+  List<String> locations;
+}
+
+class DeleteReport {
+  DeleteReport({
+    required this.deletedCount,
+    required this.deletedBytes,
+    required this.trashedCount,
+    required this.trashedBytes,
+    required this.failed,
+    required this.freeBefore,
+    required this.freeAfter,
+    required this.cancelled,
+  });
+  int deletedCount;
+  int deletedBytes;
+  int trashedCount;
+  int trashedBytes;
+  List<FailedItem> failed;
+  int freeBefore;
+  int freeAfter;
+
+  /// Benar bila pengguna menolak dialog sampah Android.
+  bool cancelled;
+}
+
+@HostApi()
+abstract class CleanerHostApi {
+  @async
+  PermissionStatus permissions();
+
+  /// Nama dan nomor versi dari paket yang terpasang.
+  String appVersion();
+
+  void openUsageAccess();
+  void openAllFilesAccess();
+  void openShizuku();
+  void openAppInfo(String packageName);
+
+  @async
+  bool requestShizuku();
+
+  bool isReviewApproved();
+  void setReviewApproved();
+
+  @async
+  ScanResult scan(bool startedByUser);
+
+  void setPathChoice(PathChoice choice);
+
+  /// Hanya menanyakan identitas proses. Tidak menghapus apa pun.
+  @async
+  ConnectionTest testConnection();
+
+  /// Menunggu kode lewat notifikasi. Salah bila notifikasi tidak diizinkan.
+  @async
+  bool startPairing();
+  void openWirelessDebugging();
+
+  /// Null bila berhasil, selain itu alasannya. [connectPort] nol berarti dicari.
+  @async
+  String? pairManually(int port, String code, int connectPort);
+
+  @async
+  String? setAutoConnect(bool enabled);
+
+  @async
+  String? setRootApproved(bool approved);
+
+  @async
+  CleanResult clean(CleanRequest request);
+
+  /// Hasil pembersihan terakhir yang tersimpan di HP, bila ada.
+  @async
+  CleanResult? lastResult();
+
+  /// Null bila dibatalkan.
+  @async
+  StorageOverview? analyzeStorage();
+  void cancelAnalysis();
+  List<AppUsage> appUsage();
+
+  /// Isi satu folder dari analisis terakhir. [category] menyaring isinya.
+  @async
+  List<StorageItem> listFolder(String path, StorageCategory? category);
+
+  @async
+  List<StorageItem> largestFiles(int limit);
+
+  @async
+  DeletePlan planDelete(List<String> paths, StorageCategory? category);
+
+  @async
+  DeleteReport runDelete(int planId);
+
+  @asyncCallback
+  Stream<WorkProgress> progress();
+
+  @asyncCallback
+  Stream<AnalyzeProgress> analyzeProgress();
+}

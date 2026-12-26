@@ -1,0 +1,225 @@
+package id.abukania.aktype_clean_pro
+
+import android.Manifest
+import android.app.NotificationManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.SystemClock
+import android.provider.Settings
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+
+class MainActivity : FlutterActivity(), CleanerHostApi {
+    @Volatile private var progressSink: CleanerApiPigeonEventSink<WorkProgress>? = null
+    private val paths by lazy { Paths.of(applicationContext) }
+    private val shizuku get() = paths.shizuku
+    private var notificationAnswer: CompletableDeferred<Boolean>? = null
+    private val engine by lazy {
+        CleanerEngine(applicationContext, paths.access) { progressSink?.success(it) }
+    }
+    private val trashBin = TrashBin(this)
+    @Volatile private var analyzeSink: CleanerApiPigeonEventSink<AnalyzeProgress>? = null
+    private val analyzer by lazy {
+        StorageAnalyzer(applicationContext, trashBin, { engine.hasUsageAccess }, { engine.hasAllFiles }) {
+            analyzeSink?.success(it)
+        }
+    }
+    private val preferences by lazy { getSharedPreferences("aktype", Context.MODE_PRIVATE) }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        CleanerHostApi.setUp(flutterEngine.dartExecutor.binaryMessenger, this)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        CleanerHostApi.setUp(flutterEngine.dartExecutor.binaryMessenger, null)
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override suspend fun permissions(): PermissionStatus {
+        shizuku.awaitFirstBinder()
+        return PermissionStatus(
+            usageAccess = engine.hasUsageAccess,
+            allFiles = engine.hasAllFiles,
+            shizukuInstalled = shizuku.isInstalled,
+            shizukuRunning = shizuku.isRunning,
+            shizukuGranted = shizuku.isGranted,
+            choice = paths.choice,
+            shellReady = paths.access.isConfigured,
+            adbPaired = paths.memory.paired,
+            autoConnect = paths.memory.autoConnect && paths.adbDoor.canToggle,
+            wifiConnected = paths.adbDoor.wifiConnected,
+            wirelessDebugging = paths.adbDoor.wirelessDebugging,
+            rootDetected = paths.root.isDetected,
+            rootApproved = paths.root.isConfigured,
+            isXiaomi = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true),
+            activePath = paths.access.active,
+        )
+    }
+
+    override fun appVersion(): String =
+        packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${it.longVersionCode})" }
+
+    override fun openUsageAccess() =
+        openFirst(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, ownUri), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+
+    override fun openAllFilesAccess() = openFirst(
+        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, ownUri),
+        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+    )
+
+    override fun openShizuku() {
+        packageManager.getLaunchIntentForPackage(ShizukuGateway.MANAGER_PACKAGE)?.let(::startActivity)
+    }
+
+    override fun openAppInfo(packageName: String) = openFirst(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+    )
+
+    override suspend fun requestShizuku(): Boolean = shizuku.requestPermission()
+
+    override fun isReviewApproved() = preferences.getBoolean(KEY_REVIEWED, false)
+
+    override fun setReviewApproved() {
+        preferences.edit().putBoolean(KEY_REVIEWED, true).apply()
+    }
+
+    override suspend fun scan(startedByUser: Boolean): ScanResult = engine.scan(startedByUser)
+
+    override fun setPathChoice(choice: PathChoice) {
+        paths.choice = choice
+    }
+
+    override suspend fun testConnection(): ConnectionTest {
+        val started = SystemClock.elapsedRealtime()
+        fun result(problem: String?, user: String?) = ConnectionTest(
+            problem = problem,
+            path = if (problem == null) paths.access.active else null,
+            isRoot = user == "0",
+            durationMs = SystemClock.elapsedRealtime() - started,
+        )
+        return try {
+            result(null, paths.access.use { it.identify() })
+        } catch (e: IOException) {
+            result(e.message ?: "Sambungan gagal", null)
+        }
+    }
+
+    override suspend fun startPairing(): Boolean {
+        if (!notificationsAllowed()) return false
+        startForegroundService(PairingService.start(this))
+        openWirelessDebugging()
+        return true
+    }
+
+    private suspend fun notificationsAllowed(): Boolean {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 33 && !manager.areNotificationsEnabled()) {
+            val answer = CompletableDeferred<Boolean>().also { notificationAnswer = it }
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+            answer.await()
+        }
+        return manager.areNotificationsEnabled()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, results)
+        if (requestCode == REQUEST_NOTIFICATIONS) notificationAnswer?.complete(true)
+    }
+
+    /** Membuka Opsi pengembang dengan baris Debugging nirkabel disorot bila didukung. */
+    override fun openWirelessDebugging() {
+        val row = "toggle_adb_wireless"
+        openFirst(
+            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) // Tugas terpisah agar aplikasi ini mudah dibuka lagi.
+                .putExtra(":settings:fragment_args_key", row)
+                .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", row) }),
+            Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
+        )
+    }
+
+    override suspend fun pairManually(port: Long, code: String, connectPort: Long): String? =
+        paths.pair(port.toInt(), code, connectPort.toInt())
+
+    override suspend fun setAutoConnect(enabled: Boolean): String? {
+        if (enabled) return paths.enableAutoConnect()
+        paths.memory.autoConnect = false
+        paths.adb.release()
+        return null
+    }
+
+    override suspend fun setRootApproved(approved: Boolean): String? {
+        if (approved) return paths.root.approve()
+        paths.root.forget()
+        return null
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) paths.release()
+        super.onDestroy()
+    }
+
+    override suspend fun clean(request: CleanRequest): CleanResult = engine.clean(request)
+
+    override suspend fun lastResult(): CleanResult? = engine.lastResult()
+
+    override fun progress(sink: CleanerApiPigeonEventSink<WorkProgress>): AutoCloseable {
+        progressSink = sink
+        return AutoCloseable { if (progressSink === sink) progressSink = null }
+    }
+
+    override fun analyzeProgress(sink: CleanerApiPigeonEventSink<AnalyzeProgress>): AutoCloseable {
+        analyzeSink = sink
+        return AutoCloseable { if (analyzeSink === sink) analyzeSink = null }
+    }
+
+    override suspend fun analyzeStorage(): StorageOverview? = analyzer.analyze()
+
+    override fun cancelAnalysis() = analyzer.cancel()
+
+    override fun appUsage(): List<AppUsage> = analyzer.apps
+
+    override suspend fun listFolder(path: String, category: StorageCategory?): List<StorageItem> =
+        analyzer.list(path, category)
+
+    override suspend fun largestFiles(limit: Long): List<StorageItem> = analyzer.largest(limit.toInt())
+
+    override suspend fun planDelete(paths: List<String>, category: StorageCategory?): DeletePlan =
+        analyzer.plan(paths, category)
+
+    override suspend fun runDelete(planId: Long): DeleteReport = analyzer.delete(planId)
+
+    @Deprecated("Activity bawaan Flutter belum memakai Activity Result API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!trashBin.onResult(requestCode, resultCode)) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
+    private val ownUri: Uri get() = Uri.fromParts("package", packageName, null)
+
+    /** MIUI tidak selalu mengenali halaman izin per aplikasi, jadi ada halaman cadangan. */
+    private fun openFirst(vararg intents: Intent) {
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: ActivityNotFoundException) {
+                continue
+            }
+        }
+    }
+
+    private companion object {
+        const val KEY_REVIEWED = "review_approved"
+        const val REQUEST_NOTIFICATIONS = 4108
+    }
+}

@@ -1,0 +1,139 @@
+import 'package:flutter/foundation.dart';
+
+import '../../data/cleaner_repository.dart';
+import 'category_style.dart';
+
+enum ItemOrder { size, date }
+
+/// Penelusuran satu kategori, semua folder, atau daftar file terbesar.
+class FolderBrowser extends ChangeNotifier {
+  FolderBrowser(
+    this._repository, {
+    this.category,
+    this.largestOnly = false,
+    String start = storageRoot,
+  }) : _start = start,
+       path = start;
+
+  static const largestLimit = 200;
+
+  final CleanerRepository _repository;
+  final StorageCategory? category;
+  final bool largestOnly;
+  final String _start;
+
+  String path;
+  ItemOrder order = ItemOrder.size;
+  List<StorageItem>? items;
+  String? error;
+  int _request = 0;
+  bool _disposed = false;
+
+  /// Pilihan bertahan saat berpindah folder. Tidak pernah terisi otomatis.
+  final Map<String, StorageItem> selected = {};
+
+  int get selectedBytes => selected.values.fold(0, (sum, i) => sum + i.bytes);
+  int get selectedFiles =>
+      selected.values.fold(0, (sum, i) => sum + i.fileCount);
+  int get largest => (items ?? const <StorageItem>[]).fold(
+    0,
+    (most, item) => item.bytes > most ? item.bytes : most,
+  );
+  bool get atStart => largestOnly || path == _start;
+
+  /// Jejak lokasi dari awal penelusuran sampai folder sekarang.
+  List<({String name, String path})> get trail {
+    final crumbs = [(name: shortPath(_start), path: _start)];
+    if (path == _start) return crumbs;
+    var at = _start;
+    for (final name in path.substring(_start.length + 1).split('/')) {
+      at = '$at/$name';
+      crumbs.add((name: name, path: at));
+    }
+    return crumbs;
+  }
+
+  Future<void> open(String target) async {
+    final request = ++_request;
+    path = target;
+    items = null;
+    error = null;
+    _notify();
+    try {
+      final found = largestOnly
+          ? await _repository.largestFiles(largestLimit)
+          : await _repository.listFolder(target, category);
+      if (request != _request) return;
+      items = found;
+      _sort();
+    } on CleanerException catch (e) {
+      if (request != _request) return;
+      error = e.message;
+    }
+    _notify();
+  }
+
+  Future<void> up() => open(path.substring(0, path.lastIndexOf('/')));
+
+  void setOrder(ItemOrder value) {
+    order = value;
+    _sort();
+    _notify();
+  }
+
+  void _sort() => items = items == null
+      ? null
+      : ([...items!]..sort(
+          (a, b) => switch (order) {
+            ItemOrder.size => b.bytes.compareTo(a.bytes),
+            ItemOrder.date => b.modifiedMs.compareTo(a.modifiedMs),
+          },
+        ));
+
+  /// Benar bila item ini ikut terpilih lewat foldernya.
+  bool coveredByFolder(StorageItem item) =>
+      selected.keys.any((path) => item.path.startsWith('$path/'));
+
+  bool isSelected(StorageItem item) =>
+      selected.containsKey(item.path) || coveredByFolder(item);
+
+  void toggle(StorageItem item) {
+    if (!item.selectable || coveredByFolder(item)) return;
+    if (selected.remove(item.path) == null) {
+      // Isi folder sudah termasuk, supaya jumlahnya tidak terhitung dua kali.
+      selected.removeWhere((path, _) => path.startsWith('${item.path}/'));
+      selected[item.path] = item;
+    }
+    _notify();
+  }
+
+  void clearSelection() {
+    selected.clear();
+    _notify();
+  }
+
+  Future<DeletePlan> plan() =>
+      _repository.planDelete(selected.keys.toList(), category);
+
+  Future<DeleteReport> delete(DeletePlan plan) =>
+      _repository.runDelete(plan.id);
+
+  /// Setelah analisis ulang, folder yang sekarang bisa saja sudah tidak ada.
+  Future<void> reload() async {
+    selected.clear();
+    await open(path);
+    while (error != null && !atStart) {
+      await up();
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

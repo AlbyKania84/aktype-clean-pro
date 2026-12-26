@@ -1,0 +1,49 @@
+import 'dart:io';
+
+import 'package:aktype_clean_pro/main.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake_repository.dart';
+
+/// Simpan gambar layar ke build/layar dengan:
+///   flutter test --update-goldens --dart-define=LAYAR=true
+const _capture = bool.fromEnvironment('LAYAR');
+
+Future<void> shot(WidgetTester tester, String name) async {
+  if (!_capture) return;
+  await expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('../build/layar/$name.png'),
+  );
+}
+
+Future<void> openApp(WidgetTester tester, FakeRepository repository) async {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 2.75;
+  tester.view.padding = const FakeViewPadding(top: 80, bottom: 40);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(AktypeApp(repository: repository));
+  await run(tester, 1500);
+}
+
+Future<void> run(WidgetTester tester, int ms) async {
+  for (var t = 0; t < ms; t += 50) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+Future<void> loadFonts() async {
+  Future<void> load(String family, String path) async {
+    final bytes = File(path).readAsBytesSync();
+    await (FontLoader(
+      family,
+    )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+  }
+
+  await load('Oxanium', 'assets/fonts/Oxanium.ttf');
+  await load('Manrope', 'assets/fonts/Manrope.ttf');
+  final icons = File('build/unit_test_assets/fonts/MaterialIcons-Regular.otf');
+  if (icons.existsSync()) await load('MaterialIcons', icons.path);
+}

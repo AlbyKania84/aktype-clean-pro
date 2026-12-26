@@ -1,0 +1,100 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'theme.dart';
+import 'widgets.dart';
+
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({required this.version, super.key});
+
+  /// Dari paket yang terpasang; null bila tidak terbaca.
+  final String? version;
+
+  static const _logo = 'assets/images/aktype_studio.png';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Tentang aplikasi')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        children: [
+          Center(
+            child: Image.asset(
+              _logo,
+              width: 220,
+              semanticLabel: 'Aktype Studio',
+            ),
+          ),
+          const SizedBox(height: 28),
+          Text(
+            'Aktype Clean Pro',
+            style: Theme.of(context).textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+          ),
+          if (version != null)
+            Text(
+              'Versi $version',
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+          const SizedBox(height: 28),
+          _section(
+            context,
+            'Cara kerja',
+            'Lewat Shizuku, ADB bawaan, atau root, aplikasi ini meminta '
+                'Android menghapus cache semua aplikasi sekaligus. Perintahnya '
+                'sama di ketiga jalur. Ruang kosong diukur sebelum dan sesudahnya, '
+                'dan angka yang tampil berasal dari pengukuran itu.',
+          ),
+          _section(
+            context,
+            'Yang dihapus',
+            'Cache aplikasi, dan hanya file sisa yang Anda centang sendiri: APK '
+                'di Download, log dan file sementara lama, serta folder aplikasi '
+                'yang sudah dicopot. Di Analisis penyimpanan, hanya yang Anda '
+                'pilih dan setujui: foto, video, dan audio masuk sampah Android, '
+                'file lain dihapus permanen.',
+          ),
+          _section(
+            context,
+            'Yang tidak disentuh',
+            'Akun dan data aplikasi. Foto, video, dokumen, dan isi WhatsApp '
+                'tidak pernah dianggap sampah atau dipilih otomatis. '
+                'Android bisa menolak menghapus sebagian cache, dan aplikasi '
+                'akan membuat cache baru saat dipakai lagi.',
+          ),
+          _section(
+            context,
+            'Izin internet',
+            'Android mewajibkan izin internet untuk sambungan apa pun, termasuk '
+                'ke ADB di HP ini sendiri. Hanya untuk itu izinnya dipakai: '
+                'alamat selain HP ini ditolak, dan aplikasi tidak mengirim data '
+                'ke luar.',
+          ),
+          const SizedBox(height: 8),
+          NeonButton(
+            label: 'Lisensi sumber terbuka',
+            color: Neon.cyan,
+            onPressed: () => showLicensePage(
+              context: context,
+              applicationName: 'Aktype Clean Pro',
+              applicationVersion: version,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _section(BuildContext context, String title, String body) => Padding(
+    padding: const EdgeInsets.only(bottom: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(body, style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    ),
+  );
+}

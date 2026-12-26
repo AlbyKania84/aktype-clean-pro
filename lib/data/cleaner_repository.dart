@@ -1,0 +1,135 @@
+import 'package:flutter/services.dart';
+
+import 'cleaner_api.g.dart';
+
+export 'cleaner_api.g.dart' hide CleanerHostApi;
+
+/// Kegagalan dari sisi Android dengan pesan yang bisa ditampilkan.
+class CleanerException implements Exception {
+  const CleanerException(this.message);
+  final String message;
+}
+
+abstract interface class CleanerRepository {
+  Stream<WorkProgress> get progress;
+  Future<PermissionStatus> permissions();
+  Future<bool> isReviewApproved();
+  Future<void> setReviewApproved();
+  Future<ScanResult> scan({required bool startedByUser});
+  Future<CleanResult> clean(CleanRequest request);
+  Future<CleanResult?> lastResult();
+  Future<String> appVersion();
+  Stream<AnalyzeProgress> get analyzeProgress;
+  Future<StorageOverview?> analyzeStorage();
+  Future<void> cancelAnalysis();
+  Future<List<AppUsage>> appUsage();
+  Future<List<StorageItem>> listFolder(String path, StorageCategory? category);
+  Future<List<StorageItem>> largestFiles(int limit);
+  Future<DeletePlan> planDelete(List<String> paths, StorageCategory? category);
+  Future<DeleteReport> runDelete(int planId);
+  Future<void> setPathChoice(PathChoice choice);
+  Future<ConnectionTest> testConnection();
+  Future<bool> startPairing();
+  Future<void> openWirelessDebugging();
+  Future<String?> pairManually({
+    required int port,
+    required String code,
+    required int connectPort,
+  });
+  Future<String?> setAutoConnect(bool enabled);
+  Future<String?> setRootApproved(bool approved);
+  Future<bool> requestShizuku();
+  Future<void> openUsageAccess();
+  Future<void> openAllFilesAccess();
+  Future<void> openShizuku();
+  Future<void> openAppInfo(String packageName);
+}
+
+class AndroidCleanerRepository implements CleanerRepository {
+  final _api = CleanerHostApi();
+
+  @override
+  Stream<WorkProgress> get progress => _api.progress();
+  @override
+  Future<PermissionStatus> permissions() => _guard(_api.permissions);
+  @override
+  Future<bool> isReviewApproved() => _guard(_api.isReviewApproved);
+  @override
+  Future<void> setReviewApproved() => _guard(_api.setReviewApproved);
+  @override
+  Future<ScanResult> scan({required bool startedByUser}) =>
+      _guard(() => _api.scan(startedByUser));
+  @override
+  Future<CleanResult> clean(CleanRequest request) =>
+      _guard(() => _api.clean(request));
+  @override
+  Future<CleanResult?> lastResult() => _guard(_api.lastResult);
+  @override
+  Future<String> appVersion() => _guard(_api.appVersion);
+  @override
+  late final Stream<AnalyzeProgress> analyzeProgress = _api
+      .analyzeProgress()
+      .asBroadcastStream();
+  @override
+  Future<StorageOverview?> analyzeStorage() => _guard(_api.analyzeStorage);
+  @override
+  Future<void> cancelAnalysis() => _guard(_api.cancelAnalysis);
+  @override
+  Future<List<AppUsage>> appUsage() => _guard(_api.appUsage);
+  @override
+  Future<List<StorageItem>> listFolder(
+    String path,
+    StorageCategory? category,
+  ) => _guard(() => _api.listFolder(path, category));
+  @override
+  Future<List<StorageItem>> largestFiles(int limit) =>
+      _guard(() => _api.largestFiles(limit));
+  @override
+  Future<DeletePlan> planDelete(
+    List<String> paths,
+    StorageCategory? category,
+  ) => _guard(() => _api.planDelete(paths, category));
+  @override
+  Future<DeleteReport> runDelete(int planId) =>
+      _guard(() => _api.runDelete(planId));
+  @override
+  Future<void> setPathChoice(PathChoice choice) =>
+      _guard(() => _api.setPathChoice(choice));
+  @override
+  Future<ConnectionTest> testConnection() => _guard(_api.testConnection);
+  @override
+  Future<bool> startPairing() => _guard(_api.startPairing);
+  @override
+  Future<void> openWirelessDebugging() => _guard(_api.openWirelessDebugging);
+  @override
+  Future<String?> pairManually({
+    required int port,
+    required String code,
+    required int connectPort,
+  }) => _guard(() => _api.pairManually(port, code, connectPort));
+  @override
+  Future<String?> setAutoConnect(bool enabled) =>
+      _guard(() => _api.setAutoConnect(enabled));
+  @override
+  Future<String?> setRootApproved(bool approved) =>
+      _guard(() => _api.setRootApproved(approved));
+  @override
+  Future<bool> requestShizuku() => _guard(_api.requestShizuku);
+  @override
+  Future<void> openUsageAccess() => _guard(_api.openUsageAccess);
+  @override
+  Future<void> openAllFilesAccess() => _guard(_api.openAllFilesAccess);
+  @override
+  Future<void> openShizuku() => _guard(_api.openShizuku);
+  @override
+  Future<void> openAppInfo(String packageName) =>
+      _guard(() => _api.openAppInfo(packageName));
+
+  Future<T> _guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on PlatformException catch (e) {
+      throw CleanerException(e.message ?? e.code);
+    }
+  }
+}

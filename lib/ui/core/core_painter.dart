@@ -1,0 +1,249 @@
+import 'dart:math' as math;
+import 'dart:ui' show PointMode;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../theme.dart';
+import 'core_motion.dart';
+import 'particle_mesh.dart';
+
+class CorePainter extends CustomPainter {
+  CorePainter({
+    required this.motion,
+    required this.center,
+    required this.radius,
+  }) : super(repaint: motion.repaint);
+
+  final CoreMotion motion;
+  final Offset center;
+  final double radius;
+
+  static const _tickCount = 72;
+  static final _mesh = ParticleMesh(270);
+
+  Offset _polar(double angle, double distance) =>
+      center + Offset(math.cos(angle), math.sin(angle)) * distance;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final relief = motion.relief;
+    final accent = Color.lerp(Neon.magenta, Neon.cyan, relief)!;
+    final second = Color.lerp(Neon.orange, Neon.blue, relief)!;
+
+    _paintGlow(canvas, size, accent, relief);
+    _paintHole(canvas, second);
+    _mesh.paint(
+      canvas,
+      field: motion.field,
+      count: motion.particleCount,
+      time: motion.time,
+      center: center,
+      radius: radius,
+      opacity: motion.junk,
+    );
+    _paintAmbient(canvas, relief * (1 - motion.junk));
+    _paintBeam(canvas);
+    _paintTicks(canvas, accent, second);
+    _paintArcs(canvas, accent, second);
+    _paintWaves(canvas, size);
+    _paintFlash(canvas, size);
+  }
+
+  void _paintGlow(Canvas canvas, Size size, Color accent, double relief) {
+    final reach = radius * (2.1 + 0.9 * relief);
+    final rect = Rect.fromCircle(center: center, radius: reach);
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          accent.withValues(alpha: 0.05),
+          accent.withValues(alpha: 0.20),
+          accent.withValues(alpha: 0),
+        ],
+        stops: const [0.18, 0.42, 1],
+      ).createShader(rect);
+    canvas.drawRect(Offset.zero & size, paint);
+  }
+
+  /// Pusat gelap dan cincin cahaya tipis selama pembersihan berjalan.
+  void _paintHole(Canvas canvas, Color second) {
+    if (motion.work == 0) return;
+    final rect = Rect.fromCircle(center: center, radius: radius * 1.02);
+    canvas
+      ..drawCircle(
+        center,
+        radius * 1.02,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              Neon.ink.withValues(alpha: 0.95 * motion.work),
+              Neon.ink.withValues(alpha: 0.85 * motion.work),
+              Neon.ink.withValues(alpha: 0),
+            ],
+            stops: const [0, 0.86, 1],
+          ).createShader(rect),
+      )
+      ..drawCircle(
+        center,
+        radius * 1.02,
+        _stroke(second.withValues(alpha: 0.22 * motion.work), 9),
+      )
+      ..drawCircle(
+        center,
+        radius * 1.02,
+        _stroke(
+          Color.lerp(
+            second,
+            Neon.text,
+            0.6,
+          )!.withValues(alpha: 0.9 * motion.work),
+          1.6,
+        ),
+      );
+  }
+
+  void _paintAmbient(Canvas canvas, double amount) {
+    if (amount == 0) return;
+    final points = <Offset>[];
+    for (var i = 0; i < 48; i++) {
+      final random = math.Random(i);
+      final point = _polar(
+        random.nextDouble() * math.pi * 2 +
+            motion.time * (0.02 + 0.06 * random.nextDouble()),
+        radius * (1.12 + random.nextDouble() * (0.6 + 0.6 * amount)),
+      );
+      points.add(point);
+    }
+    canvas.drawPoints(
+      PointMode.points,
+      points,
+      _stroke(Neon.cyan.withValues(alpha: 0.5 * amount), 2),
+    );
+  }
+
+  void _paintTicks(Canvas canvas, Color accent, Color second) {
+    for (var i = 0; i < _tickCount; i++) {
+      final position = i / _tickCount;
+      final angle = position * math.pi * 2 - math.pi / 2;
+      final pulse =
+          0.5 + 0.5 * math.sin(motion.time * 1.6 + position * math.pi * 6);
+      // Selama bekerja cincin tidak menunjukkan persentase, hanya cahaya yang
+      // berkejaran sebagai tanda masih berjalan.
+      final chase = math
+          .pow((position * 2 - motion.time * 0.7) % 1, 2.5)
+          .toDouble();
+      final light = 1 - motion.work * (1 - chase);
+      final length = radius * (0.055 + (0.035 + 0.035 * pulse) * light);
+      final blend = 0.5 + 0.5 * math.sin(angle);
+      final done = position < motion.scanned;
+      final base = Color.lerp(accent, second, blend)!;
+      final color = done ? Color.lerp(base, Neon.cyan, motion.scan)! : base;
+      final dim = light * (done ? 1.0 : 1 - 0.7 * motion.scan);
+      final from = _polar(angle, radius);
+      final to = _polar(angle, radius - length);
+      canvas
+        ..drawLine(from, to, _stroke(color.withValues(alpha: 0.22 * dim), 7))
+        ..drawLine(
+          from,
+          to,
+          _stroke(
+            color.withValues(alpha: 0.18 + (0.57 + 0.25 * pulse) * dim),
+            2.4,
+          ),
+        );
+    }
+  }
+
+  /// Sorot radar yang berputar selama memindai. Sengaja dari juring warna
+  /// polos: SweepGradient membuat penggambar Vulkan di emulator berhenti.
+  void _paintBeam(Canvas canvas) {
+    if (motion.scan == 0) return;
+    const slices = 20;
+    const slice = 1.4 / slices;
+    final reach = radius * 1.95;
+    final rect = Rect.fromCircle(center: Offset.zero, radius: reach);
+    canvas
+      ..save()
+      ..translate(center.dx, center.dy)
+      ..rotate(motion.time * 2.4);
+    for (var i = 1; i <= slices; i++) {
+      final paint = Paint()
+        ..color = Neon.cyan.withValues(alpha: 0.28 * motion.scan * i / slices);
+      canvas.drawArc(rect, -slice * (slices - i + 1), slice, true, paint);
+    }
+    canvas
+      ..drawLine(
+        Offset(radius * 0.86, 0),
+        Offset(reach, 0),
+        _stroke(Neon.cyan.withValues(alpha: 0.8 * motion.scan), 2),
+      )
+      ..restore();
+  }
+
+  void _paintArcs(Canvas canvas, Color accent, Color second) {
+    final spin = motion.spin;
+    _arc(canvas, radius * 1.075, spin * 0.7, 1.5, accent);
+    _arc(canvas, radius * 0.83, 2.4 - spin * 0.5, 1.0, second);
+  }
+
+  void _arc(Canvas canvas, double r, double start, double sweep, Color color) {
+    final rect = Rect.fromCircle(center: center, radius: r);
+    canvas
+      ..drawArc(
+        rect,
+        start,
+        sweep,
+        false,
+        _stroke(color.withValues(alpha: 0.2), 9),
+      )
+      ..drawArc(rect, start, sweep, false, _stroke(color, 2.2));
+  }
+
+  void _paintWaves(Canvas canvas, Size size) {
+    for (var i = 0; i < 3; i++) {
+      final local = ((motion.wave - i * 0.16) / 0.6).clamp(0.0, 1.0);
+      if (local == 0 || local == 1) continue;
+      final eased = 1 - math.pow(1 - local, 2).toDouble();
+      final reach = radius + (size.longestSide - radius) * eased;
+      final fade = (1 - local) * (1 - i * 0.22);
+      final color = i == 1 ? Neon.blue : Neon.cyan;
+      canvas
+        ..drawCircle(
+          center,
+          reach,
+          _stroke(color.withValues(alpha: 0.16 * fade), 34),
+        )
+        ..drawCircle(
+          center,
+          reach,
+          _stroke(color.withValues(alpha: 0.85 * fade), 2.5),
+        );
+    }
+  }
+
+  void _paintFlash(Canvas canvas, Size size) {
+    if (motion.wave == 0) return;
+    final distance = (motion.wave - 0.09) / 0.07;
+    final strength = 0.38 * math.exp(-distance * distance);
+    if (strength < 0.01) return;
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Neon.text.withValues(alpha: strength),
+          Neon.cyan.withValues(alpha: strength * 0.35),
+          Neon.cyan.withValues(alpha: 0),
+        ],
+        stops: const [0, 0.4, 1],
+      ).createShader(Rect.fromCircle(center: center, radius: radius * 2.4));
+    canvas.drawRect(Offset.zero & size, paint);
+  }
+
+  Paint _stroke(Color color, double width) => Paint()
+    ..color = color
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round
+    ..style = PaintingStyle.stroke;
+
+  @override
+  bool shouldRepaint(CorePainter old) =>
+      old.center != center || old.radius != radius || old.motion != motion;
+}

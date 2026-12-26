@@ -1,0 +1,65 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'data/cleaner_repository.dart';
+import 'ui/cleaner_view_model.dart';
+import 'ui/shell/core_shell.dart';
+import 'ui/theme.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(_bundledLicenses);
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  runApp(AktypeApp(repository: AndroidCleanerRepository()));
+}
+
+/// Lisensi yang tidak dikumpulkan Flutter sendiri: huruf dan pustaka Android.
+Stream<LicenseEntry> _bundledLicenses() async* {
+  const files = {
+    'Oxanium': 'assets/fonts/Oxanium-OFL.txt',
+    'Manrope': 'assets/fonts/Manrope-OFL.txt',
+    'Shizuku API': 'assets/licenses/shizuku-api.txt',
+    'LibADB Android': 'assets/licenses/libadb-android.txt',
+    'Spake2-Java': 'assets/licenses/spake2-java.txt',
+    'Conscrypt': 'assets/licenses/conscrypt.txt',
+    'Bouncy Castle': 'assets/licenses/bouncy-castle.txt',
+  };
+  for (final MapEntry(:key, :value) in files.entries) {
+    yield LicenseEntryWithLineBreaks([key], await rootBundle.loadString(value));
+  }
+}
+
+class AktypeApp extends StatefulWidget {
+  const AktypeApp({required this.repository, super.key});
+  final CleanerRepository repository;
+
+  @override
+  State<AktypeApp> createState() => _AktypeAppState();
+}
+
+class _AktypeAppState extends State<AktypeApp> {
+  late final _model = CleanerViewModel(widget.repository);
+
+  @override
+  void dispose() {
+    _model.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Aktype Clean Pro',
+      debugShowCheckedModeBanner: false,
+      theme: Neon.theme(),
+      home: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Neon.ink,
+        ),
+        child: CoreShell(model: _model),
+      ),
+    );
+  }
+}
