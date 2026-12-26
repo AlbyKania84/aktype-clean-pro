@@ -156,6 +156,8 @@ class HistoryStore(
             writeUTF(file.outcome.name)
             writeText(file.reason)
             writeNumber(file.expiresMs)
+            writeBoolean(file.keptPath != null)
+            file.keptPath?.let(::writeUTF)
         }
         writeInt(files.size - kept.size)
     }
@@ -163,7 +165,8 @@ class HistoryStore(
     private fun read(id: Long, details: Boolean): HistoryEntry =
         DataInputStream(file(id).inputStream().buffered()).use { input ->
             with(input) {
-                if (readInt() != VERSION) throw IOException("Versi catatan tidak dikenal")
+                val version = readInt()
+                if (version !in 1..VERSION) throw IOException("Versi catatan tidak dikenal")
                 val source = HistorySource.valueOf(readUTF())
                 val mode = CleanMode.valueOf(readUTF())
                 val started = readLong()
@@ -184,7 +187,10 @@ class HistoryStore(
                 if (!details) return HistoryEntry(summary, emptyList(), emptyList(), 0)
                 val apps = List(readInt()) { HistoryApp(readUTF(), readUTF(), readLong(), readNumber()) }
                 val files = List(readInt()) {
-                    HistoryFile(readUTF(), readLong(), FileOutcome.valueOf(readUTF()), readText(), readNumber())
+                    HistoryFile(
+                        readUTF(), readLong(), FileOutcome.valueOf(readUTF()), readText(), readNumber(),
+                        keptPath = if (version >= 2) readText() else null,
+                    )
                 }
                 HistoryEntry(summary, apps, files, readInt().toLong())
             }
@@ -205,7 +211,7 @@ class HistoryStore(
     private fun DataInputStream.readNumber(): Long? = if (readBoolean()) readLong() else null
 
     private companion object {
-        const val VERSION = 1
+        const val VERSION = 2 // 2 menambah lokasi salinan yang disimpan.
         const val SUFFIX = ".catatan"
         const val MAX_TEXT = 500
         const val RESERVE_BYTES = 512 * 1024
@@ -233,9 +239,17 @@ class HistoryNote internal constructor(
 
     internal val files: List<HistoryFile> get() = byPath.values.toList()
 
-    fun record(path: String, outcome: FileOutcome, reason: String? = null, expiresMs: Long? = null) {
+    fun record(
+        path: String,
+        outcome: FileOutcome,
+        reason: String? = null,
+        expiresMs: Long? = null,
+        keptPath: String? = null,
+    ) {
         val file = byPath[path] ?: HistoryFile(path, 0, outcome)
-        byPath[path] = file.copy(outcome = outcome, reason = reason, expiresMs = expiresMs)
+        byPath[path] = file.copy(
+            outcome = outcome, reason = reason, expiresMs = expiresMs, keptPath = keptPath ?: file.keptPath,
+        )
         // Disimpan berkala, supaya proses yang terputus tetap punya sebagian hasil.
         if (System.nanoTime() - savedAt > SAVE_EVERY_NS) {
             runCatching { store.save(this) }

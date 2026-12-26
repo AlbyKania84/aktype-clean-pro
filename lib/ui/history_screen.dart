@@ -199,7 +199,10 @@ class _HistoryEntryScreenState extends State<HistoryEntryScreen> {
       for (final file in entry.files)
         () => _row(
           shortPath(file.path),
-          fileOutcome(file),
+          [
+            fileOutcome(file),
+            if (file.keptPath case final kept?) 'Salinan di ${shortPath(kept)}',
+          ].join('\n'),
           switch (file.outcome) {
             FileOutcome.deleted => Neon.orange,
             FileOutcome.trashed => Neon.cyan,

@@ -71,6 +71,17 @@
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
+        <!-- Untuk melihat file duplikat di aplikasi lain, satu file sekali buka. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.lihat"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_dilihat" />
+        </provider>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

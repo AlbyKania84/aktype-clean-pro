@@ -33,6 +33,10 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
             analyzeSink?.success(it)
         }
     }
+    private val duplicates by lazy {
+        DuplicateCleaner(analyzer, trashBin, safety) { analyzeSink?.success(it) }
+    }
+    private val outside = OutsideOpener(this)
     private val preferences by lazy { getSharedPreferences("aktype", Context.MODE_PRIVATE) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -204,7 +208,25 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     override suspend fun analyzeStorage(): StorageOverview? = analyzer.analyze()
 
-    override fun cancelAnalysis() = analyzer.cancel()
+    override fun cancelAnalysis() {
+        duplicates.cancel()
+        analyzer.cancel()
+    }
+
+    override suspend fun findDuplicates(fresh: Boolean): DuplicateResult? = duplicates.find(fresh)
+
+    override suspend fun currentDuplicates(): DuplicateResult = duplicates.current()
+
+    override suspend fun planDuplicates(paths: List<String>): DuplicatePlan = duplicates.plan(paths)
+
+    override suspend fun runDuplicates(planId: Long): DeleteReport = duplicates.run(planId)
+
+    override suspend fun preview(path: String, size: Long): ByteArray? =
+        withContext(Dispatchers.IO) { outside.preview(path, size.toInt().coerceIn(64, 1024)) }
+
+    override fun openFile(path: String): String? = outside.file(path)
+
+    override fun openLink(address: String): Boolean = outside.link(address)
 
     override fun appUsage(): List<AppUsage> = analyzer.apps
 

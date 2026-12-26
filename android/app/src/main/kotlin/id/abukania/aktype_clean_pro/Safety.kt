@@ -3,6 +3,7 @@ package id.abukania.aktype_clean_pro
 import android.annotation.SuppressLint
 import android.content.Context
 import java.io.File
+import kotlinx.coroutines.sync.Mutex
 
 /** Mode pembersihan dan Riwayat. Satu untuk seluruh proses, walau layarnya dibuat ulang. */
 class Safety private constructor(context: Context) {
@@ -13,6 +14,9 @@ class Safety private constructor(context: Context) {
         write = { store.edit().putString(KEY_MODE, it).commit() },
     )
     val remover = FileRemover(gate)
+
+    /** Semua jalur yang menghapus file bergiliran lewat kunci ini. */
+    val turn = Mutex()
     val history = HistoryStore(File(context.noBackupFilesDir, "riwayat"))
 
     var welcomeSeen: Boolean

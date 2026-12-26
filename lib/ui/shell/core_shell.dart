@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/cleaner_repository.dart';
 import '../about_screen.dart';
+import '../analyzer/duplicates_screen.dart';
 import '../analyzer/overview_screen.dart';
 import '../cleaner_view_model.dart';
 import '../core/core_motion.dart';
@@ -13,6 +14,7 @@ import '../history_screen.dart';
 import '../mode_screen.dart';
 import '../permissions_screen.dart';
 import '../result_details_screen.dart';
+import '../support_screen.dart';
 import '../theme.dart';
 import '../welcome_screen.dart';
 import 'home_panel.dart';
@@ -134,10 +136,35 @@ class _CoreShellState extends State<CoreShell>
         ),
       ),
     );
+    await _afterDeleting(changed);
+  }
+
+  Future<void> _openDuplicates() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DuplicatesScreen(
+          repository: _model.repository,
+          fresh: true,
+          cacheOnly: () => _model.cacheOnly,
+          onMode: _openMode,
+          onPermissions: _openPermissions,
+        ),
+      ),
+    );
+    await _afterDeleting(changed);
+  }
+
+  /// Ruang kosong dan file sisa di Beranda bisa berubah setelah menghapus.
+  Future<void> _afterDeleting(bool? changed) async {
     if (mounted) await _model.loadHistory();
-    // Ruang kosong dan file sisa di Beranda bisa berubah setelah menghapus.
     if ((changed ?? false) && mounted) await _model.rescan();
   }
+
+  Future<void> _openSupport() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => SupportScreen(repository: _model.repository),
+    ),
+  );
 
   Future<void> _openMode() async {
     await Navigator.of(
@@ -151,7 +178,10 @@ class _CoreShellState extends State<CoreShell>
   ).push<void>(MaterialPageRoute(builder: (_) => HistoryScreen(model: _model)));
 
   Future<void> _openAbout() => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => AboutScreen(version: _model.version)),
+    MaterialPageRoute(
+      builder: (_) =>
+          AboutScreen(version: _model.version, onSupport: _openSupport),
+    ),
   );
 
   Future<void> _openPermissions() => Navigator.of(context).push<void>(
@@ -332,6 +362,10 @@ class _CoreShellState extends State<CoreShell>
           child: const Text('Analisis penyimpanan'),
         ),
         PopupMenuItem(
+          value: _openDuplicates,
+          child: const Text('File duplikat'),
+        ),
+        PopupMenuItem(
           value: last == null ? null : () => _openResult(last),
           enabled: last != null,
           child: const Text('Hasil terakhir'),
@@ -339,6 +373,10 @@ class _CoreShellState extends State<CoreShell>
         PopupMenuItem(
           value: _openWelcome,
           child: const Text('Yang dihapus dan tidak'),
+        ),
+        PopupMenuItem(
+          value: _openSupport,
+          child: const Text('Dukung pengembang'),
         ),
         PopupMenuItem(value: _openAbout, child: const Text('Tentang aplikasi')),
       ],

@@ -10,8 +10,10 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'apps_screen.dart';
 import 'category_style.dart';
+import 'duplicates_screen.dart';
 import 'folder_browser.dart';
 import 'folder_screen.dart';
+import 'shared.dart';
 import 'storage_bar.dart';
 
 /// Peta seluruh penyimpanan. Menutup dengan nilai benar bila ada yang dihapus.
@@ -102,6 +104,23 @@ class _OverviewScreenState extends State<OverviewScreen> {
     browser.dispose();
   }
 
+  Future<void> _openDuplicates() async {
+    final deleted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DuplicatesScreen(
+          repository: _repository,
+          fresh: false,
+          cacheOnly: widget.cacheOnly,
+          onMode: widget.onMode,
+          onPermissions: widget.onPermissions,
+        ),
+      ),
+    );
+    if (deleted != true || !mounted) return;
+    _changed = true;
+    await _analyze();
+  }
+
   void _openCategory(StorageCategory category) {
     if (category == StorageCategory.apps) {
       Navigator.of(context).push<void>(
@@ -155,49 +174,21 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   Widget _working() {
     final progress = _progress;
-    final text = Theme.of(context).textTheme;
     final apps = progress?.phase == AnalyzePhase.apps && progress!.total > 0;
-    return Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            switch (progress?.phase) {
-              null => 'Memulai',
-              AnalyzePhase.apps => 'Mengukur aplikasi',
-              _ => 'Membaca file',
-            },
-            style: text.titleLarge,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            progress == null
-                ? ''
-                : apps
-                ? '${progress.done} dari ${progress.total}'
-                : '${groupDigits(progress.done)} file ditemukan',
-            style: text.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 20),
-          // Jumlah file tidak diketahui di awal, jadi tanpa persentase.
-          LinearProgressIndicator(
-            value: apps ? progress.done / progress.total : null,
-            color: Neon.cyan,
-            backgroundColor: Neon.line,
-            borderRadius: BorderRadius.circular(3),
-          ),
-          const SizedBox(height: 28),
-          NeonButton(
-            label: 'Batalkan',
-            color: Neon.blue,
-            onPressed: _repository.cancelAnalysis,
-          ),
-        ],
-      ),
+    return WorkingView(
+      title: switch (progress?.phase) {
+        null => 'Memulai',
+        AnalyzePhase.apps => 'Mengukur aplikasi',
+        _ => 'Membaca file',
+      },
+      detail: progress == null
+          ? ''
+          : apps
+          ? '${progress.done} dari ${progress.total}'
+          : '${groupDigits(progress.done)} file ditemukan',
+      // Jumlah file tidak diketahui di awal, jadi tanpa persentase.
+      value: apps ? progress.done / progress.total : null,
+      onCancel: _repository.cancelAnalysis,
     );
   }
 
@@ -272,6 +263,12 @@ class _OverviewScreenState extends State<OverviewScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                LinkRow(
+                  title: 'File duplikat',
+                  detail: 'Sandingkan file yang isinya sama persis',
+                  value: '',
+                  onTap: _openDuplicates,
+                ),
                 LinkRow(
                   title: 'File terbesar',
                   detail: '${FolderBrowser.largestLimit} teratas',

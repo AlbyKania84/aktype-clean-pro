@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:aktype_clean_pro/data/cleaner_repository.dart';
 
@@ -122,7 +123,7 @@ class FakeRepository implements CleanerRepository {
   @override
   Future<PermissionStatus> permissions() async => PermissionStatus(
     usageAccess: true,
-    allFiles: true,
+    allFiles: allFiles,
     shizukuInstalled: true,
     shizukuRunning: shizuku,
     shizukuGranted: shizuku,
@@ -305,6 +306,73 @@ class FakeRepository implements CleanerRepository {
     return report;
   }
 
+  Completer<void>? holdDuplicates;
+  bool allFiles = true;
+  bool? searchedFresh;
+  DuplicateResult duplicates = sampleDuplicates();
+  List<String>? plannedCopies;
+  bool browser = true;
+  final List<String> opened = [];
+
+  @override
+  Future<DuplicateResult?> findDuplicates({required bool fresh}) async {
+    searchedFresh = fresh;
+    await holdDuplicates?.future;
+    return analysisCancelled ? null : duplicates;
+  }
+
+  @override
+  Future<DuplicateResult> currentDuplicates() async => duplicates;
+  @override
+  Future<DuplicatePlan> planDuplicates(List<String> paths) async {
+    plannedCopies = paths;
+    return DuplicatePlan(
+      id: 9,
+      items: [
+        for (final group in duplicates.groups)
+          for (final copy in group.copies)
+            if (paths.contains(copy.path))
+              DuplicatePlanItem(
+                path: copy.path,
+                keptPath: group.copies
+                    .firstWhere((other) => !paths.contains(other.path))
+                    .path,
+                bytes: group.bytes,
+                goesToTrash: copy.goesToTrash,
+                place: copy.place,
+              ),
+      ],
+    );
+  }
+
+  @override
+  Future<DeleteReport> runDuplicates(int planId) async {
+    ran = planId;
+    duplicates = DuplicateResult(
+      groups: duplicates.groups.skip(1).toList(),
+      totalGroups: duplicates.totalGroups - 1,
+      savableBytes: 9000000,
+      filesRead: 0,
+      unreadable: 0,
+      durationMs: 0,
+    );
+    return report;
+  }
+
+  @override
+  Future<Uint8List?> preview(String path, int size) async => null;
+  @override
+  Future<String?> openFile(String path) async {
+    opened.add(path);
+    return 'Tidak ada aplikasi untuk membuka file ini';
+  }
+
+  @override
+  Future<bool> openLink(String address) async {
+    opened.add(address);
+    return browser;
+  }
+
   @override
   Future<void> setPathChoice(PathChoice value) async => choice = value;
   @override
@@ -379,6 +447,74 @@ StorageOverview sampleOverview() {
   );
 }
 
+DuplicateCopy copyOf(
+  String path, {
+  int day = 1,
+  StorageCategory kind = StorageCategory.photos,
+  CopyPlace place = CopyPlace.normal,
+  bool trash = true,
+}) => DuplicateCopy(
+  path: '$root/$path',
+  modifiedMs: DateTime(2026, 3, day, 8, 30).millisecondsSinceEpoch,
+  kind: kind,
+  place: place,
+  goesToTrash: trash,
+);
+
+DuplicateResult sampleDuplicates() => DuplicateResult(
+  groups: [
+    DuplicateGroup(
+      bytes: 84000000,
+      copies: [
+        copyOf(
+          'DCIM/Camera/VID_20260301_083000.mp4',
+          kind: StorageCategory.videos,
+        ),
+        copyOf(
+          'Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video/VID-20260302-WA0004.mp4',
+          day: 2,
+          kind: StorageCategory.videos,
+          place: CopyPlace.whatsapp,
+        ),
+      ],
+    ),
+    DuplicateGroup(
+      bytes: 3000000,
+      copies: [
+        copyOf(
+          'Download/laporan.pdf',
+          kind: StorageCategory.documents,
+          trash: false,
+        ),
+        copyOf(
+          'Download/laporan (1).pdf',
+          day: 3,
+          kind: StorageCategory.documents,
+          trash: false,
+        ),
+        copyOf(
+          'Documents/Kerja/laporan.pdf',
+          day: 5,
+          kind: StorageCategory.documents,
+          trash: false,
+        ),
+        copyOf(
+          'Android/media/org.lain/laporan.pdf',
+          day: 6,
+          kind: StorageCategory.documents,
+          place: CopyPlace.appFolder,
+          trash: false,
+        ),
+      ],
+    ),
+  ],
+  totalGroups: 2,
+  savableBytes: 93000000,
+  filesRead: 12250,
+  unreadable: 3,
+  durationMs: 8400,
+);
+
 StorageItem item(
   String path,
   int bytes, {
@@ -425,6 +561,7 @@ DeleteReport sampleReport() => DeleteReport(
   freeBefore: 11200000000,
   freeAfter: 12200000000,
   cancelled: false,
+  warnings: [],
 );
 
 HistorySummary sampleSummary({

@@ -8,6 +8,7 @@ import '../widgets.dart';
 import 'category_style.dart';
 import 'delete_dialogs.dart';
 import 'folder_browser.dart';
+import 'shared.dart';
 
 class FolderScreen extends StatefulWidget {
   const FolderScreen({
@@ -204,52 +205,16 @@ class _FolderScreenState extends State<FolderScreen> {
         '\n$date';
   }
 
-  Widget _selectionBar() => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Neon.surface,
-      border: Border(top: BorderSide(color: Neon.line)),
-    ),
-    child: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${countFiles(_browser.selectedFiles)} dipilih, '
-                    '${formatBytes(_browser.selectedBytes)}',
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                ),
-                TextButton(
-                  onPressed: _working ? null : _browser.clearSelection,
-                  child: const Text('Batal pilih'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            if (widget.cacheOnly()) ...[
-              Notice(
-                text: 'Mode Hanya cache: file hanya bisa dilihat.',
-                action: 'Ubah mode',
-                onTap: () async {
-                  await widget.onMode();
-                  if (mounted) setState(() {});
-                },
-              ),
-              const SizedBox(height: 10),
-            ],
-            NeonButton(
-              label: _working ? 'Memproses…' : 'Tinjau penghapusan',
-              onPressed: _working || widget.cacheOnly() ? null : _delete,
-            ),
-          ],
-        ),
-      ),
-    ),
+  Widget _selectionBar() => SelectionBar(
+    files: _browser.selectedFiles,
+    bytes: _browser.selectedBytes,
+    busyLabel: _working ? 'Memproses…' : null,
+    cacheOnly: widget.cacheOnly(),
+    onClear: _browser.clearSelection,
+    onMode: () async {
+      await widget.onMode();
+      if (mounted) setState(() {});
+    },
+    onReview: _delete,
   );
 }

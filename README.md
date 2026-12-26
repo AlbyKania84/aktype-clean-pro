@@ -40,12 +40,13 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Belum terbukti di HP
 
-Versi 1.5.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
+Versi 1.6.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
 
 - Penyandingan ADB bawaan dan Sambung otomatis.
 - Jalur Shizuku setelah kodenya disusun ulang di 1.4.0.
 - Jalur root. Emulatornya tidak di-root, jadi jalur ini belum pernah dijalankan sungguhan.
 - Penghapusan lewat Analisis penyimpanan, termasuk tanggal sampah di Riwayat.
+- Pencarian dan penghapusan File duplikat, termasuk lamanya pada penyimpanan yang besar.
 - Versi armeabi-v7a belum pernah dijalankan di perangkat mana pun.
 
 ## Susunan
@@ -59,6 +60,8 @@ Versi 1.5.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14
 - `DeletionGate.kt` menyimpan mode dan satu-satunya jalan menghapus file di proses aplikasi (`FileRemover`); `Safety.kt` memegang satu gerbang dan satu Riwayat untuk seluruh proses.
 - `HistoryStore.kt` catatan penghapusan, satu berkas per kejadian dengan format bernomor versi.
 - `lib/ui/analyzer` penganalisis penyimpanan; `StorageTree.kt` membaca file nyata, `StorageAnalyzer.kt` mengukur dan menghapus pilihan, `TrashBin.kt` memindahkan media ke sampah Android.
+- `DuplicateFinder.kt` mencari file berisi sama; `DuplicateRules.kt` pengecualian, pilihan, dan perbandingan ulang; `DuplicateCleaner.kt` menjalankannya dan mencatat Riwayat.
+- `OutsideOpener.kt` pratinjau, membuka file di aplikasi lain, dan empat alamat di Dukung pengembang.
 - `ShellOperations.kt` daftar tetap pekerjaan di proses shell: `pm trim-caches`, folder cache, dan folder sisa.
 - `ShellAccess.kt` memilih jalur. `ShizukuGateway.kt`, `AdbExecutor.kt`, dan `RootExecutor` (`Paths.kt`) menyambungkannya.
 - `ShellLink.kt` bahasa antara aplikasi dan `ShellMain`, proses `app_process` untuk jalur ADB dan root.
@@ -83,6 +86,20 @@ Versi 1.5.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14
 - `pm clear` tidak pernah dipakai karena menghapus data dan akun aplikasi.
 - Penganalisis tidak memilih apa pun sendiri. Foto, video, dan audio yang dikenal MediaStore masuk sampah Android; file lain dihapus permanen setelah konfirmasi.
 - Folder inti, isi `Android`, dan folder WhatsApp tidak bisa dihapus sebagai satu folder. Tautan simbolik tidak diikuti.
+
+## File duplikat
+
+- Duplikat berarti seluruh isinya sama: ukuran, lalu hash awal, tengah, dan akhir, lalu SHA-256 penuh.
+- File kosong, tautan simbolik, `Android/data`, `Android/obb`, dan tempat sampah (Android maupun galeri) dilewati.
+- Tidak ada yang tercentang otomatis. Kelompok yang semua salinannya dipilih ditolak di Kotlin.
+- Tepat sebelum menghapus, isi file dibandingkan byte demi byte dengan salinan yang disimpan. Bila salinan itu hilang, berubah, atau ternyata file yang sama, penghapusan ditolak.
+- Untuk media di galeri, pemeriksaan itu dilakukan tepat sebelum permintaan ke Android. Setelah masuk sampah, salinan yang disimpan diperiksa lagi.
+- Semua jalur penghapusan bergiliran lewat `Safety.turn`.
+- Layar menampilkan 1.000 kelompok terbesar; totalnya tetap menghitung semua.
+
+## Dukung pengembang
+
+- Hanya empat alamat di `SupportLinks` yang bisa dibuka, lewat browser atau aplikasi terkait. Tidak ada WebView, pelacakan, atau ajakan yang muncul sendiri.
 
 ## Jalur pembersih
 

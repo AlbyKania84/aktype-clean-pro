@@ -194,6 +194,8 @@ void main() {
     await run(tester, 800);
     await tester.drag(find.byType(ListView), const Offset(0, -3000));
     await run(tester, 600);
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await run(tester, 600);
     await tester.tap(find.text('Semua folder'));
     await run(tester, 600);
     expect(tester.takeException(), isNull);

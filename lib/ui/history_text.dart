@@ -7,6 +7,8 @@ extension HistoryText on HistorySummary {
 
   String get title => source == HistorySource.analyzer
       ? 'Analisis penyimpanan'
+      : source == HistorySource.duplicates
+      ? 'File duplikat'
       : !cacheIncluded
       ? 'File sisa'
       : _files > 0

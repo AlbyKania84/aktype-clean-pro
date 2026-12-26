@@ -19,7 +19,7 @@ enum PathChoice { auto, shizuku, adb, root }
 /// Disimpan dan ditegakkan di sisi Android, bukan hanya di layar.
 enum CleanMode { cacheOnly, full }
 
-enum HistorySource { clean, analyzer }
+enum HistorySource { clean, analyzer, duplicates }
 
 enum FileOutcome { pending, deleted, trashed, failed, skipped }
 
@@ -291,7 +291,8 @@ enum StorageCategory {
   other,
 }
 
-enum AnalyzePhase { apps, files, delete }
+/// [sample] dihitung per file; [compare] dan [verify] per byte yang dibaca.
+enum AnalyzePhase { apps, files, delete, sample, compare, verify }
 
 class AnalyzeProgress {
   AnalyzeProgress({
@@ -410,6 +411,7 @@ class DeleteReport {
     required this.freeBefore,
     required this.freeAfter,
     required this.cancelled,
+    required this.warnings,
   });
   int deletedCount;
   int deletedBytes;
@@ -421,6 +423,76 @@ class DeleteReport {
 
   /// Benar bila pengguna menolak dialog sampah Android.
   bool cancelled;
+  List<String> warnings;
+}
+
+/// Tempat yang medianya masih dipakai aplikasi lain.
+enum CopyPlace { normal, whatsapp, appFolder }
+
+class DuplicateCopy {
+  DuplicateCopy({
+    required this.path,
+    required this.modifiedMs,
+    required this.kind,
+    required this.place,
+    required this.goesToTrash,
+  });
+  String path;
+  int modifiedMs;
+  StorageCategory kind;
+  CopyPlace place;
+
+  /// Terdaftar di galeri, jadi masuk sampah Android. Selain itu permanen.
+  bool goesToTrash;
+}
+
+/// File berisi sama persis menurut SHA-256 seluruh isinya.
+class DuplicateGroup {
+  DuplicateGroup({required this.bytes, required this.copies});
+
+  /// Ukuran satu salinan.
+  int bytes;
+  List<DuplicateCopy> copies;
+}
+
+class DuplicateResult {
+  DuplicateResult({
+    required this.groups,
+    required this.totalGroups,
+    required this.savableBytes,
+    required this.filesRead,
+    required this.unreadable,
+    required this.durationMs,
+  });
+
+  /// Paling hemat lebih dulu, dibatasi. [totalGroups] menghitung semuanya.
+  List<DuplicateGroup> groups;
+  int totalGroups;
+  int savableBytes;
+  int filesRead;
+  int unreadable;
+  int durationMs;
+}
+
+class DuplicatePlanItem {
+  DuplicatePlanItem({
+    required this.path,
+    required this.keptPath,
+    required this.bytes,
+    required this.goesToTrash,
+    required this.place,
+  });
+  String path;
+  String keptPath;
+  int bytes;
+  bool goesToTrash;
+  CopyPlace place;
+}
+
+class DuplicatePlan {
+  DuplicatePlan({required this.id, required this.items});
+  int id;
+  List<DuplicatePlanItem> items;
 }
 
 /// Ringkasan satu penghapusan. Semua angka dari pengukuran atau hasil nyata.
@@ -499,6 +571,7 @@ class HistoryFile {
     required this.outcome,
     this.reason,
     this.expiresMs,
+    this.keptPath,
   });
   String path;
   int bytes;
@@ -507,6 +580,9 @@ class HistoryFile {
 
   /// Kedaluwarsa sampah menurut MediaStore. Null bila tidak terbaca.
   int? expiresMs;
+
+  /// Lokasi salinan yang disimpan, hanya untuk file duplikat.
+  String? keptPath;
 }
 
 class HistoryEntry {
@@ -627,6 +703,31 @@ abstract class CleanerHostApi {
 
   @async
   DeleteReport runDelete(int planId);
+
+  /// Null bila dibatalkan. [fresh] salah memakai hasil analisis bila ada.
+  @async
+  DuplicateResult? findDuplicates(bool fresh);
+
+  /// Hasil terakhir tanpa yang sudah dihapus.
+  @async
+  DuplicateResult currentDuplicates();
+
+  /// Ditolak bila ada kelompok yang semua salinannya dipilih.
+  @async
+  DuplicatePlan planDuplicates(List<String> paths);
+
+  @async
+  DeleteReport runDuplicates(int planId);
+
+  /// JPEG kecil untuk foto dan video, atau null.
+  @async
+  Uint8List? preview(String path, int size);
+
+  /// Null bila terbuka di aplikasi lain, selain itu alasannya.
+  String? openFile(String path);
+
+  /// Hanya alamat di halaman Dukung pengembang. Salah bila tidak bisa dibuka.
+  bool openLink(String address);
 
   @asyncCallback
   Stream<WorkProgress> progress();

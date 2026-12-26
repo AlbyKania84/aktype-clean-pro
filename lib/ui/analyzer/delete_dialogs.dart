@@ -77,6 +77,104 @@ Future<bool> confirmDelete(BuildContext context, DeletePlan plan) async {
   return approved ?? false;
 }
 
+/// Tiap salinan yang dihapus, ke mana perginya, dan salinan yang disimpan.
+Future<bool> confirmDuplicates(BuildContext context, DuplicatePlan plan) async {
+  final text = Theme.of(context).textTheme;
+  final body = text.bodyMedium;
+  final permanent = plan.items.where((item) => !item.goesToTrash).toList();
+  final trashed = plan.items.where((item) => item.goesToTrash).toList();
+  int size(List<DuplicatePlanItem> items) =>
+      items.fold(0, (sum, item) => sum + item.bytes);
+  Widget line(String line, Color color) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(
+      line,
+      style: body?.copyWith(color: color, fontWeight: FontWeight.w700),
+    ),
+  );
+  final approved = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: Neon.surface,
+      title: Text(
+        permanent.isNotEmpty
+            ? 'Hapus ${countFiles(plan.items.length)}?'
+            : 'Pindahkan ${countFiles(trashed.length)} ke sampah?',
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (permanent.isNotEmpty)
+              line(
+                '${countFiles(permanent.length)} '
+                '(${formatBytes(size(permanent))}) dihapus permanen dan tidak '
+                'bisa dikembalikan.',
+                Neon.orange,
+              ),
+            if (trashed.isNotEmpty)
+              line(
+                '${countFiles(trashed.length)} (${formatBytes(size(trashed))}) '
+                'dipindahkan ke sampah Android. Ruangnya baru kosong setelah '
+                'sampah dihapus tetap.',
+                Neon.text,
+              ),
+            if (plan.items.any((item) => item.place == CopyPlace.whatsapp))
+              line(
+                'Ada file di folder WhatsApp. Medianya bisa hilang dari chat, '
+                'walau salinannya masih ada di folder lain.',
+                Neon.orange,
+              ),
+            if (plan.items.any((item) => item.place == CopyPlace.appFolder))
+              line(
+                'Ada file di folder milik aplikasi lain. Aplikasi itu mungkin '
+                'tidak menemukannya lagi.',
+                Neon.orange,
+              ),
+            for (final item in [...permanent, ...trashed].take(8))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(shortPath(item.path), style: text.bodyLarge),
+                    Text(
+                      item.goesToTrash
+                          ? 'Ke sampah Android'
+                          : 'Dihapus permanen',
+                      style: body?.copyWith(
+                        color: item.goesToTrash ? Neon.magenta : Neon.orange,
+                      ),
+                    ),
+                    Text(
+                      'Disimpan: ${shortPath(item.keptPath)}',
+                      style: body?.copyWith(color: Neon.cyan),
+                    ),
+                  ],
+                ),
+              ),
+            if (plan.items.length > 8)
+              Text('dan ${plan.items.length - 8} file lain', style: body),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Batal'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          style: TextButton.styleFrom(foregroundColor: Neon.magenta),
+          child: Text(permanent.isNotEmpty ? 'Hapus permanen' : 'Pindahkan'),
+        ),
+      ],
+    ),
+  );
+  return approved ?? false;
+}
+
 Future<void> showDeleteReport(BuildContext context, DeleteReport report) {
   final body = Theme.of(context).textTheme.bodyMedium;
   final change = report.freeAfter - report.freeBefore;
@@ -90,6 +188,7 @@ Future<void> showDeleteReport(BuildContext context, DeleteReport report) {
       '${countFiles(report.trashedCount)} masuk sampah Android '
           '(${formatBytes(report.trashedBytes)}). Ruangnya belum kosong sampai '
           'sampah dihapus tetap.',
+    ...report.warnings,
     if (report.failed.isNotEmpty)
       '${countFiles(report.failed.length)} gagal dihapus.',
     'Ruang kosong ${formatMegabytes(report.freeBefore)} menjadi '

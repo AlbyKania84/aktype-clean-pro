@@ -34,6 +34,13 @@ abstract interface class CleanerRepository {
   Future<List<StorageItem>> largestFiles(int limit);
   Future<DeletePlan> planDelete(List<String> paths, StorageCategory? category);
   Future<DeleteReport> runDelete(int planId);
+  Future<DuplicateResult?> findDuplicates({required bool fresh});
+  Future<DuplicateResult> currentDuplicates();
+  Future<DuplicatePlan> planDuplicates(List<String> paths);
+  Future<DeleteReport> runDuplicates(int planId);
+  Future<Uint8List?> preview(String path, int size);
+  Future<String?> openFile(String path);
+  Future<bool> openLink(String address);
   Future<void> setPathChoice(PathChoice choice);
   Future<ConnectionTest> testConnection();
   Future<bool> startPairing();
@@ -115,6 +122,24 @@ class AndroidCleanerRepository implements CleanerRepository {
   @override
   Future<DeleteReport> runDelete(int planId) =>
       _guard(() => _api.runDelete(planId));
+  @override
+  Future<DuplicateResult?> findDuplicates({required bool fresh}) =>
+      _guard(() => _api.findDuplicates(fresh));
+  @override
+  Future<DuplicateResult> currentDuplicates() => _guard(_api.currentDuplicates);
+  @override
+  Future<DuplicatePlan> planDuplicates(List<String> paths) =>
+      _guard(() => _api.planDuplicates(paths));
+  @override
+  Future<DeleteReport> runDuplicates(int planId) =>
+      _guard(() => _api.runDuplicates(planId));
+  @override
+  Future<Uint8List?> preview(String path, int size) =>
+      _guard(() => _api.preview(path, size));
+  @override
+  Future<String?> openFile(String path) => _guard(() => _api.openFile(path));
+  @override
+  Future<bool> openLink(String address) => _guard(() => _api.openLink(address));
   @override
   Future<void> setPathChoice(PathChoice choice) =>
       _guard(() => _api.setPathChoice(choice));

@@ -29,6 +29,11 @@ object StorageRules {
         if (relative.substringBefore('/').equals("Download", ignoreCase = true) && '/' in relative) {
             return StorageCategory.DOWNLOADS
         }
+        return kind(relative)
+    }
+
+    /** Jenis menurut akhiran nama saja, tanpa melihat foldernya. */
+    fun kind(relative: String): StorageCategory {
         val extension = relative.substringAfterLast('/').substringAfterLast('.', "").lowercase()
         return extensions[extension] ?: StorageCategory.OTHER
     }

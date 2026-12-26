@@ -4,10 +4,15 @@ import 'theme.dart';
 import 'widgets.dart';
 
 class AboutScreen extends StatelessWidget {
-  const AboutScreen({required this.version, super.key});
+  const AboutScreen({
+    required this.version,
+    required this.onSupport,
+    super.key,
+  });
 
   /// Dari paket yang terpasang; null bila tidak terbaca.
   final String? version;
+  final VoidCallback onSupport;
 
   static const _logo = 'assets/images/aktype_studio.png';
 
@@ -59,6 +64,13 @@ class AboutScreen extends StatelessWidget {
           ),
           _section(
             context,
+            'File duplikat',
+            'Hanya file yang seluruh isinya sama persis, bukan foto yang mirip. '
+                'Tidak ada yang tercentang otomatis, dan satu salinan selalu '
+                'disimpan: isinya dibandingkan lagi tepat sebelum menghapus.',
+          ),
+          _section(
+            context,
             'Yang tidak disentuh',
             'Akun dan data aplikasi. Foto, video, dokumen, dan isi WhatsApp '
                 'tidak pernah dianggap sampah atau dipilih otomatis. '
@@ -78,9 +90,12 @@ class AboutScreen extends StatelessWidget {
             'Android mewajibkan izin internet untuk sambungan apa pun, termasuk '
                 'ke ADB di HP ini sendiri. Hanya untuk itu izinnya dipakai: '
                 'alamat selain HP ini ditolak, dan aplikasi tidak mengirim data '
-                'ke luar.',
+                'ke luar. Tautan di Dukung pengembang dibuka di browser atau '
+                'aplikasi lain, di luar aplikasi ini, dan hanya bila ditekan.',
           ),
           const SizedBox(height: 8),
+          NeonButton(label: 'Dukung pengembang', onPressed: onSupport),
+          const SizedBox(height: 14),
           NeonButton(
             label: 'Lisensi sumber terbuka',
             color: Neon.cyan,

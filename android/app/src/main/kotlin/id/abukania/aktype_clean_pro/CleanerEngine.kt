@@ -84,7 +84,7 @@ class CleanerEngine(
     }
 
     suspend fun clean(request: CleanRequest): CleanResult = mutex.withLock {
-        safety.gate.session { withContext(Dispatchers.IO) { cleanNow(request) } }
+        safety.turn.withLock { safety.gate.session { withContext(Dispatchers.IO) { cleanNow(request) } } }
     }
 
     private suspend fun cleanNow(request: CleanRequest): CleanResult {

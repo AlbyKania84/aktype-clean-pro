@@ -61,13 +61,7 @@ class StorageAnalyzer(
         val started = SystemClock.elapsedRealtime()
         val measuredApps = if (hasUsageAccess()) measureApps() else null
         if (cancelled) return null
-        val files = if (hasAllFiles()) {
-            StorageTree.read(root.toPath(), { cancelled }) { count ->
-                if (count % 250 == 0) onProgress(AnalyzeProgress(AnalyzePhase.FILES, count.toLong(), 0))
-            } ?: return null
-        } else {
-            null
-        }
+        val files = if (hasAllFiles()) readFiles() ?: return null else null
         if (cancelled) return null
         apps = measuredApps.orEmpty()
         tree = files
@@ -93,6 +87,22 @@ class StorageAnalyzer(
             unreadableFolders = (files?.unreadable ?: 0).toLong(),
             durationMs = SystemClock.elapsedRealtime() - started,
         )
+    }
+
+    /** Isi penyimpanan untuk pencari duplikat. Null bila dibatalkan. */
+    suspend fun files(fresh: Boolean): StorageTree? {
+        if (!hasAllFiles()) throw FlutterError("izin", "Akses semua file belum aktif")
+        cancelled = false
+        return mutex.withLock {
+            tree.takeUnless { fresh } ?: withContext(Dispatchers.IO) { readFiles() }?.also {
+                tree = it
+                plan = null
+            }
+        }
+    }
+
+    private fun readFiles(): StorageTree? = StorageTree.read(root.toPath(), { cancelled }) { count ->
+        if (count % 250 == 0) onProgress(AnalyzeProgress(AnalyzePhase.FILES, count.toLong(), 0))
     }
 
     private suspend fun measureApps(): List<AppUsage> = coroutineScope {
@@ -175,7 +185,7 @@ class StorageAnalyzer(
     }
 
     suspend fun delete(id: Long): DeleteReport = mutex.withLock {
-        safety.gate.session { withContext(Dispatchers.IO) { deleteNow(id) } }
+        safety.turn.withLock { safety.gate.session { withContext(Dispatchers.IO) { deleteNow(id) } } }
     }
 
     private suspend fun deleteNow(id: Long): DeleteReport {
@@ -255,6 +265,7 @@ class StorageAnalyzer(
                 freeBefore = freeBefore,
                 freeAfter = freeAfter,
                 cancelled = !accepted,
+                warnings = emptyList(),
             )
         } finally {
             note.close()
