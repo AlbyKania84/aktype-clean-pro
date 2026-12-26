@@ -27,11 +27,13 @@ abstract interface class CleanerRepository {
   Future<CleanResult?> lastResult();
   Future<String> appVersion();
   Stream<AnalyzeProgress> get analyzeProgress;
-  Future<StorageOverview?> analyzeStorage();
+  Stream<bool> get volumeChanges;
+  Future<List<StorageVolumeInfo>> volumes();
+  Future<StorageOverview?> analyzeStorage(String root);
   Future<void> cancelAnalysis();
   Future<List<AppUsage>> appUsage();
   Future<List<StorageItem>> listFolder(String path, StorageCategory? category);
-  Future<List<StorageItem>> largestFiles(int limit);
+  Future<List<StorageItem>> largestFiles(String root, int limit);
   Future<DeletePlan> planDelete(List<String> paths, StorageCategory? category);
   Future<DeleteReport> runDelete(int planId);
   Future<DuplicateResult?> findDuplicates({required bool fresh});
@@ -101,7 +103,14 @@ class AndroidCleanerRepository implements CleanerRepository {
       .analyzeProgress()
       .asBroadcastStream();
   @override
-  Future<StorageOverview?> analyzeStorage() => _guard(_api.analyzeStorage);
+  late final Stream<bool> volumeChanges = _api
+      .volumeChanges()
+      .asBroadcastStream();
+  @override
+  Future<List<StorageVolumeInfo>> volumes() => _guard(_api.volumes);
+  @override
+  Future<StorageOverview?> analyzeStorage(String root) =>
+      _guard(() => _api.analyzeStorage(root));
   @override
   Future<void> cancelAnalysis() => _guard(_api.cancelAnalysis);
   @override
@@ -112,8 +121,8 @@ class AndroidCleanerRepository implements CleanerRepository {
     StorageCategory? category,
   ) => _guard(() => _api.listFolder(path, category));
   @override
-  Future<List<StorageItem>> largestFiles(int limit) =>
-      _guard(() => _api.largestFiles(limit));
+  Future<List<StorageItem>> largestFiles(String root, int limit) =>
+      _guard(() => _api.largestFiles(root, limit));
   @override
   Future<DeletePlan> planDelete(
     List<String> paths,

@@ -353,35 +353,54 @@ class _CoreShellState extends State<CoreShell>
       ),
       onSelected: (open) => open(),
       itemBuilder: (_) => [
-        PopupMenuItem(
-          value: _openPermissions,
-          child: Text(incomplete ? 'Izin (belum lengkap)' : 'Izin'),
+        _menuItem(
+          Icons.verified_user_outlined,
+          incomplete ? 'Izin (belum lengkap)' : 'Izin',
+          _openPermissions,
         ),
-        PopupMenuItem(
-          value: _openAnalyzer,
-          child: const Text('Analisis penyimpanan'),
+        _menuItem(
+          Icons.donut_small_outlined,
+          'Analisis penyimpanan',
+          _openAnalyzer,
         ),
-        PopupMenuItem(
-          value: _openDuplicates,
-          child: const Text('File duplikat'),
+        _menuItem(Icons.file_copy_outlined, 'File duplikat', _openDuplicates),
+        _menuItem(
+          Icons.fact_check_outlined,
+          'Hasil terakhir',
+          last == null ? null : () => _openResult(last),
         ),
-        PopupMenuItem(
-          value: last == null ? null : () => _openResult(last),
-          enabled: last != null,
-          child: const Text('Hasil terakhir'),
-        ),
-        PopupMenuItem(
-          value: _openWelcome,
-          child: const Text('Yang dihapus dan tidak'),
-        ),
-        PopupMenuItem(
-          value: _openSupport,
-          child: const Text('Dukung pengembang'),
-        ),
-        PopupMenuItem(value: _openAbout, child: const Text('Tentang aplikasi')),
+        _menuItem(Icons.rule, 'Yang dihapus dan tidak', _openWelcome),
+        _menuItem(Icons.favorite_border, 'Dukung pengembang', _openSupport),
+        _menuItem(Icons.info_outline, 'Tentang aplikasi', _openAbout),
       ],
     );
   }
+
+  /// Ikonnya hanya hiasan; pembaca layar cukup membaca teksnya.
+  PopupMenuItem<VoidCallback> _menuItem(
+    IconData icon,
+    String label,
+    VoidCallback? open,
+  ) => PopupMenuItem(
+    value: open,
+    enabled: open != null,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          ExcludeSemantics(
+            child: Icon(
+              icon,
+              size: 24,
+              color: open == null ? Neon.textSoft : Neon.cyan,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Flexible(child: Text(label)),
+        ],
+      ),
+    ),
+  );
 
   Widget _panel() => switch (_model.stage) {
     Stage.home => HomePanel(

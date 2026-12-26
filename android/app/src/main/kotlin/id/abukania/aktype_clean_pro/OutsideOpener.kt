@@ -24,7 +24,7 @@ object SupportLinks {
 }
 
 /** Pratinjau file, dan membuka file atau tautan di aplikasi lain. */
-class OutsideOpener(private val activity: Activity) {
+class OutsideOpener(private val activity: Activity, private val volumes: () -> List<Volume>) {
     /** Salah bila alamatnya tidak dikenal atau tidak ada aplikasi yang bisa membukanya. */
     fun link(address: String): Boolean =
         address in SupportLinks.allowed && start(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
@@ -59,7 +59,7 @@ class OutsideOpener(private val activity: Activity) {
     }
 
     private fun inside(path: String): File? =
-        File(path).takeIf { path.startsWith("${SafeFileRules.STORAGE_ROOT}/") && it.canonicalPath == path && it.isFile }
+        File(path).takeIf { VolumeRules.find(volumes(), path) != null && it.canonicalPath == path && it.isFile }
 
     private fun start(intent: Intent): Boolean = try {
         activity.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

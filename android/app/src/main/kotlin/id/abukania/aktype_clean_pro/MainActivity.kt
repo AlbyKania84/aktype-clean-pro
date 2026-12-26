@@ -29,22 +29,26 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private val trashBin = TrashBin(this) { safety.remover }
     @Volatile private var analyzeSink: CleanerApiPigeonEventSink<AnalyzeProgress>? = null
     private val analyzer by lazy {
-        StorageAnalyzer(applicationContext, trashBin, safety, { engine.hasUsageAccess }, { engine.hasAllFiles }) {
+        StorageAnalyzer(applicationContext, volumes, trashBin, safety, { engine.hasUsageAccess }, { engine.hasAllFiles }) {
             analyzeSink?.success(it)
         }
     }
     private val duplicates by lazy {
-        DuplicateCleaner(analyzer, trashBin, safety) { analyzeSink?.success(it) }
+        DuplicateCleaner(analyzer, volumes, trashBin, safety) { analyzeSink?.success(it) }
     }
-    private val outside = OutsideOpener(this)
+    @Volatile private var volumeSink: CleanerApiPigeonEventSink<Boolean>? = null
+    private val volumes by lazy { Volumes(applicationContext) { volumeSink?.success(true) } }
+    private val outside = OutsideOpener(this) { volumes.list() }
     private val preferences by lazy { getSharedPreferences("aktype", Context.MODE_PRIVATE) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         CleanerHostApi.setUp(flutterEngine.dartExecutor.binaryMessenger, this)
+        volumes.watch()
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        volumes.stopWatching()
         CleanerHostApi.setUp(flutterEngine.dartExecutor.binaryMessenger, null)
         super.cleanUpFlutterEngine(flutterEngine)
     }
@@ -206,7 +210,22 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
         return AutoCloseable { if (analyzeSink === sink) analyzeSink = null }
     }
 
-    override suspend fun analyzeStorage(): StorageOverview? = analyzer.analyze()
+    override fun volumeChanges(sink: CleanerApiPigeonEventSink<Boolean>): AutoCloseable {
+        volumeSink = sink
+        return AutoCloseable { if (volumeSink === sink) volumeSink = null }
+    }
+
+    override suspend fun volumes(): List<StorageVolumeInfo> = withContext(Dispatchers.IO) {
+        volumes.list().mapNotNull { volume ->
+            try {
+                volumes.info(volume)
+            } catch (_: VolumeGone) {
+                null
+            }
+        }
+    }
+
+    override suspend fun analyzeStorage(root: String): StorageOverview? = analyzer.analyze(root)
 
     override fun cancelAnalysis() {
         duplicates.cancel()
@@ -233,7 +252,8 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     override suspend fun listFolder(path: String, category: StorageCategory?): List<StorageItem> =
         analyzer.list(path, category)
 
-    override suspend fun largestFiles(limit: Long): List<StorageItem> = analyzer.largest(limit.toInt())
+    override suspend fun largestFiles(root: String, limit: Long): List<StorageItem> =
+        analyzer.largest(root, limit.toInt())
 
     override suspend fun planDelete(paths: List<String>, category: StorageCategory?): DeletePlan =
         analyzer.plan(paths, category)

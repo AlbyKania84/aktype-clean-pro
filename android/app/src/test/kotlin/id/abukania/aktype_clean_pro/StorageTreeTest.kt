@@ -67,6 +67,7 @@ class StorageTreeTest {
         for (path in listOf(
             "", "Android", "Android/media", "Android/media/com.x", "DCIM", "Pictures", "Documents", "download",
             "WhatsApp", "WhatsApp/Media", "Lama/WhatsApp Images", "Proyek/../DCIM",
+            ".trash-storage", ".trash-storage/DCIM",
         )) {
             assertFalse(path, StorageRules.mayDeleteFolder(path))
         }

@@ -51,7 +51,10 @@ Future<bool> confirmDelete(BuildContext context, DeletePlan plan) async {
               ),
               const SizedBox(height: 12),
             ],
-            Text('Lokasi', style: Theme.of(context).textTheme.bodyLarge),
+            Text(
+              plan.volume == null ? 'Lokasi' : 'Lokasi di ${plan.volume}',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
             for (final path in plan.locations.take(6))
               Text(path.isEmpty ? 'Penyimpanan' : path, style: body),
             if (plan.locations.length > 6)
@@ -132,13 +135,22 @@ Future<bool> confirmDuplicates(BuildContext context, DuplicatePlan plan) async {
                 'tidak menemukannya lagi.',
                 Neon.orange,
               ),
+            if (plan.items.any((item) => item.volume != item.keptVolume))
+              line(
+                'Ada salinan di penyimpanan yang berbeda. Salah satunya mungkin '
+                'cadangan.',
+                Neon.orange,
+              ),
             for (final item in [...permanent, ...trashed].take(8))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(shortPath(item.path), style: text.bodyLarge),
+                    Text(
+                      placedPath(item.path, item.volume),
+                      style: text.bodyLarge,
+                    ),
                     Text(
                       item.goesToTrash
                           ? 'Ke sampah Android'
@@ -148,7 +160,7 @@ Future<bool> confirmDuplicates(BuildContext context, DuplicatePlan plan) async {
                       ),
                     ),
                     Text(
-                      'Disimpan: ${shortPath(item.keptPath)}',
+                      'Disimpan: ${placedPath(item.keptPath, item.keptVolume)}',
                       style: body?.copyWith(color: Neon.cyan),
                     ),
                   ],
@@ -177,7 +189,6 @@ Future<bool> confirmDuplicates(BuildContext context, DuplicatePlan plan) async {
 
 Future<void> showDeleteReport(BuildContext context, DeleteReport report) {
   final body = Theme.of(context).textTheme.bodyMedium;
-  final change = report.freeAfter - report.freeBefore;
   final lines = [
     if (report.cancelled)
       'Izin Android ditolak, jadi tidak ada file lain yang dihapus.',
@@ -191,9 +202,9 @@ Future<void> showDeleteReport(BuildContext context, DeleteReport report) {
     ...report.warnings,
     if (report.failed.isNotEmpty)
       '${countFiles(report.failed.length)} gagal dihapus.',
-    'Ruang kosong ${formatMegabytes(report.freeBefore)} menjadi '
-        '${formatMegabytes(report.freeAfter)} '
-        '(${change < 0 ? '−' : '+'}${formatBytes(change.abs())}).',
+    for (final space in report.spaces)
+      '${spaceText(space)} (${space.after < space.before ? '−' : '+'}'
+          '${formatBytes((space.after - space.before).abs())}).',
   ];
   final done = report.deletedCount + report.trashedCount;
   return showDialog<void>(

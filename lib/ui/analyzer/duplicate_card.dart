@@ -14,6 +14,7 @@ class DuplicateCard extends StatefulWidget {
     required this.group,
     required this.columns,
     required this.repository,
+    required this.volumes,
     required this.isChosen,
     required this.onToggle,
     required this.onOpen,
@@ -23,6 +24,7 @@ class DuplicateCard extends StatefulWidget {
   final DuplicateGroup group;
   final int columns;
   final CleanerRepository repository;
+  final List<StorageVolumeInfo> volumes;
   final bool Function(DuplicateCopy) isChosen;
   final ValueChanged<DuplicateCopy> onToggle;
   final ValueChanged<DuplicateCopy> onOpen;
@@ -41,6 +43,7 @@ class _DuplicateCardState extends State<DuplicateCard> {
     final group = widget.group;
     final copies = _all ? group.copies : group.copies.take(_limit).toList();
     final hint = keepSuggestion(group);
+    final spread = {for (final copy in group.copies) _volume(copy)?.root};
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(14),
@@ -64,9 +67,14 @@ class _DuplicateCardState extends State<DuplicateCard> {
           ),
           if (hint != null)
             Text(
-              'Saran: simpan yang di ${_folder(hint.copy.path)}, karena '
+              'Saran: simpan yang di ${_place(hint.copy)}, karena '
               '${hint.reason}.',
               style: text.bodyMedium,
+            ),
+          if (spread.length > 1)
+            _warning(
+              'Ada di penyimpanan yang berbeda, jadi salah satunya mungkin '
+              'cadangan.',
             ),
           const SizedBox(height: 12),
           for (var row = 0; row < copies.length; row += widget.columns)
@@ -107,6 +115,7 @@ class _DuplicateCardState extends State<DuplicateCard> {
     final chosen = widget.isChosen(copy);
     final color = chosen ? Neon.magenta : Neon.line;
     final name = copy.path.split('/').last;
+    final volume = _volume(copy);
     final preview = _Preview(
       key: ValueKey(copy.path),
       copy: copy,
@@ -117,6 +126,14 @@ class _DuplicateCardState extends State<DuplicateCard> {
       children: [
         Text(name, style: text.bodyLarge),
         const SizedBox(height: 2),
+        if (widget.volumes.length > 1 && volume != null)
+          Text(
+            volume.label,
+            style: text.bodyMedium?.copyWith(
+              color: Neon.cyan,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         Text(
           _folder(copy.path),
           style: text.bodyMedium?.copyWith(color: Neon.text),
@@ -129,6 +146,7 @@ class _DuplicateCardState extends State<DuplicateCard> {
           _warning('Bisa hilang dari chat WhatsApp')
         else if (copy.place == CopyPlace.appFolder)
           _warning('Mungkin masih dipakai aplikasinya'),
+        if (volume?.readOnly ?? false) _warning('Hanya bisa dibaca'),
       ],
     );
     final open = TextButton(
@@ -144,7 +162,7 @@ class _DuplicateCardState extends State<DuplicateCard> {
         Checkbox(
           value: chosen,
           onChanged: (_) => widget.onToggle(copy),
-          semanticLabel: 'Hapus $name di ${_folder(copy.path)}',
+          semanticLabel: 'Hapus $name di ${_place(copy)}',
         ),
         Expanded(
           child: Text(
@@ -219,8 +237,17 @@ class _DuplicateCardState extends State<DuplicateCard> {
     style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Neon.orange),
   );
 
-  static String _folder(String path) =>
-      shortPath(path.substring(0, path.lastIndexOf('/')));
+  StorageVolumeInfo? _volume(DuplicateCopy copy) =>
+      volumeOf(widget.volumes, copy.path);
+
+  String _place(DuplicateCopy copy) => widget.volumes.length > 1
+      ? placedPath(_parent(copy.path), _volume(copy)?.label)
+      : _folder(copy.path);
+
+  static String _parent(String path) =>
+      path.substring(0, path.lastIndexOf('/'));
+
+  static String _folder(String path) => shortPath(_parent(path));
 }
 
 /// Pratinjau foto dan video. Jenis lain, atau yang gagal dibaca, memakai ikon.

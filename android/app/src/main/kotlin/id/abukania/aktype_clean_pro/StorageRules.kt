@@ -38,12 +38,12 @@ object StorageRules {
         return extensions[extension] ?: StorageCategory.OTHER
     }
 
-    /** Folder inti, semua di bawah Android, dan folder WhatsApp hanya bisa dipilih isinya. */
+    /** Folder inti, semua di bawah Android, sampah Android, dan folder WhatsApp hanya bisa dipilih isinya. */
     fun mayDeleteFolder(relative: String): Boolean {
         val parts = relative.split('/')
         if (parts.any { it.isEmpty() || it == "." || it == ".." }) return false
         if (parts.any { "whatsapp" in it.lowercase() }) return false
-        if (parts.first().lowercase() == "android") return false
+        if (parts.first().lowercase() in setOf("android", ".trash-storage")) return false
         return parts.size > 1 || parts.first().lowercase() !in coreFolders
     }
 

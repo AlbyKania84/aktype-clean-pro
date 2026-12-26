@@ -47,6 +47,7 @@ Versi 1.6.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14
 - Jalur root. Emulatornya tidak di-root, jadi jalur ini belum pernah dijalankan sungguhan.
 - Penghapusan lewat Analisis penyimpanan, termasuk tanggal sampah di Riwayat.
 - Pencarian dan penghapusan File duplikat, termasuk lamanya pada penyimpanan yang besar.
+- Kartu SD dan USB sungguhan. Kartu SD diuji dengan kartu virtual di emulator; USB, kartu yang dijadikan memori internal, dan kartu yang hanya bisa dibaca baru diuji lewat tes otomatis.
 - Versi armeabi-v7a belum pernah dijalankan di perangkat mana pun.
 
 ## Susunan
@@ -60,6 +61,7 @@ Versi 1.6.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14
 - `DeletionGate.kt` menyimpan mode dan satu-satunya jalan menghapus file di proses aplikasi (`FileRemover`); `Safety.kt` memegang satu gerbang dan satu Riwayat untuk seluruh proses.
 - `HistoryStore.kt` catatan penghapusan, satu berkas per kejadian dengan format bernomor versi.
 - `lib/ui/analyzer` penganalisis penyimpanan; `StorageTree.kt` membaca file nyata, `StorageAnalyzer.kt` mengukur dan menghapus pilihan, `TrashBin.kt` memindahkan media ke sampah Android.
+- `Volumes.kt` daftar penyimpanan dari Android (memori internal, kartu SD, USB) dan kabar pasang atau lepas.
 - `DuplicateFinder.kt` mencari file berisi sama; `DuplicateRules.kt` pengecualian, pilihan, dan perbandingan ulang; `DuplicateCleaner.kt` menjalankannya dan mencatat Riwayat.
 - `OutsideOpener.kt` pratinjau, membuka file di aplikasi lain, dan empat alamat di Dukung pengembang.
 - `ShellOperations.kt` daftar tetap pekerjaan di proses shell: `pm trim-caches`, folder cache, dan folder sisa.
@@ -85,7 +87,15 @@ Versi 1.6.0 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14
 - Setiap file diperiksa lagi tepat sebelum dihapus. File yang berubah sejak dipindai dilewati.
 - `pm clear` tidak pernah dipakai karena menghapus data dan akun aplikasi.
 - Penganalisis tidak memilih apa pun sendiri. Foto, video, dan audio yang dikenal MediaStore masuk sampah Android; file lain dihapus permanen setelah konfirmasi.
-- Folder inti, isi `Android`, dan folder WhatsApp tidak bisa dihapus sebagai satu folder. Tautan simbolik tidak diikuti.
+- Folder inti, isi `Android`, sampah Android, dan folder WhatsApp tidak bisa dihapus sebagai satu folder. Tautan simbolik tidak diikuti.
+
+## Kartu SD
+
+- Lokasi kartu selalu ditanyakan ke Android lewat `StorageManager`, tidak pernah ditulis tetap di kode.
+- Tiap penyimpanan punya bar, total, dan ruang kosong sendiri. Baris Aplikasi dan Sistem hanya ada di memori internal; di kartu, selisih yang tidak bisa dirinci ditulis apa adanya.
+- Aturan folder yang dilindungi berlaku di setiap penyimpanan. Kartu yang hanya bisa dibaca tidak bisa dihapus isinya.
+- Bila kartu dilepas saat dipindai, hasilnya dibuang. Bila dilepas saat menghapus, Riwayat mencatat "Terputus" dan jumlah file yang tidak diketahui hasilnya.
+- Pembersihan cache dan file sisa tidak menyentuh kartu.
 
 ## File duplikat
 

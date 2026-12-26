@@ -7,8 +7,11 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 
-/** Satu file nyata, dengan lokasi relatif terhadap akar penyimpanan. */
-data class CopyFile(val relative: String, val bytes: Long, val modifiedMs: Long)
+/** Satu file nyata, dengan lokasi relatif terhadap akar volumenya sendiri. */
+data class CopyFile(val volume: Volume, val relative: String, val bytes: Long, val modifiedMs: Long) {
+    val absolute: String get() = volume.absolute(relative)
+    val path: Path get() = volume.path.resolve(relative)
+}
 
 /** File yang isinya terbukti sama persis lewat SHA-256 penuh. */
 class CopyGroup(val bytes: Long, val copies: List<CopyFile>) {
@@ -39,7 +42,7 @@ object DuplicateRules {
     /** Menolak seluruh permintaan bila ada kelompok yang tidak menyisakan satu salinan pun. */
     fun choose(groups: List<CopyGroup>, chosen: Set<String>): List<CopyChoice> {
         val choices = groups.flatMap { group ->
-            val (victims, keepers) = group.copies.partition { it.relative in chosen }
+            val (victims, keepers) = group.copies.partition { it.absolute in chosen }
             require(victims.isEmpty() || keepers.isNotEmpty()) { "Minimal satu salinan tiap kelompok harus disimpan" }
             victims.map { CopyChoice(it, keepers) }
         }
@@ -52,7 +55,7 @@ object DuplicateRules {
 class CopyProof(val kept: CopyFile?, val problem: String?)
 
 /** Membandingkan byte demi byte dengan salinan yang disimpan. Tidak menghapus apa pun. */
-class CopyChecker(private val root: Path, private val onBytes: (Int) -> Unit = {}) {
+class CopyChecker(private val onBytes: (Int) -> Unit = {}) {
     /** Cukup satu salinan simpanan yang lolos. */
     fun prove(choice: CopyChoice): CopyProof {
         val victim = choice.victim
@@ -76,13 +79,15 @@ class CopyChecker(private val root: Path, private val onBytes: (Int) -> Unit = {
     fun recheck(victim: CopyFile, proof: CopyProof): String? = victimProblem(victim) ?: keptProblem(proof.kept!!)
 
     fun keptProblem(kept: CopyFile): String? =
-        StorageRules.problem(root, kept.relative, kept.bytes, kept.modifiedMs)?.let { "$KEPT: $it" }
+        problem(kept)?.let { "$KEPT: $it" }
 
-    private fun victimProblem(victim: CopyFile) =
-        StorageRules.problem(root, victim.relative, victim.bytes, victim.modifiedMs)
+    private fun victimProblem(victim: CopyFile) = VolumeRules.readOnlyProblem(victim.volume) ?: problem(victim)
+
+    private fun problem(file: CopyFile) =
+        StorageRules.problem(file.volume.path, file.relative, file.bytes, file.modifiedMs)
 
     private fun modified(file: CopyFile): Long? = try {
-        Files.readAttributes(root.resolve(file.relative), BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+        Files.readAttributes(file.path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
             .lastModifiedTime().toMillis()
     } catch (_: IOException) {
         null
@@ -91,8 +96,8 @@ class CopyChecker(private val root: Path, private val onBytes: (Int) -> Unit = {
     private fun compare(victim: CopyFile, keeper: CopyFile): String? {
         val now = modified(keeper) ?: return "$KEPT: File sudah tidak ada"
         keptProblem(keeper.copy(modifiedMs = now))?.let { return it }
-        val a = root.resolve(victim.relative)
-        val b = root.resolve(keeper.relative)
+        val a = victim.path
+        val b = keeper.path
         return try {
             Files.newInputStream(a).use { left ->
                 Files.newInputStream(b).use { right ->

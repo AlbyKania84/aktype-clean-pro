@@ -343,6 +343,8 @@ enum StorageCategory {
 /// [sample] dihitung per file; [compare] dan [verify] per byte yang dibaca.
 enum AnalyzePhase { apps, files, delete, sample, compare, verify }
 
+enum VolumeKind { internal, sdCard, usb, other }
+
 /// Tempat yang medianya masih dipakai aplikasi lain.
 enum CopyPlace { normal, whatsapp, appFolder }
 
@@ -1458,6 +1460,128 @@ class CategoryTotal {
   }
 }
 
+/// Satu penyimpanan yang terpasang, dengan kapasitasnya sendiri.
+class StorageVolumeInfo {
+  StorageVolumeInfo({
+    required this.root,
+    required this.label,
+    required this.kind,
+    required this.readOnly,
+    required this.totalBytes,
+    required this.freeBytes,
+  });
+
+  String root;
+
+  String label;
+
+  VolumeKind kind;
+
+  bool readOnly;
+
+  int totalBytes;
+
+  int freeBytes;
+
+  List<Object?> _toList() {
+    return <Object?>[root, label, kind, readOnly, totalBytes, freeBytes];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static StorageVolumeInfo decode(Object result) {
+    result as List<Object?>;
+    return StorageVolumeInfo(
+      root: result[0]! as String,
+      label: result[1]! as String,
+      kind: result[2]! as VolumeKind,
+      readOnly: result[3]! as bool,
+      totalBytes: result[4]! as int,
+      freeBytes: result[5]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! StorageVolumeInfo || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(root, other.root) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(readOnly, other.readOnly) &&
+        _deepEquals(totalBytes, other.totalBytes) &&
+        _deepEquals(freeBytes, other.freeBytes);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'StorageVolumeInfo(root: $root, label: $label, kind: $kind, readOnly: $readOnly, totalBytes: $totalBytes, freeBytes: $freeBytes)';
+  }
+}
+
+/// Ruang kosong satu volume sebelum dan sesudah. [volume] null berarti memori
+/// internal.
+class SpaceChange {
+  SpaceChange({this.volume, required this.before, required this.after});
+
+  String? volume;
+
+  int before;
+
+  int after;
+
+  List<Object?> _toList() {
+    return <Object?>[volume, before, after];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static SpaceChange decode(Object result) {
+    result as List<Object?>;
+    return SpaceChange(
+      volume: result[0] as String?,
+      before: result[1]! as int,
+      after: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SpaceChange || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(volume, other.volume) &&
+        _deepEquals(before, other.before) &&
+        _deepEquals(after, other.after);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SpaceChange(volume: $volume, before: $before, after: $after)';
+  }
+}
+
 class StorageOverview {
   StorageOverview({
     required this.totalBytes,
@@ -1468,6 +1592,7 @@ class StorageOverview {
     required this.filesMeasured,
     required this.unreadableFolders,
     required this.durationMs,
+    this.downloadsPath,
   });
 
   int totalBytes;
@@ -1477,6 +1602,7 @@ class StorageOverview {
   /// Sisa kapasitas yang tidak bisa dirinci: sistem Android dan lainnya.
   int systemBytes;
 
+  /// Aplikasi hanya ada di memori internal.
   List<CategoryTotal> categories;
 
   bool appsMeasured;
@@ -1486,6 +1612,9 @@ class StorageOverview {
   int unreadableFolders;
 
   int durationMs;
+
+  /// Lokasi folder Download di volume ini, bila ada.
+  String? downloadsPath;
 
   List<Object?> _toList() {
     return <Object?>[
@@ -1497,6 +1626,7 @@ class StorageOverview {
       filesMeasured,
       unreadableFolders,
       durationMs,
+      downloadsPath,
     ];
   }
 
@@ -1515,6 +1645,7 @@ class StorageOverview {
       filesMeasured: result[5]! as bool,
       unreadableFolders: result[6]! as int,
       durationMs: result[7]! as int,
+      downloadsPath: result[8] as String?,
     );
   }
 
@@ -1534,7 +1665,8 @@ class StorageOverview {
         _deepEquals(appsMeasured, other.appsMeasured) &&
         _deepEquals(filesMeasured, other.filesMeasured) &&
         _deepEquals(unreadableFolders, other.unreadableFolders) &&
-        _deepEquals(durationMs, other.durationMs);
+        _deepEquals(durationMs, other.durationMs) &&
+        _deepEquals(downloadsPath, other.downloadsPath);
   }
 
   @override
@@ -1543,7 +1675,7 @@ class StorageOverview {
 
   @override
   String toString() {
-    return 'StorageOverview(totalBytes: $totalBytes, freeBytes: $freeBytes, systemBytes: $systemBytes, categories: $categories, appsMeasured: $appsMeasured, filesMeasured: $filesMeasured, unreadableFolders: $unreadableFolders, durationMs: $durationMs)';
+    return 'StorageOverview(totalBytes: $totalBytes, freeBytes: $freeBytes, systemBytes: $systemBytes, categories: $categories, appsMeasured: $appsMeasured, filesMeasured: $filesMeasured, unreadableFolders: $unreadableFolders, durationMs: $durationMs, downloadsPath: $downloadsPath)';
   }
 }
 
@@ -1710,6 +1842,7 @@ class DeletePlan {
     required this.permanentCount,
     required this.permanentBytes,
     required this.locations,
+    this.volume,
   });
 
   int id;
@@ -1725,6 +1858,9 @@ class DeletePlan {
 
   List<String> locations;
 
+  /// Null berarti memori internal.
+  String? volume;
+
   List<Object?> _toList() {
     return <Object?>[
       id,
@@ -1733,6 +1869,7 @@ class DeletePlan {
       permanentCount,
       permanentBytes,
       locations,
+      volume,
     ];
   }
 
@@ -1749,6 +1886,7 @@ class DeletePlan {
       permanentCount: result[3]! as int,
       permanentBytes: result[4]! as int,
       locations: (result[5]! as List<Object?>).cast<String>(),
+      volume: result[6] as String?,
     );
   }
 
@@ -1766,7 +1904,8 @@ class DeletePlan {
         _deepEquals(trashBytes, other.trashBytes) &&
         _deepEquals(permanentCount, other.permanentCount) &&
         _deepEquals(permanentBytes, other.permanentBytes) &&
-        _deepEquals(locations, other.locations);
+        _deepEquals(locations, other.locations) &&
+        _deepEquals(volume, other.volume);
   }
 
   @override
@@ -1775,7 +1914,7 @@ class DeletePlan {
 
   @override
   String toString() {
-    return 'DeletePlan(id: $id, trashCount: $trashCount, trashBytes: $trashBytes, permanentCount: $permanentCount, permanentBytes: $permanentBytes, locations: $locations)';
+    return 'DeletePlan(id: $id, trashCount: $trashCount, trashBytes: $trashBytes, permanentCount: $permanentCount, permanentBytes: $permanentBytes, locations: $locations, volume: $volume)';
   }
 }
 
@@ -1786,8 +1925,7 @@ class DeleteReport {
     required this.trashedCount,
     required this.trashedBytes,
     required this.failed,
-    required this.freeBefore,
-    required this.freeAfter,
+    required this.spaces,
     required this.cancelled,
     required this.warnings,
   });
@@ -1802,9 +1940,8 @@ class DeleteReport {
 
   List<FailedItem> failed;
 
-  int freeBefore;
-
-  int freeAfter;
+  /// Satu baris per volume yang filenya dihapus.
+  List<SpaceChange> spaces;
 
   /// Benar bila pengguna menolak dialog sampah Android.
   bool cancelled;
@@ -1818,8 +1955,7 @@ class DeleteReport {
       trashedCount,
       trashedBytes,
       failed,
-      freeBefore,
-      freeAfter,
+      spaces,
       cancelled,
       warnings,
     ];
@@ -1837,10 +1973,9 @@ class DeleteReport {
       trashedCount: result[2]! as int,
       trashedBytes: result[3]! as int,
       failed: (result[4]! as List<Object?>).cast<FailedItem>(),
-      freeBefore: result[5]! as int,
-      freeAfter: result[6]! as int,
-      cancelled: result[7]! as bool,
-      warnings: (result[8]! as List<Object?>).cast<String>(),
+      spaces: (result[5]! as List<Object?>).cast<SpaceChange>(),
+      cancelled: result[6]! as bool,
+      warnings: (result[7]! as List<Object?>).cast<String>(),
     );
   }
 
@@ -1858,8 +1993,7 @@ class DeleteReport {
         _deepEquals(trashedCount, other.trashedCount) &&
         _deepEquals(trashedBytes, other.trashedBytes) &&
         _deepEquals(failed, other.failed) &&
-        _deepEquals(freeBefore, other.freeBefore) &&
-        _deepEquals(freeAfter, other.freeAfter) &&
+        _deepEquals(spaces, other.spaces) &&
         _deepEquals(cancelled, other.cancelled) &&
         _deepEquals(warnings, other.warnings);
   }
@@ -1870,7 +2004,7 @@ class DeleteReport {
 
   @override
   String toString() {
-    return 'DeleteReport(deletedCount: $deletedCount, deletedBytes: $deletedBytes, trashedCount: $trashedCount, trashedBytes: $trashedBytes, failed: $failed, freeBefore: $freeBefore, freeAfter: $freeAfter, cancelled: $cancelled, warnings: $warnings)';
+    return 'DeleteReport(deletedCount: $deletedCount, deletedBytes: $deletedBytes, trashedCount: $trashedCount, trashedBytes: $trashedBytes, failed: $failed, spaces: $spaces, cancelled: $cancelled, warnings: $warnings)';
   }
 }
 
@@ -1994,6 +2128,7 @@ class DuplicateResult {
     required this.filesRead,
     required this.unreadable,
     required this.durationMs,
+    required this.volumes,
   });
 
   /// Paling hemat lebih dulu, dibatasi. [totalGroups] menghitung semuanya.
@@ -2009,6 +2144,9 @@ class DuplicateResult {
 
   int durationMs;
 
+  /// Semua volume yang ikut dipindai.
+  List<StorageVolumeInfo> volumes;
+
   List<Object?> _toList() {
     return <Object?>[
       groups,
@@ -2017,6 +2155,7 @@ class DuplicateResult {
       filesRead,
       unreadable,
       durationMs,
+      volumes,
     ];
   }
 
@@ -2033,6 +2172,7 @@ class DuplicateResult {
       filesRead: result[3]! as int,
       unreadable: result[4]! as int,
       durationMs: result[5]! as int,
+      volumes: (result[6]! as List<Object?>).cast<StorageVolumeInfo>(),
     );
   }
 
@@ -2050,7 +2190,8 @@ class DuplicateResult {
         _deepEquals(savableBytes, other.savableBytes) &&
         _deepEquals(filesRead, other.filesRead) &&
         _deepEquals(unreadable, other.unreadable) &&
-        _deepEquals(durationMs, other.durationMs);
+        _deepEquals(durationMs, other.durationMs) &&
+        _deepEquals(volumes, other.volumes);
   }
 
   @override
@@ -2059,7 +2200,7 @@ class DuplicateResult {
 
   @override
   String toString() {
-    return 'DuplicateResult(groups: $groups, totalGroups: $totalGroups, savableBytes: $savableBytes, filesRead: $filesRead, unreadable: $unreadable, durationMs: $durationMs)';
+    return 'DuplicateResult(groups: $groups, totalGroups: $totalGroups, savableBytes: $savableBytes, filesRead: $filesRead, unreadable: $unreadable, durationMs: $durationMs, volumes: $volumes)';
   }
 }
 
@@ -2067,6 +2208,8 @@ class DuplicatePlanItem {
   DuplicatePlanItem({
     required this.path,
     required this.keptPath,
+    this.volume,
+    this.keptVolume,
     required this.bytes,
     required this.goesToTrash,
     required this.place,
@@ -2076,6 +2219,11 @@ class DuplicatePlanItem {
 
   String keptPath;
 
+  /// Null berarti memori internal.
+  String? volume;
+
+  String? keptVolume;
+
   int bytes;
 
   bool goesToTrash;
@@ -2083,7 +2231,15 @@ class DuplicatePlanItem {
   CopyPlace place;
 
   List<Object?> _toList() {
-    return <Object?>[path, keptPath, bytes, goesToTrash, place];
+    return <Object?>[
+      path,
+      keptPath,
+      volume,
+      keptVolume,
+      bytes,
+      goesToTrash,
+      place,
+    ];
   }
 
   Object encode() {
@@ -2095,9 +2251,11 @@ class DuplicatePlanItem {
     return DuplicatePlanItem(
       path: result[0]! as String,
       keptPath: result[1]! as String,
-      bytes: result[2]! as int,
-      goesToTrash: result[3]! as bool,
-      place: result[4]! as CopyPlace,
+      volume: result[2] as String?,
+      keptVolume: result[3] as String?,
+      bytes: result[4]! as int,
+      goesToTrash: result[5]! as bool,
+      place: result[6]! as CopyPlace,
     );
   }
 
@@ -2112,6 +2270,8 @@ class DuplicatePlanItem {
     }
     return _deepEquals(path, other.path) &&
         _deepEquals(keptPath, other.keptPath) &&
+        _deepEquals(volume, other.volume) &&
+        _deepEquals(keptVolume, other.keptVolume) &&
         _deepEquals(bytes, other.bytes) &&
         _deepEquals(goesToTrash, other.goesToTrash) &&
         _deepEquals(place, other.place);
@@ -2123,7 +2283,7 @@ class DuplicatePlanItem {
 
   @override
   String toString() {
-    return 'DuplicatePlanItem(path: $path, keptPath: $keptPath, bytes: $bytes, goesToTrash: $goesToTrash, place: $place)';
+    return 'DuplicatePlanItem(path: $path, keptPath: $keptPath, volume: $volume, keptVolume: $keptVolume, bytes: $bytes, goesToTrash: $goesToTrash, place: $place)';
   }
 }
 
@@ -2192,8 +2352,7 @@ class HistorySummary {
     required this.pendingCount,
     this.path,
     this.finishedMs,
-    this.freeBefore,
-    this.freeAfter,
+    required this.spaces,
     this.cacheError,
   });
 
@@ -2235,9 +2394,8 @@ class HistorySummary {
 
   int? finishedMs;
 
-  int? freeBefore;
-
-  int? freeAfter;
+  /// Kosong bila tidak sempat diukur.
+  List<SpaceChange> spaces;
 
   String? cacheError;
 
@@ -2260,8 +2418,7 @@ class HistorySummary {
       pendingCount,
       path,
       finishedMs,
-      freeBefore,
-      freeAfter,
+      spaces,
       cacheError,
     ];
   }
@@ -2290,9 +2447,8 @@ class HistorySummary {
       pendingCount: result[14]! as int,
       path: result[15] as ShellPath?,
       finishedMs: result[16] as int?,
-      freeBefore: result[17] as int?,
-      freeAfter: result[18] as int?,
-      cacheError: result[19] as String?,
+      spaces: (result[17]! as List<Object?>).cast<SpaceChange>(),
+      cacheError: result[18] as String?,
     );
   }
 
@@ -2322,8 +2478,7 @@ class HistorySummary {
         _deepEquals(pendingCount, other.pendingCount) &&
         _deepEquals(path, other.path) &&
         _deepEquals(finishedMs, other.finishedMs) &&
-        _deepEquals(freeBefore, other.freeBefore) &&
-        _deepEquals(freeAfter, other.freeAfter) &&
+        _deepEquals(spaces, other.spaces) &&
         _deepEquals(cacheError, other.cacheError);
   }
 
@@ -2333,7 +2488,7 @@ class HistorySummary {
 
   @override
   String toString() {
-    return 'HistorySummary(id: $id, source: $source, mode: $mode, startedMs: $startedMs, interrupted: $interrupted, cacheIncluded: $cacheIncluded, cacheMeasured: $cacheMeasured, cacheFreedBytes: $cacheFreedBytes, cacheApps: $cacheApps, deletedCount: $deletedCount, deletedBytes: $deletedBytes, trashedCount: $trashedCount, trashedBytes: $trashedBytes, failedCount: $failedCount, pendingCount: $pendingCount, path: $path, finishedMs: $finishedMs, freeBefore: $freeBefore, freeAfter: $freeAfter, cacheError: $cacheError)';
+    return 'HistorySummary(id: $id, source: $source, mode: $mode, startedMs: $startedMs, interrupted: $interrupted, cacheIncluded: $cacheIncluded, cacheMeasured: $cacheMeasured, cacheFreedBytes: $cacheFreedBytes, cacheApps: $cacheApps, deletedCount: $deletedCount, deletedBytes: $deletedBytes, trashedCount: $trashedCount, trashedBytes: $trashedBytes, failedCount: $failedCount, pendingCount: $pendingCount, path: $path, finishedMs: $finishedMs, spaces: $spaces, cacheError: $cacheError)';
   }
 }
 
@@ -2405,6 +2560,8 @@ class HistoryFile {
     this.reason,
     this.expiresMs,
     this.keptPath,
+    this.volume,
+    this.keptVolume,
   });
 
   String path;
@@ -2421,8 +2578,22 @@ class HistoryFile {
   /// Lokasi salinan yang disimpan, hanya untuk file duplikat.
   String? keptPath;
 
+  /// Volume asal file. Null berarti memori internal.
+  String? volume;
+
+  String? keptVolume;
+
   List<Object?> _toList() {
-    return <Object?>[path, bytes, outcome, reason, expiresMs, keptPath];
+    return <Object?>[
+      path,
+      bytes,
+      outcome,
+      reason,
+      expiresMs,
+      keptPath,
+      volume,
+      keptVolume,
+    ];
   }
 
   Object encode() {
@@ -2438,6 +2609,8 @@ class HistoryFile {
       reason: result[3] as String?,
       expiresMs: result[4] as int?,
       keptPath: result[5] as String?,
+      volume: result[6] as String?,
+      keptVolume: result[7] as String?,
     );
   }
 
@@ -2455,7 +2628,9 @@ class HistoryFile {
         _deepEquals(outcome, other.outcome) &&
         _deepEquals(reason, other.reason) &&
         _deepEquals(expiresMs, other.expiresMs) &&
-        _deepEquals(keptPath, other.keptPath);
+        _deepEquals(keptPath, other.keptPath) &&
+        _deepEquals(volume, other.volume) &&
+        _deepEquals(keptVolume, other.keptVolume);
   }
 
   @override
@@ -2464,7 +2639,7 @@ class HistoryFile {
 
   @override
   String toString() {
-    return 'HistoryFile(path: $path, bytes: $bytes, outcome: $outcome, reason: $reason, expiresMs: $expiresMs, keptPath: $keptPath)';
+    return 'HistoryFile(path: $path, bytes: $bytes, outcome: $outcome, reason: $reason, expiresMs: $expiresMs, keptPath: $keptPath, volume: $volume, keptVolume: $keptVolume)';
   }
 }
 
@@ -2622,101 +2797,110 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is AnalyzePhase) {
       buffer.putUint8(137);
       writeValue(buffer, value.index);
-    } else if (value is CopyPlace) {
+    } else if (value is VolumeKind) {
       buffer.putUint8(138);
       writeValue(buffer, value.index);
-    } else if (value is StorageInfo) {
+    } else if (value is CopyPlace) {
       buffer.putUint8(139);
-      writeValue(buffer, value.encode());
-    } else if (value is FolderSize) {
+      writeValue(buffer, value.index);
+    } else if (value is StorageInfo) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    } else if (value is AppCache) {
+    } else if (value is FolderSize) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is JunkFile) {
+    } else if (value is AppCache) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    } else if (value is PermissionStatus) {
+    } else if (value is JunkFile) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    } else if (value is ScanResult) {
+    } else if (value is PermissionStatus) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    } else if (value is CleanRequest) {
+    } else if (value is ScanResult) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    } else if (value is FailedItem) {
+    } else if (value is CleanRequest) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    } else if (value is FolderChange) {
+    } else if (value is FailedItem) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    } else if (value is AppChange) {
+    } else if (value is FolderChange) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    } else if (value is KindChange) {
+    } else if (value is AppChange) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    } else if (value is CleanResult) {
+    } else if (value is KindChange) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    } else if (value is ConnectionTest) {
+    } else if (value is CleanResult) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    } else if (value is WorkProgress) {
+    } else if (value is ConnectionTest) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    } else if (value is AnalyzeProgress) {
+    } else if (value is WorkProgress) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    } else if (value is CategoryTotal) {
+    } else if (value is AnalyzeProgress) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    } else if (value is StorageOverview) {
+    } else if (value is CategoryTotal) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    } else if (value is AppUsage) {
+    } else if (value is StorageVolumeInfo) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    } else if (value is StorageItem) {
+    } else if (value is SpaceChange) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    } else if (value is DeletePlan) {
+    } else if (value is StorageOverview) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    } else if (value is DeleteReport) {
+    } else if (value is AppUsage) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateCopy) {
+    } else if (value is StorageItem) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateGroup) {
+    } else if (value is DeletePlan) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateResult) {
+    } else if (value is DeleteReport) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlanItem) {
+    } else if (value is DuplicateCopy) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlan) {
+    } else if (value is DuplicateGroup) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    } else if (value is HistorySummary) {
+    } else if (value is DuplicateResult) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryApp) {
+    } else if (value is DuplicatePlanItem) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryFile) {
+    } else if (value is DuplicatePlan) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryEntry) {
+    } else if (value is HistorySummary) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryList) {
+    } else if (value is HistoryApp) {
       buffer.putUint8(169);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryFile) {
+      buffer.putUint8(170);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryEntry) {
+      buffer.putUint8(171);
+      writeValue(buffer, value.encode());
+    } else if (value is HistoryList) {
+      buffer.putUint8(172);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -2755,68 +2939,75 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : AnalyzePhase.values[value];
       case 138:
         final value = readValue(buffer) as int?;
-        return value == null ? null : CopyPlace.values[value];
+        return value == null ? null : VolumeKind.values[value];
       case 139:
-        return StorageInfo.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : CopyPlace.values[value];
       case 140:
-        return FolderSize.decode(readValue(buffer)!);
+        return StorageInfo.decode(readValue(buffer)!);
       case 141:
-        return AppCache.decode(readValue(buffer)!);
+        return FolderSize.decode(readValue(buffer)!);
       case 142:
-        return JunkFile.decode(readValue(buffer)!);
+        return AppCache.decode(readValue(buffer)!);
       case 143:
-        return PermissionStatus.decode(readValue(buffer)!);
+        return JunkFile.decode(readValue(buffer)!);
       case 144:
-        return ScanResult.decode(readValue(buffer)!);
+        return PermissionStatus.decode(readValue(buffer)!);
       case 145:
-        return CleanRequest.decode(readValue(buffer)!);
+        return ScanResult.decode(readValue(buffer)!);
       case 146:
-        return FailedItem.decode(readValue(buffer)!);
+        return CleanRequest.decode(readValue(buffer)!);
       case 147:
-        return FolderChange.decode(readValue(buffer)!);
+        return FailedItem.decode(readValue(buffer)!);
       case 148:
-        return AppChange.decode(readValue(buffer)!);
+        return FolderChange.decode(readValue(buffer)!);
       case 149:
-        return KindChange.decode(readValue(buffer)!);
+        return AppChange.decode(readValue(buffer)!);
       case 150:
-        return CleanResult.decode(readValue(buffer)!);
+        return KindChange.decode(readValue(buffer)!);
       case 151:
-        return ConnectionTest.decode(readValue(buffer)!);
+        return CleanResult.decode(readValue(buffer)!);
       case 152:
-        return WorkProgress.decode(readValue(buffer)!);
+        return ConnectionTest.decode(readValue(buffer)!);
       case 153:
-        return AnalyzeProgress.decode(readValue(buffer)!);
+        return WorkProgress.decode(readValue(buffer)!);
       case 154:
-        return CategoryTotal.decode(readValue(buffer)!);
+        return AnalyzeProgress.decode(readValue(buffer)!);
       case 155:
-        return StorageOverview.decode(readValue(buffer)!);
+        return CategoryTotal.decode(readValue(buffer)!);
       case 156:
-        return AppUsage.decode(readValue(buffer)!);
+        return StorageVolumeInfo.decode(readValue(buffer)!);
       case 157:
-        return StorageItem.decode(readValue(buffer)!);
+        return SpaceChange.decode(readValue(buffer)!);
       case 158:
-        return DeletePlan.decode(readValue(buffer)!);
+        return StorageOverview.decode(readValue(buffer)!);
       case 159:
-        return DeleteReport.decode(readValue(buffer)!);
+        return AppUsage.decode(readValue(buffer)!);
       case 160:
-        return DuplicateCopy.decode(readValue(buffer)!);
+        return StorageItem.decode(readValue(buffer)!);
       case 161:
-        return DuplicateGroup.decode(readValue(buffer)!);
+        return DeletePlan.decode(readValue(buffer)!);
       case 162:
-        return DuplicateResult.decode(readValue(buffer)!);
+        return DeleteReport.decode(readValue(buffer)!);
       case 163:
-        return DuplicatePlanItem.decode(readValue(buffer)!);
+        return DuplicateCopy.decode(readValue(buffer)!);
       case 164:
-        return DuplicatePlan.decode(readValue(buffer)!);
+        return DuplicateGroup.decode(readValue(buffer)!);
       case 165:
-        return HistorySummary.decode(readValue(buffer)!);
+        return DuplicateResult.decode(readValue(buffer)!);
       case 166:
-        return HistoryApp.decode(readValue(buffer)!);
+        return DuplicatePlanItem.decode(readValue(buffer)!);
       case 167:
-        return HistoryFile.decode(readValue(buffer)!);
+        return DuplicatePlan.decode(readValue(buffer)!);
       case 168:
-        return HistoryEntry.decode(readValue(buffer)!);
+        return HistorySummary.decode(readValue(buffer)!);
       case 169:
+        return HistoryApp.decode(readValue(buffer)!);
+      case 170:
+        return HistoryFile.decode(readValue(buffer)!);
+      case 171:
+        return HistoryEntry.decode(readValue(buffer)!);
+      case 172:
         return HistoryList.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -3328,8 +3519,27 @@ class CleanerHostApi {
     return pigeonVar_replyValue as CleanResult?;
   }
 
-  /// Null bila dibatalkan.
-  Future<StorageOverview?> analyzeStorage() async {
+  /// Penyimpanan yang sedang terpasang, memori internal lebih dulu.
+  Future<List<StorageVolumeInfo>> volumes() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.volumes$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<StorageVolumeInfo>();
+  }
+
+  /// Null bila dibatalkan. [root] harus salah satu dari [volumes].
+  Future<StorageOverview?> analyzeStorage(String root) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.analyzeStorage$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -3337,7 +3547,9 @@ class CleanerHostApi {
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[root],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
       pigeonVar_replyList,
@@ -3406,7 +3618,7 @@ class CleanerHostApi {
     return (pigeonVar_replyValue! as List<Object?>).cast<StorageItem>();
   }
 
-  Future<List<StorageItem>> largestFiles(int limit) async {
+  Future<List<StorageItem>> largestFiles(String root, int limit) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.largestFiles$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -3415,7 +3627,7 @@ class CleanerHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[limit],
+      <Object?>[root, limit],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -3636,6 +3848,19 @@ class CleanerHostApi {
       arguments: const <Object?>[],
       decodeEvent: (Object? pigeonVar_event) =>
           pigeonVar_event! as AnalyzeProgress,
+    );
+  }
+
+  /// Kabar bahwa ada penyimpanan yang dipasang atau dilepas.
+  Stream<bool> volumeChanges() {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.volumeChanges$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<bool>(
+      controlChannelName: pigeonVar_channelName,
+      codec: pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+      arguments: const <Object?>[],
+      decodeEvent: (Object? pigeonVar_event) => pigeonVar_event! as bool,
     );
   }
 }

@@ -24,23 +24,25 @@ class DuplicateTest {
     private val root by lazy { temp.root.toPath().toRealPath() }
     private var mode = "lengkap"
     private val remover = FileRemover(DeletionGate({ mode }, { true }))
-    private val checker by lazy { CopyChecker(root) }
+    private val checker by lazy { CopyChecker() }
+
+    private val volume by lazy { Volume("utama", root.toString(), "Memori internal", VolumeKind.INTERNAL) }
 
     private fun put(relative: String, content: ByteArray): CopyFile {
         val file = root.resolve(relative).toFile()
         file.parentFile!!.mkdirs()
         file.writeBytes(content)
-        return CopyFile(relative, file.length(), file.lastModified())
+        return CopyFile(volume, relative, file.length(), file.lastModified())
     }
 
     private fun exists(relative: String) = root.resolve(relative).toFile().exists()
 
     private fun find(vararg files: CopyFile) = runBlocking {
-        DuplicateFinder(root, { false }) { _, _, _ -> }.find(files.toList())!!
+        DuplicateFinder({ false }) { _, _, _ -> }.find(files.toList())!!
     }
 
     private fun remove(victim: CopyFile, vararg keepers: CopyFile) =
-        remover.duplicate(checker, root, CopyChoice(victim, keepers.toList()))
+        remover.duplicate(checker, CopyChoice(victim, keepers.toList()))
 
     private val big = Random(1).nextBytes(300_000)
 
@@ -82,7 +84,7 @@ class DuplicateTest {
     @Test
     fun `pemindaian yang dibatalkan tidak memberi hasil`() = runBlocking {
         val files = List(3) { put("$it", big) }
-        assertNull(DuplicateFinder(root, { true }) { _, _, _ -> }.find(files))
+        assertNull(DuplicateFinder({ true }) { _, _, _ -> }.find(files))
     }
 
     @Test
@@ -103,12 +105,13 @@ class DuplicateTest {
 
     @Test
     fun `memilih semua salinan ditolak seluruhnya`() {
-        val one = CopyGroup(1, listOf(CopyFile("a", 1, 1), CopyFile("b", 1, 1), CopyFile("c", 1, 1)))
-        val two = CopyGroup(1, listOf(CopyFile("d", 1, 1), CopyFile("e", 1, 1)))
+        val one = CopyGroup(1, listOf(CopyFile(volume, "a", 1, 1), CopyFile(volume, "b", 1, 1), CopyFile(volume, "c", 1, 1)))
+        val two = CopyGroup(1, listOf(CopyFile(volume, "d", 1, 1), CopyFile(volume, "e", 1, 1)))
         val groups = listOf(one, two)
-        assertThrows(IllegalArgumentException::class.java) { DuplicateRules.choose(groups, setOf("a", "d", "e")) }
-        assertThrows(IllegalArgumentException::class.java) { DuplicateRules.choose(groups, setOf("a", "bukan duplikat")) }
-        val choices = DuplicateRules.choose(groups, setOf("a", "b", "d"))
+        fun names(vararg relative: String) = relative.map(volume::absolute).toSet()
+        assertThrows(IllegalArgumentException::class.java) { DuplicateRules.choose(groups, names("a", "d", "e")) }
+        assertThrows(IllegalArgumentException::class.java) { DuplicateRules.choose(groups, names("a", "bukan duplikat")) }
+        val choices = DuplicateRules.choose(groups, names("a", "b", "d"))
         assertEquals(listOf("a", "b", "d"), choices.map { it.victim.relative })
         assertEquals(listOf("c"), choices[1].keepers.map { it.relative })
         assertEquals(listOf("e"), choices[2].keepers.map { it.relative })
@@ -142,7 +145,7 @@ class DuplicateTest {
     @Test
     fun `satu salinan simpanan yang masih utuh sudah cukup`() {
         val a = put("a", big)
-        val missing = CopyFile("hilang", a.bytes, a.modifiedMs)
+        val missing = CopyFile(volume, "hilang", a.bytes, a.modifiedMs)
         val c = put("c", big)
         val proof = remove(a, missing, c)
         assertNull(proof.problem)
@@ -207,10 +210,10 @@ class DuplicateTest {
             HistorySource.DUPLICATES, CleanMode.FULL, null, false, emptyList(),
             listOf(HistoryFile("a", 10, FileOutcome.PENDING, keptPath = "b"), HistoryFile("c", 1, FileOutcome.PENDING)),
         )
-        note.record("a", FileOutcome.DELETED, keptPath = "d")
+        note.record("a", FileOutcome.DELETED, kept = CopyFile(volume, "d", 1, 1))
         note.record("c", FileOutcome.FAILED, "x")
-        note.finish(0, 0)
-        assertEquals(listOf("d", null), store.entry(note.id)!!.files.map { it.keptPath })
+        note.finish(emptyList())
+        assertEquals(listOf(volume.absolute("d"), null), store.entry(note.id)!!.files.map { it.keptPath })
 
         // Bentuk yang ditulis 1.5.0.
         DataOutputStream(File(folder, "7.catatan").outputStream()).use {

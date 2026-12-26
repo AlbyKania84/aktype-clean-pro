@@ -4,7 +4,6 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
-import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
@@ -19,7 +18,6 @@ import kotlinx.coroutines.coroutineScope
  * Isi file dibaca per blok, jadi file besar tidak memenuhi memori.
  */
 class DuplicateFinder(
-    private val root: Path,
     private val isCancelled: () -> Boolean,
     private val onProgress: (AnalyzePhase, Long, Long) -> Unit,
 ) {
@@ -54,7 +52,7 @@ class DuplicateFinder(
         } ?: return null
         return Found(
             groups.map(::withoutAliases).filter { it.size > 1 }
-                .map { copies -> CopyGroup(copies.first().bytes, copies.sortedWith(compareBy({ it.modifiedMs }, { it.relative }))) }
+                .map { copies -> CopyGroup(copies.first().bytes, copies.sortedWith(compareBy({ it.modifiedMs }, { it.absolute }))) }
                 .sortedByDescending { it.savable },
             unreadable.get(),
         )
@@ -120,20 +118,20 @@ class DuplicateFinder(
 
     /** Dilewati bila sudah berubah sejak dibaca, atau bila ternyata tautan. */
     private fun open(file: CopyFile, read: (RandomAccessFile) -> String?): String? {
-        if (StorageRules.problem(root, file.relative, file.bytes, file.modifiedMs) != null) return null
-        return RandomAccessFile(root.resolve(file.relative).toFile(), "r").use(read)
+        if (StorageRules.problem(file.volume.path, file.relative, file.bytes, file.modifiedMs) != null) return null
+        return RandomAccessFile(file.path.toFile(), "r").use(read)
     }
 
     /** Dua lokasi yang menunjuk ke file yang sama hanya dihitung sekali. */
     private fun withoutAliases(copies: List<CopyFile>): List<CopyFile> {
         val seen = HashMap<Any, CopyFile>()
         return copies.filter { file ->
-            val path = root.resolve(file.relative)
+            val path = file.path
             try {
                 val key = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).fileKey()
                     ?: path.toRealPath()
                 val earlier = seen.putIfAbsent(key, file)
-                earlier == null || !Files.isSameFile(path, root.resolve(earlier.relative))
+                earlier == null || !Files.isSameFile(path, earlier.path)
             } catch (_: IOException) {
                 false
             }

@@ -176,7 +176,7 @@ class SafetyTest {
         note.record("b", FileOutcome.TRASHED, expiresMs = 99)
         note.record("c", FileOutcome.FAILED, "Ditolak oleh sistem")
         note.record("d é", FileOutcome.TRASHED)
-        note.finish(5, 25)
+        note.finish(listOf(SpaceChange(null, 5, 25), SpaceChange("Kartu SD", 7, 9)))
         note.close()
         val entry = store().entry(note.id)!!
         val s = entry.summary
@@ -184,7 +184,7 @@ class SafetyTest {
         assertEquals(listOf(1L, 10L, 2L, 20L, 1L, 0L), listOf(s.deletedCount, s.deletedBytes, s.trashedCount, s.trashedBytes, s.failedCount, s.pendingCount))
         assertEquals(listOf(null, 99L, null, null), entry.files.map { it.expiresMs })
         assertEquals("Ditolak oleh sistem", entry.files[2].reason)
-        assertEquals(20L, s.freeAfter!! - s.freeBefore!!)
+        assertEquals(listOf(SpaceChange(null, 5, 25), SpaceChange("Kartu SD", 7, 9)), s.spaces)
         assertEquals(CleanMode.FULL, s.mode)
     }
 
@@ -193,7 +193,7 @@ class SafetyTest {
         val store = store()
         val apps = listOf(HistoryApp("a", "A", 100), HistoryApp("b", "B", 50), HistoryApp("c", "C", 7), HistoryApp("d", "D", 9))
         val note = store.begin(HistorySource.CLEAN, CleanMode.CACHE_ONLY, ShellPath.ADB, true, apps, emptyList())
-        note.finish(0, 0, mapOf("a" to 10L, "b" to 60L, "c" to 7L))
+        note.finish(emptyList(), mapOf("a" to 10L, "b" to 60L, "c" to 7L))
         note.close()
         val entry = store.entry(note.id)!!
         assertEquals(90, entry.summary.cacheFreedBytes)
@@ -209,7 +209,7 @@ class SafetyTest {
         val note = store.begin(
             HistorySource.CLEAN, CleanMode.CACHE_ONLY, null, true, listOf(HistoryApp("a", "A", 100)), emptyList(),
         )
-        note.finish(0, 0, null, "Sambungan gagal")
+        note.finish(emptyList(), null, "Sambungan gagal")
         val summary = store.list().entries.single()
         assertFalse(summary.cacheMeasured)
         assertEquals(0, summary.cacheFreedBytes)
@@ -232,7 +232,7 @@ class SafetyTest {
     fun `file di atas batas tetap dihitung di ringkasan`() {
         val note = store(files = 2).files("a", "b", "c")
         for (name in listOf("a", "b", "c")) note.record(name, FileOutcome.DELETED)
-        note.finish(0, 0)
+        note.finish(emptyList())
         val entry = store().entry(note.id)!!
         assertEquals(3, entry.summary.deletedCount)
         assertEquals(2, entry.files.size)

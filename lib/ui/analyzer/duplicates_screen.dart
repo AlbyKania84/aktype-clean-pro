@@ -39,6 +39,7 @@ class DuplicatesScreen extends StatefulWidget {
 class _DuplicatesScreenState extends State<DuplicatesScreen> {
   final _selection = DuplicateSelection();
   late final StreamSubscription<AnalyzeProgress> _subscription;
+  late final StreamSubscription<bool> _volumes;
   DuplicateResult? _found;
   DuplicateResult? _shown;
   AnalyzeProgress? _progress;
@@ -56,12 +57,16 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
     _subscription = _repository.analyzeProgress.listen((progress) {
       if (_searching || _working) setState(() => _progress = progress);
     });
+    _volumes = _repository.volumeChanges.listen((_) {
+      if (!_searching && !_working) unawaited(_dropRemoved());
+    });
     unawaited(_search(fresh: widget.fresh));
   }
 
   @override
   void dispose() {
     unawaited(_subscription.cancel());
+    unawaited(_volumes.cancel());
     if (_searching) unawaited(_repository.cancelAnalysis());
     _selection.dispose();
     super.dispose();
@@ -100,6 +105,26 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
     if (found == null && error == null && allowed && _found == null) _close();
   }
 
+  /// Salinan di kartu yang dilepas tidak ditampilkan lagi.
+  Future<void> _dropRemoved() async {
+    final before = _shown;
+    if (before == null) return;
+    final DuplicateResult now;
+    try {
+      now = await _repository.currentDuplicates();
+    } on CleanerException {
+      return;
+    }
+    if (!mounted || now.volumes.length == before.volumes.length) return;
+    final left = {for (final volume in now.volumes) volume.root};
+    final removed = before.volumes.where((v) => !left.contains(v.root));
+    setState(() {
+      _shown = now;
+      _selection.groups = now.groups;
+    });
+    _say('${removed.map((v) => v.label).join(', ')} dilepas.');
+  }
+
   void _close() => Navigator.of(context).pop(_changed);
 
   void _say(String message) => ScaffoldMessenger.of(context)
@@ -107,6 +132,8 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
     ..showSnackBar(SnackBar(content: Text(message)));
 
   void _toggle(DuplicateGroup group, DuplicateCopy copy) {
+    final volume = volumeOf(_shown!.volumes, copy.path);
+    if (volume != null && volume.readOnly) return _say(readOnlyText(volume));
     if (!_selection.toggle(group, copy)) {
       _say('Minimal satu salinan harus disimpan.');
     }
@@ -144,7 +171,10 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
     } on CleanerException catch (e) {
       if (mounted) _say('Gagal: ${e.message}');
     } finally {
-      if (mounted) setState(() => _working = false);
+      if (mounted) {
+        setState(() => _working = false);
+        unawaited(_dropRemoved());
+      }
     }
   }
 
@@ -258,6 +288,7 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
               group: group,
               columns: columns,
               repository: _repository,
+              volumes: _shown!.volumes,
               isChosen: _selection.isChosen,
               onToggle: (copy) => _toggle(group, copy),
               onOpen: _open,

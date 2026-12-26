@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/cleaner_repository.dart';
 import '../util/format.dart';
-import 'analyzer/category_style.dart' show groupDigits;
-import 'breakdown.dart';
+import 'analyzer/category_style.dart' show groupDigits, placedPath, spaceText;
 import 'cleaner_view_model.dart';
 import 'history_text.dart';
 import 'paths_section.dart';
@@ -198,10 +197,11 @@ class _HistoryEntryScreenState extends State<HistoryEntryScreen> {
       if (entry.files.isNotEmpty) () => _section('File'),
       for (final file in entry.files)
         () => _row(
-          shortPath(file.path),
+          placedPath(file.path, file.volume),
           [
             fileOutcome(file),
-            if (file.keptPath case final kept?) 'Salinan di ${shortPath(kept)}',
+            if (file.keptPath case final kept?)
+              'Salinan di ${placedPath(kept, file.keptVolume)}',
           ].join('\n'),
           switch (file.outcome) {
             FileOutcome.deleted => Neon.orange,
@@ -242,8 +242,6 @@ class _HistoryEntryScreenState extends State<HistoryEntryScreen> {
 
   Widget _header(HistorySummary summary) {
     final text = Theme.of(context).textTheme;
-    final before = summary.freeBefore;
-    final after = summary.freeAfter;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -254,9 +252,7 @@ class _HistoryEntryScreenState extends State<HistoryEntryScreen> {
             formatMoment(summary.startedMs),
             'Mode ${modeName(summary.mode)}',
             if (summary.path case final path?) 'Lewat ${pathName(path)}',
-            if (before != null && after != null)
-              'Ruang kosong ${formatMegabytes(before)} menjadi '
-                  '${formatMegabytes(after)}',
+            for (final space in summary.spaces) spaceText(space),
           ].join('\n'),
           style: text.bodyMedium,
         ),

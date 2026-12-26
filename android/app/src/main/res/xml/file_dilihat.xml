@@ -2,4 +2,6 @@
 <!-- Hanya file yang ditekan pengguna yang diberi izin baca sementara. -->
 <paths>
     <external-path name="penyimpanan" path="." />
+    <!-- Kartu SD dan USB; lokasinya sudah diperiksa OutsideOpener. -->
+    <root-path name="luar" path="storage/" />
 </paths>

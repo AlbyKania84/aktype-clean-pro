@@ -8,16 +8,20 @@ enum ItemOrder { size, date }
 /// Penelusuran satu kategori, semua folder, atau daftar file terbesar.
 class FolderBrowser extends ChangeNotifier {
   FolderBrowser(
-    this._repository, {
+    this.repository, {
+    required this.volume,
     this.category,
     this.largestOnly = false,
-    String start = storageRoot,
-  }) : _start = start,
-       path = start;
+    String? start,
+  }) : _start = start ?? volume.root,
+       path = start ?? volume.root;
 
   static const largestLimit = 200;
 
-  final CleanerRepository _repository;
+  final CleanerRepository repository;
+
+  /// Semua penelusuran dan penghapusan tetap di dalam volume ini.
+  final StorageVolumeInfo volume;
   final StorageCategory? category;
   final bool largestOnly;
   final String _start;
@@ -43,7 +47,16 @@ class FolderBrowser extends ChangeNotifier {
 
   /// Jejak lokasi dari awal penelusuran sampai folder sekarang.
   List<({String name, String path})> get trail {
-    final crumbs = [(name: shortPath(_start), path: _start)];
+    final crumbs = [
+      (
+        name: _start != volume.root
+            ? shortPath(_start)
+            : volume.kind == VolumeKind.internal
+            ? 'Penyimpanan'
+            : volume.label,
+        path: _start,
+      ),
+    ];
     if (path == _start) return crumbs;
     var at = _start;
     for (final name in path.substring(_start.length + 1).split('/')) {
@@ -61,8 +74,8 @@ class FolderBrowser extends ChangeNotifier {
     _notify();
     try {
       final found = largestOnly
-          ? await _repository.largestFiles(largestLimit)
-          : await _repository.listFolder(target, category);
+          ? await repository.largestFiles(volume.root, largestLimit)
+          : await repository.listFolder(target, category);
       if (request != _request) return;
       items = found;
       _sort();
@@ -113,10 +126,9 @@ class FolderBrowser extends ChangeNotifier {
   }
 
   Future<DeletePlan> plan() =>
-      _repository.planDelete(selected.keys.toList(), category);
+      repository.planDelete(selected.keys.toList(), category);
 
-  Future<DeleteReport> delete(DeletePlan plan) =>
-      _repository.runDelete(plan.id);
+  Future<DeleteReport> delete(DeletePlan plan) => repository.runDelete(plan.id);
 
   /// Setelah analisis ulang, folder yang sekarang bisa saja sudah tidak ada.
   Future<void> reload() async {

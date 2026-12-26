@@ -15,6 +15,7 @@ import 'folder_browser.dart';
 import 'folder_screen.dart';
 import 'shared.dart';
 import 'storage_bar.dart';
+import 'volume_picker.dart';
 
 /// Peta seluruh penyimpanan. Menutup dengan nilai benar bila ada yang dihapus.
 class OverviewScreen extends StatefulWidget {
@@ -37,13 +38,19 @@ class OverviewScreen extends StatefulWidget {
 
 class _OverviewScreenState extends State<OverviewScreen> {
   late final StreamSubscription<AnalyzeProgress> _subscription;
-  StorageOverview? _overview;
+  late final StreamSubscription<bool> _changes;
+  List<StorageVolumeInfo> _volumes = const [];
+  StorageVolumeInfo? _volume;
+
+  /// Hasil tiap volume, supaya berpindah pilihan tidak memindai ulang.
+  final Map<String, StorageOverview> _overviews = {};
   AnalyzeProgress? _progress;
   String? _error;
   bool _busy = false;
   bool _changed = false;
 
   CleanerRepository get _repository => widget.repository;
+  StorageOverview? get _overview => _overviews[_volume?.root];
 
   @override
   void initState() {
@@ -51,12 +58,47 @@ class _OverviewScreenState extends State<OverviewScreen> {
     _subscription = _repository.analyzeProgress.listen((progress) {
       if (_busy) setState(() => _progress = progress);
     });
+    _changes = _repository.volumeChanges.listen(
+      (_) => unawaited(_volumesChanged()),
+    );
     unawaited(_analyze());
+  }
+
+  Future<void> _volumesChanged() async {
+    final List<StorageVolumeInfo> now;
+    try {
+      now = await _repository.volumes();
+    } on CleanerException {
+      return;
+    }
+    if (!mounted || now.isEmpty) return;
+    final roots = {for (final volume in now) volume.root};
+    final removed = _volume;
+    setState(() {
+      _volumes = now;
+      _overviews.removeWhere((root, _) => !roots.contains(root));
+    });
+    // Selama memindai, sisi Android yang berhenti dan memberi alasannya.
+    if (_busy || removed == null || roots.contains(removed.root)) return;
+    if (ModalRoute.of(context)?.isCurrent ?? false) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('${removed.label} dilepas.')));
+    }
+    await _select(now.first);
+  }
+
+  Future<void> _select(StorageVolumeInfo volume) async {
+    setState(() {
+      _volume = volume;
+      _error = null;
+    });
+    if (_overview == null) await _analyze();
   }
 
   @override
   void dispose() {
     unawaited(_subscription.cancel());
+    unawaited(_changes.cancel());
     if (_busy) unawaited(_repository.cancelAnalysis());
     super.dispose();
   }
@@ -70,7 +112,15 @@ class _OverviewScreenState extends State<OverviewScreen> {
     StorageOverview? found;
     String? error;
     try {
-      found = await _repository.analyzeStorage();
+      _volumes = await _repository.volumes();
+      // Kartu yang tadinya dipilih bisa saja sudah dilepas.
+      _volume = _volumes.firstWhere(
+        (volume) => volume.root == _volume?.root,
+        orElse: () => _volumes.first,
+      );
+      if (!mounted) return;
+      found = await _repository.analyzeStorage(_volume!.root);
+      if (found != null) _volumes = await _repository.volumes();
     } on CleanerException catch (e) {
       error = e.message;
     }
@@ -78,10 +128,16 @@ class _OverviewScreenState extends State<OverviewScreen> {
     setState(() {
       _busy = false;
       _error = error;
-      if (found != null) _overview = found;
+      if (found != null) _overviews[_volume!.root] = found;
     });
-    // Dibatalkan sebelum ada hasil: tidak ada yang bisa ditampilkan.
-    if (found == null && error == null && _overview == null) _close();
+    if (found != null || error != null || _overview != null) return;
+    // Dibatalkan: kembali ke volume yang sudah punya hasil, bila ada.
+    for (final volume in _volumes) {
+      if (_overviews.containsKey(volume.root)) {
+        return setState(() => _volume = volume);
+      }
+    }
+    _close();
   }
 
   void _close() => Navigator.of(context).pop(_changed);
@@ -118,6 +174,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     );
     if (deleted != true || !mounted) return;
     _changed = true;
+    _overviews.clear();
     await _analyze();
   }
 
@@ -131,10 +188,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
     _browse(
       FolderBrowser(
         _repository,
+        volume: _volume!,
         category: category,
         start: category == StorageCategory.downloads
-            ? '$storageRoot/Download'
-            : storageRoot,
+            ? _overview!.downloadsPath
+            : null,
       ),
       category.label,
     );
@@ -160,16 +218,25 @@ class _OverviewScreenState extends State<OverviewScreen> {
       body: _busy
           ? _working()
           : _overview == null
-          ? Padding(
+          ? ListView(
               padding: const EdgeInsets.all(20),
-              child: Notice(
-                text: 'Gagal: $_error',
-                action: 'Coba lagi',
-                onTap: _analyze,
-              ),
+              children: [
+                if (_volumes.length > 1) _picker(),
+                Notice(
+                  text: 'Gagal: $_error',
+                  action: 'Coba lagi',
+                  onTap: _analyze,
+                ),
+              ],
             )
           : _map(_overview!),
     ),
+  );
+
+  Widget _picker() => VolumePicker(
+    volumes: _volumes,
+    selected: _volume?.root,
+    onSelect: _select,
   );
 
   Widget _working() {
@@ -179,7 +246,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
       title: switch (progress?.phase) {
         null => 'Memulai',
         AnalyzePhase.apps => 'Mengukur aplikasi',
-        _ => 'Membaca file',
+        _ =>
+          _volumes.length > 1 && _volume != null
+              ? 'Membaca ${_volume!.label}'
+              : 'Membaca file',
       },
       detail: progress == null
           ? ''
@@ -205,6 +275,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (_volumes.length > 1) ...[
+                _picker(),
+                const SizedBox(height: 10),
+              ],
               if (_error != null) Notice(text: 'Gagal: $_error'),
               Text('${formatBytes(used)} terpakai', style: text.headlineSmall),
               Text(
@@ -245,8 +319,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 : () => _openCategory(total.category),
           ),
         _row(
-          title: 'Sistem dan lainnya',
-          detail: 'Android dan bagian yang tidak bisa dirinci',
+          title: restLabel(overview),
+          detail: holdsApps(overview)
+              ? 'Android dan bagian yang tidak bisa dirinci'
+              : 'Selisih terukur: folder data aplikasi yang ditutup Android dan '
+                    'ruang yang dipakai sistem berkas kartu',
           bytes: overview.systemBytes,
           largest: largest,
           color: systemColor,
@@ -274,7 +351,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   detail: '${FolderBrowser.largestLimit} teratas',
                   value: '',
                   onTap: () => _browse(
-                    FolderBrowser(_repository, largestOnly: true),
+                    FolderBrowser(
+                      _repository,
+                      volume: _volume!,
+                      largestOnly: true,
+                    ),
                     'File terbesar',
                   ),
                 ),
@@ -282,8 +363,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   title: 'Semua folder',
                   detail: 'Telusuri dari folder paling atas',
                   value: '',
-                  onTap: () =>
-                      _browse(FolderBrowser(_repository), 'Semua folder'),
+                  onTap: () => _browse(
+                    FolderBrowser(_repository, volume: _volume!),
+                    'Semua folder',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Text(_notes(overview), style: text.bodyMedium),
@@ -299,7 +382,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
         'video di dalamnya.',
     if (overview.unreadableFolders > 0)
       '${overview.unreadableFolders} folder tidak bisa dibaca dan masuk ke '
-          'Sistem dan lainnya.',
+          '${restLabel(overview)}.',
     'Dibaca dalam '
         '${(overview.durationMs / 1000).toStringAsFixed(1).replaceAll('.', ',')}'
         ' detik.',

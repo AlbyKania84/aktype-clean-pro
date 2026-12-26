@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/cleaner_repository.dart';
@@ -33,7 +35,9 @@ class FolderScreen extends StatefulWidget {
 }
 
 class _FolderScreenState extends State<FolderScreen> {
+  late final StreamSubscription<bool> _volumes;
   bool _working = false;
+  bool _leaving = false;
 
   FolderBrowser get _browser => widget.browser;
 
@@ -41,6 +45,36 @@ class _FolderScreenState extends State<FolderScreen> {
   void initState() {
     super.initState();
     _browser.open(_browser.path);
+    _volumes = _browser.repository.volumeChanges.listen((_) {
+      if (!_working) unawaited(_leaveIfRemoved());
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_volumes.cancel());
+    super.dispose();
+  }
+
+  /// Isi kartu yang sudah dilepas tidak ditampilkan lagi.
+  Future<void> _leaveIfRemoved() async {
+    final volume = _browser.volume;
+    final List<StorageVolumeInfo> now;
+    try {
+      now = await _browser.repository.volumes();
+    } on CleanerException {
+      return;
+    }
+    if (!mounted || now.any((other) => other.root == volume.root)) return;
+    // Pelepasan kartu dikabarkan beberapa kali; layar ini hanya ditutup sekali.
+    final here = ModalRoute.of(context);
+    if (_leaving || _working || here == null || !here.isActive) return;
+    _leaving = true;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('${volume.label} dilepas.')));
+    Navigator.of(context)
+      ..popUntil((route) => route == here)
+      ..pop();
   }
 
   Future<void> _delete() async {
@@ -64,7 +98,10 @@ class _FolderScreenState extends State<FolderScreen> {
             .showSnackBar(SnackBar(content: Text('Gagal: ${e.message}')));
       }
     } finally {
-      if (mounted) setState(() => _working = false);
+      if (mounted) {
+        setState(() => _working = false);
+        unawaited(_leaveIfRemoved());
+      }
     }
   }
 
@@ -97,6 +134,11 @@ class _FolderScreenState extends State<FolderScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (!_browser.largestOnly) _trail(),
+            if (_browser.volume.readOnly)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: Notice(text: readOnlyText(_browser.volume)),
+              ),
             Expanded(
               child: AbsorbPointer(absorbing: _working, child: _list()),
             ),
@@ -180,16 +222,21 @@ class _FolderScreenState extends State<FolderScreen> {
               onChanged: covered ? null : (_) => toggle(),
               semanticLabel: 'Pilih ${item.name}',
             )
-          : const SizedBox(
+          : SizedBox(
               width: 48,
-              child: Icon(Icons.folder_outlined, color: Neon.textSoft),
+              child: Icon(
+                item.isFolder
+                    ? Icons.folder_outlined
+                    : Icons.insert_drive_file_outlined,
+                color: Neon.textSoft,
+              ),
             ),
       bar: NeonBar(value: item.bytes, largest: largest, colors: [color, color]),
       trailing: item.isFolder
           ? const Icon(Icons.chevron_right, color: Neon.textSoft)
           : const SizedBox(),
       onTap: !item.isFolder
-          ? toggle
+          ? (item.selectable ? toggle : null)
           : item.readable
           ? () => _browser.open(item.path)
           : null,

@@ -28,7 +28,7 @@ void main() {
   });
 
   test('urutan, jejak lokasi, dan naik satu folder', () async {
-    final browser = FolderBrowser(FakeRepository());
+    final browser = FolderBrowser(volume: internalVolume(), FakeRepository());
     await browser.open('$root/Proyek');
     expect(_names(browser).first, 'Lama');
     browser.setOrder(ItemOrder.date);
@@ -45,7 +45,7 @@ void main() {
 
   test('pilihan: tidak otomatis, tidak ganda, folder inti ditolak', () async {
     final repository = FakeRepository();
-    final browser = FolderBrowser(repository);
+    final browser = FolderBrowser(volume: internalVolume(), repository);
     await browser.open(root);
     expect(browser.selected, isEmpty);
     browser.toggle(browser.items!.firstWhere((i) => i.name == 'DCIM'));
@@ -68,7 +68,7 @@ void main() {
 
   test('folder yang hilang setelah menghapus kembali ke induknya', () async {
     final repository = FakeRepository();
-    final browser = FolderBrowser(repository);
+    final browser = FolderBrowser(volume: internalVolume(), repository);
     await browser.open('$root/Proyek/Lama');
     repository.folders.remove('$root/Proyek/Lama');
     await browser.reload();

@@ -14,21 +14,25 @@ List<Segment> storageSegments(StorageOverview overview) => [
       bytes: total.bytes,
       color: total.category.color,
     ),
-  (
-    label: 'Sistem dan lainnya',
-    bytes: overview.systemBytes,
-    color: systemColor,
-  ),
+  (label: restLabel(overview), bytes: overview.systemBytes, color: systemColor),
   (label: 'Kosong', bytes: overview.freeBytes, color: freeColor),
 ];
 
+bool holdsApps(StorageOverview overview) =>
+    overview.categories.any((total) => total.category == StorageCategory.apps);
+
+/// Kartu SD tidak memuat sistem Android, jadi selisihnya disebut apa adanya.
+String restLabel(StorageOverview overview) =>
+    holdsApps(overview) ? 'Sistem dan lainnya' : 'Tidak terinci';
+
 class StorageBar extends StatelessWidget {
-  const StorageBar({required this.segments, super.key});
+  const StorageBar({required this.segments, this.height = 36, super.key});
   final List<Segment> segments;
+  final double height;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    size: const Size(double.infinity, 36),
+    size: Size(double.infinity, height),
     painter: _StackPainter(segments),
   );
 }
@@ -43,7 +47,7 @@ class _StackPainter extends CustomPainter {
     if (total == 0) return;
     final bar = RRect.fromRectAndRadius(
       Offset.zero & size,
-      const Radius.circular(10),
+      Radius.circular(size.height * 0.28),
     );
     canvas
       ..drawRRect(

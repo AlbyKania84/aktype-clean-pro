@@ -22,16 +22,18 @@ class TrashBin(private val activity: Activity, private val remover: () -> FileRe
         for (part in paths.chunked(500)) {
             activity.contentResolver.query(
                 table,
-                arrayOf(FileColumns._ID, FileColumns.DATA, FileColumns.MEDIA_TYPE),
+                arrayOf(FileColumns._ID, FileColumns.DATA, FileColumns.MEDIA_TYPE, FileColumns.VOLUME_NAME),
                 "${FileColumns.DATA} IN (${part.joinToString(",") { "?" }})",
                 part.toTypedArray(),
                 null,
             )?.use { rows ->
                 while (rows.moveToNext()) {
+                    // Kartu SD punya nama volume sendiri di MediaStore.
+                    val volume = rows.getString(3) ?: continue
                     val collection = when (rows.getInt(2)) {
-                        FileColumns.MEDIA_TYPE_IMAGE -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                        FileColumns.MEDIA_TYPE_VIDEO -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                        FileColumns.MEDIA_TYPE_AUDIO -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                        FileColumns.MEDIA_TYPE_IMAGE -> MediaStore.Images.Media.getContentUri(volume)
+                        FileColumns.MEDIA_TYPE_VIDEO -> MediaStore.Video.Media.getContentUri(volume)
+                        FileColumns.MEDIA_TYPE_AUDIO -> MediaStore.Audio.Media.getContentUri(volume)
                         else -> null
                     } ?: continue
                     found[rows.getString(1)] = ContentUris.withAppendedId(collection, rows.getLong(0))

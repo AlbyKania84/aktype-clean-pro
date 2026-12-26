@@ -136,8 +136,12 @@ class HistoryStore(
         )) writeLong(value)
         writeText(s.path?.name)
         writeNumber(s.finishedMs)
-        writeNumber(s.freeBefore)
-        writeNumber(s.freeAfter)
+        writeInt(s.spaces.size)
+        for (space in s.spaces) {
+            writeText(space.volume)
+            writeLong(space.before)
+            writeLong(space.after)
+        }
         writeText(s.cacheError)
 
         writeInt(note.apps.size)
@@ -158,6 +162,8 @@ class HistoryStore(
             writeNumber(file.expiresMs)
             writeBoolean(file.keptPath != null)
             file.keptPath?.let(::writeUTF)
+            writeText(file.volume)
+            writeText(file.keptVolume)
         }
         writeInt(files.size - kept.size)
     }
@@ -182,7 +188,14 @@ class HistoryStore(
                     cacheFreedBytes = n[0], cacheApps = n[1], deletedCount = n[2], deletedBytes = n[3],
                     trashedCount = n[4], trashedBytes = n[5], failedCount = n[6], pendingCount = n[7],
                     path = path, finishedMs = finished,
-                    freeBefore = readNumber(), freeAfter = readNumber(), cacheError = readText(),
+                    spaces = if (version >= 3) {
+                        List(readInt()) { SpaceChange(readText(), readLong(), readLong()) }
+                    } else {
+                        val before = readNumber()
+                        val after = readNumber()
+                        if (before != null && after != null) listOf(SpaceChange(null, before, after)) else emptyList()
+                    },
+                    cacheError = readText(),
                 )
                 if (!details) return HistoryEntry(summary, emptyList(), emptyList(), 0)
                 val apps = List(readInt()) { HistoryApp(readUTF(), readUTF(), readLong(), readNumber()) }
@@ -190,6 +203,8 @@ class HistoryStore(
                     HistoryFile(
                         readUTF(), readLong(), FileOutcome.valueOf(readUTF()), readText(), readNumber(),
                         keptPath = if (version >= 2) readText() else null,
+                        volume = if (version >= 3) readText() else null,
+                        keptVolume = if (version >= 3) readText() else null,
                     )
                 }
                 HistoryEntry(summary, apps, files, readInt().toLong())
@@ -211,7 +226,7 @@ class HistoryStore(
     private fun DataInputStream.readNumber(): Long? = if (readBoolean()) readLong() else null
 
     private companion object {
-        const val VERSION = 2 // 2 menambah lokasi salinan yang disimpan.
+        const val VERSION = 3 // 2 menambah lokasi salinan yang disimpan, 3 menambah volume.
         const val SUFFIX = ".catatan"
         const val MAX_TEXT = 500
         const val RESERVE_BYTES = 512 * 1024
@@ -233,8 +248,7 @@ class HistoryNote internal constructor(
     private val cacheKnown = cacheIncluded && apps.isNotEmpty()
     private var savedAt = System.nanoTime()
     private var finishedMs: Long? = null
-    private var freeBefore: Long? = null
-    private var freeAfter: Long? = null
+    private var spaces: List<SpaceChange> = emptyList()
     private var cacheError: String? = null
 
     internal val files: List<HistoryFile> get() = byPath.values.toList()
@@ -244,11 +258,13 @@ class HistoryNote internal constructor(
         outcome: FileOutcome,
         reason: String? = null,
         expiresMs: Long? = null,
-        keptPath: String? = null,
+        kept: CopyFile? = null,
     ) {
         val file = byPath[path] ?: HistoryFile(path, 0, outcome)
         byPath[path] = file.copy(
-            outcome = outcome, reason = reason, expiresMs = expiresMs, keptPath = keptPath ?: file.keptPath,
+            outcome = outcome, reason = reason, expiresMs = expiresMs,
+            keptPath = kept?.absolute ?: file.keptPath,
+            keptVolume = if (kept != null) kept.volume.name else file.keptVolume,
         )
         // Disimpan berkala, supaya proses yang terputus tetap punya sebagian hasil.
         if (System.nanoTime() - savedAt > SAVE_EVERY_NS) {
@@ -258,13 +274,17 @@ class HistoryNote internal constructor(
     }
 
     /** [after] berisi ukuran cache terukur per paket; null bila tidak terukur. */
-    fun finish(freeBefore: Long, freeAfter: Long, after: Map<String, Long>? = null, cacheError: String? = null) {
+    fun finish(spaces: List<SpaceChange>, after: Map<String, Long>? = null, cacheError: String? = null) {
         if (after != null) apps = apps.map { it.copy(afterBytes = after[it.packageName]) }
-        this.freeBefore = freeBefore
-        this.freeAfter = freeAfter
+        this.spaces = spaces
         this.cacheError = cacheError
         finishedMs = System.currentTimeMillis()
         // Gagal menulis di sini membiarkan catatan niatnya, yang tampil sebagai Terputus.
+        runCatching { store.save(this) }
+    }
+
+    /** Menyimpan yang sudah diketahui tanpa menandainya selesai, jadi tampil sebagai Terputus. */
+    fun interrupt() {
         runCatching { store.save(this) }
     }
 
@@ -289,7 +309,7 @@ class HistoryNote internal constructor(
             trashedCount = count(FileOutcome.TRASHED), trashedBytes = bytes(FileOutcome.TRASHED),
             failedCount = count(FileOutcome.FAILED), pendingCount = count(FileOutcome.PENDING),
             path = path, finishedMs = finishedMs,
-            freeBefore = freeBefore, freeAfter = freeAfter, cacheError = cacheError,
+            spaces = spaces, cacheError = cacheError,
         )
     }
 

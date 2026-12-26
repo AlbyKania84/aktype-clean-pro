@@ -60,7 +60,9 @@ class AboutScreen extends StatelessWidget {
                 'Download, log dan file sementara lama, serta folder aplikasi '
                 'yang sudah dicopot. Di Analisis penyimpanan, hanya yang Anda '
                 'pilih dan setujui: foto, video, dan audio yang terdaftar di '
-                'galeri masuk sampah Android, file lain dihapus permanen.',
+                'galeri masuk sampah Android, file lain dihapus permanen. '
+                'Aturannya sama untuk kartu SD. Pembersihan cache dan file sisa '
+                'tidak menyentuh kartu SD.',
           ),
           _section(
             context,

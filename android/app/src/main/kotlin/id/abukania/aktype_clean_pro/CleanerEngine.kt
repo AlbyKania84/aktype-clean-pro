@@ -118,8 +118,7 @@ class CleanerEngine(
                 stuckCache.remember(cacheAfter)
             }
             note.finish(
-                freeBefore = before.freeBytes,
-                freeAfter = after.freeBytes,
+                spaces = listOf(SpaceChange(null, before.freeBytes, after.freeBytes)),
                 // Tanpa perintah hapus, perubahan ukuran bukan hasil aplikasi ini.
                 after = cacheAfter.takeIf { shellProblem == null }?.associate { it.packageName to it.cacheBytes },
                 cacheError = cacheError,

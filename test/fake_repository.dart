@@ -255,11 +255,24 @@ class FakeRepository implements CleanerRepository {
 
   @override
   Stream<AnalyzeProgress> get analyzeProgress => analyzeEvents.stream;
+  final volumeEvents = StreamController<bool>.broadcast();
+  List<StorageVolumeInfo> mounted = [internalVolume()];
+  final List<String> analyzedRoots = [];
+
   @override
-  Future<StorageOverview?> analyzeStorage() async {
+  Stream<bool> get volumeChanges => volumeEvents.stream;
+  @override
+  Future<List<StorageVolumeInfo>> volumes() async => mounted;
+  @override
+  Future<StorageOverview?> analyzeStorage(String root) async {
+    analyzedRoots.add(root);
     analyses++;
     await holdAnalysis?.future;
-    return analysisCancelled ? null : sampleOverview();
+    if (!mounted.any((volume) => volume.root == root)) {
+      throw const CleanerException('Kartu SD dilepas saat dipindai');
+    }
+    if (analysisCancelled) return null;
+    return root == cardRoot ? cardOverview() : sampleOverview();
   }
 
   @override
@@ -286,7 +299,7 @@ class FakeRepository implements CleanerRepository {
   ) async =>
       folders[path] ?? (throw const CleanerException('Folder sudah tidak ada'));
   @override
-  Future<List<StorageItem>> largestFiles(int limit) async => [
+  Future<List<StorageItem>> largestFiles(String root, int limit) async => [
     for (final items in folders.values)
       for (final item in items)
         if (!item.isFolder) item,
@@ -355,6 +368,7 @@ class FakeRepository implements CleanerRepository {
       filesRead: 0,
       unreadable: 0,
       durationMs: 0,
+      volumes: duplicates.volumes,
     );
     return report;
   }
@@ -421,6 +435,47 @@ class FakeRepository implements CleanerRepository {
   Future<void> openAppInfo(String packageName) async {}
 }
 
+const cardRoot = '/storage/1234-ABCD';
+
+StorageVolumeInfo internalVolume() => StorageVolumeInfo(
+  root: root,
+  label: 'Memori internal',
+  kind: VolumeKind.internal,
+  readOnly: false,
+  totalBytes: 128 * gb,
+  freeBytes: 11200000000,
+);
+
+StorageVolumeInfo cardVolume({bool readOnly = false}) => StorageVolumeInfo(
+  root: cardRoot,
+  label: 'Kartu SD',
+  kind: VolumeKind.sdCard,
+  readOnly: readOnly,
+  totalBytes: 64 * gb,
+  freeBytes: 40 * gb,
+);
+
+StorageOverview cardOverview() => StorageOverview(
+  totalBytes: 64 * gb,
+  freeBytes: 40 * gb,
+  systemBytes: gb,
+  categories: [
+    for (final (key, size) in [
+      (StorageCategory.photos, 8),
+      (StorageCategory.videos, 12),
+      (StorageCategory.audio, 3),
+      (StorageCategory.documents, 0),
+      (StorageCategory.downloads, 0),
+      (StorageCategory.other, 0),
+    ])
+      CategoryTotal(category: key, bytes: size * gb, count: size * 10),
+  ],
+  appsMeasured: true,
+  filesMeasured: true,
+  unreadableFolders: 0,
+  durationMs: 900,
+);
+
 StorageOverview sampleOverview() {
   const sizes = {
     StorageCategory.apps: (31 * gb, 214),
@@ -444,6 +499,7 @@ StorageOverview sampleOverview() {
     filesMeasured: true,
     unreadableFolders: 0,
     durationMs: 3200,
+    downloadsPath: '$root/Download',
   );
 }
 
@@ -513,6 +569,7 @@ DuplicateResult sampleDuplicates() => DuplicateResult(
   filesRead: 12250,
   unreadable: 3,
   durationMs: 8400,
+  volumes: [internalVolume()],
 );
 
 StorageItem item(
@@ -558,8 +615,7 @@ DeleteReport sampleReport() => DeleteReport(
       reason: 'File berubah sejak dianalisis',
     ),
   ],
-  freeBefore: 11200000000,
-  freeAfter: 12200000000,
+  spaces: [SpaceChange(before: 11200000000, after: 12200000000)],
   cancelled: false,
   warnings: [],
 );
@@ -592,8 +648,9 @@ HistorySummary sampleSummary({
   failedCount: failed,
   pendingCount: pending,
   path: cache ? ShellPath.adb : null,
-  freeBefore: interrupted ? null : 11200000000,
-  freeAfter: interrupted ? null : 16960000000,
+  spaces: [
+    if (!interrupted) SpaceChange(before: 11200000000, after: 16960000000),
+  ],
 );
 
 List<HistoryEntry> sampleHistory() => [

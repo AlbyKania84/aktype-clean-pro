@@ -1,7 +1,6 @@
 package id.abukania.aktype_clean_pro
 
 import java.io.File
-import java.nio.file.Path
 
 /**
  * Penentu tunggal apakah file boleh dihapus. Dalam mode Hanya cache semua penghapusan file
@@ -57,11 +56,11 @@ class FileRemover(private val gate: DeletionGate) {
      * sebelum dihapus, bergiliran, jadi dua permintaan tidak bisa menghabiskan semua salinan.
      */
     @Synchronized
-    fun duplicate(checker: CopyChecker, root: Path, choice: CopyChoice): CopyProof {
+    fun duplicate(checker: CopyChecker, choice: CopyChoice): CopyProof {
         gate.refusal()?.let { return CopyProof(null, it) }
         val proof = checker.prove(choice)
         if (proof.problem != null) return proof
-        return CopyProof(proof.kept, file(root.resolve(choice.victim.relative).toFile()))
+        return CopyProof(proof.kept, file(choice.victim.path.toFile()))
     }
 
     /** Hanya folder kosong yang hilang; delete() menolak folder berisi. */

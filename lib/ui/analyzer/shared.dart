@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/cleaner_repository.dart';
 import '../../util/format.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -116,6 +117,10 @@ class SelectionBar extends StatelessWidget {
     );
   }
 }
+
+String readOnlyText(StorageVolumeInfo volume) =>
+    '${volume.label} hanya bisa dibaca, jadi file di dalamnya tidak bisa '
+    'dihapus.';
 
 class ModeNotice extends StatelessWidget {
   const ModeNotice({required this.onMode, super.key});

@@ -318,6 +318,35 @@ class CategoryTotal {
   int count;
 }
 
+enum VolumeKind { internal, sdCard, usb, other }
+
+/// Satu penyimpanan yang terpasang, dengan kapasitasnya sendiri.
+class StorageVolumeInfo {
+  StorageVolumeInfo({
+    required this.root,
+    required this.label,
+    required this.kind,
+    required this.readOnly,
+    required this.totalBytes,
+    required this.freeBytes,
+  });
+  String root;
+  String label;
+  VolumeKind kind;
+  bool readOnly;
+  int totalBytes;
+  int freeBytes;
+}
+
+/// Ruang kosong satu volume sebelum dan sesudah. [volume] null berarti memori
+/// internal.
+class SpaceChange {
+  SpaceChange({this.volume, required this.before, required this.after});
+  String? volume;
+  int before;
+  int after;
+}
+
 class StorageOverview {
   StorageOverview({
     required this.totalBytes,
@@ -328,17 +357,23 @@ class StorageOverview {
     required this.filesMeasured,
     required this.unreadableFolders,
     required this.durationMs,
+    this.downloadsPath,
   });
   int totalBytes;
   int freeBytes;
 
   /// Sisa kapasitas yang tidak bisa dirinci: sistem Android dan lainnya.
   int systemBytes;
+
+  /// Aplikasi hanya ada di memori internal.
   List<CategoryTotal> categories;
   bool appsMeasured;
   bool filesMeasured;
   int unreadableFolders;
   int durationMs;
+
+  /// Lokasi folder Download di volume ini, bila ada.
+  String? downloadsPath;
 }
 
 class AppUsage {
@@ -390,6 +425,7 @@ class DeletePlan {
     required this.permanentCount,
     required this.permanentBytes,
     required this.locations,
+    this.volume,
   });
   int id;
 
@@ -399,6 +435,9 @@ class DeletePlan {
   int permanentCount;
   int permanentBytes;
   List<String> locations;
+
+  /// Null berarti memori internal.
+  String? volume;
 }
 
 class DeleteReport {
@@ -408,8 +447,7 @@ class DeleteReport {
     required this.trashedCount,
     required this.trashedBytes,
     required this.failed,
-    required this.freeBefore,
-    required this.freeAfter,
+    required this.spaces,
     required this.cancelled,
     required this.warnings,
   });
@@ -418,8 +456,9 @@ class DeleteReport {
   int trashedCount;
   int trashedBytes;
   List<FailedItem> failed;
-  int freeBefore;
-  int freeAfter;
+
+  /// Satu baris per volume yang filenya dihapus.
+  List<SpaceChange> spaces;
 
   /// Benar bila pengguna menolak dialog sampah Android.
   bool cancelled;
@@ -463,6 +502,7 @@ class DuplicateResult {
     required this.filesRead,
     required this.unreadable,
     required this.durationMs,
+    required this.volumes,
   });
 
   /// Paling hemat lebih dulu, dibatasi. [totalGroups] menghitung semuanya.
@@ -472,6 +512,9 @@ class DuplicateResult {
   int filesRead;
   int unreadable;
   int durationMs;
+
+  /// Semua volume yang ikut dipindai.
+  List<StorageVolumeInfo> volumes;
 }
 
 class DuplicatePlanItem {
@@ -481,9 +524,15 @@ class DuplicatePlanItem {
     required this.bytes,
     required this.goesToTrash,
     required this.place,
+    this.volume,
+    this.keptVolume,
   });
   String path;
   String keptPath;
+
+  /// Null berarti memori internal.
+  String? volume;
+  String? keptVolume;
   int bytes;
   bool goesToTrash;
   CopyPlace place;
@@ -515,8 +564,7 @@ class HistorySummary {
     required this.pendingCount,
     this.path,
     this.finishedMs,
-    this.freeBefore,
-    this.freeAfter,
+    required this.spaces,
     this.cacheError,
   });
   int id;
@@ -544,8 +592,9 @@ class HistorySummary {
   int pendingCount;
   ShellPath? path;
   int? finishedMs;
-  int? freeBefore;
-  int? freeAfter;
+
+  /// Kosong bila tidak sempat diukur.
+  List<SpaceChange> spaces;
   String? cacheError;
 }
 
@@ -572,6 +621,8 @@ class HistoryFile {
     this.reason,
     this.expiresMs,
     this.keptPath,
+    this.volume,
+    this.keptVolume,
   });
   String path;
   int bytes;
@@ -583,6 +634,10 @@ class HistoryFile {
 
   /// Lokasi salinan yang disimpan, hanya untuk file duplikat.
   String? keptPath;
+
+  /// Volume asal file. Null berarti memori internal.
+  String? volume;
+  String? keptVolume;
 }
 
 class HistoryEntry {
@@ -685,9 +740,13 @@ abstract class CleanerHostApi {
   @async
   CleanResult? lastResult();
 
-  /// Null bila dibatalkan.
+  /// Penyimpanan yang sedang terpasang, memori internal lebih dulu.
   @async
-  StorageOverview? analyzeStorage();
+  List<StorageVolumeInfo> volumes();
+
+  /// Null bila dibatalkan. [root] harus salah satu dari [volumes].
+  @async
+  StorageOverview? analyzeStorage(String root);
   void cancelAnalysis();
   List<AppUsage> appUsage();
 
@@ -696,7 +755,7 @@ abstract class CleanerHostApi {
   List<StorageItem> listFolder(String path, StorageCategory? category);
 
   @async
-  List<StorageItem> largestFiles(int limit);
+  List<StorageItem> largestFiles(String root, int limit);
 
   @async
   DeletePlan planDelete(List<String> paths, StorageCategory? category);
@@ -734,4 +793,8 @@ abstract class CleanerHostApi {
 
   @asyncCallback
   Stream<AnalyzeProgress> analyzeProgress();
+
+  /// Kabar bahwa ada penyimpanan yang dipasang atau dilepas.
+  @asyncCallback
+  Stream<bool> volumeChanges();
 }
