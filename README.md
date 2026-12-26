@@ -4,6 +4,16 @@ Pembersih cache dan file sisa untuk HP pribadi (Android 11 ke atas). Cache semua
 aplikasi dihapus sekali tekan lewat Shizuku, ADB bawaan, atau root. Ada juga Manajer
 aplikasi untuk menghapus dan memulihkan aplikasi bawaan. Tidak untuk Play Store.
 
+APK ada di [halaman rilis](https://github.com/AlbyKania84/aktype-clean-pro/releases). Pilih
+`arm64-v8a` untuk kebanyakan HP sekarang, dan pasang di atas versi lama tanpa mencopotnya.
+
+**Baca dulu sebelum menghapus:**
+
+- Mode bawaan hanya menghapus cache. Mode Lengkap membuka penghapusan file dan aplikasi, dan
+  sebagian besar file yang dihapus di sana tidak bisa dikembalikan.
+- Menghapus aplikasi bawaan bisa membuat HP bermasalah atau gagal menyala. Datanya tidak
+  kembali walau aplikasinya dipulihkan. Cadangkan data penting dulu.
+
 ## Menjalankan
 
 ```
@@ -38,11 +48,13 @@ Kunci tanda tangan tidak ada di repo ini dan harus dicadangkan sendiri. APK dari
 tidak bisa dipasang sebagai pembaruan; aplikasi lama harus dicopot dulu, dan izinnya hilang.
 Build rilis memakai kunci debug Android di PC yang membangunnya.
 
-## Belum terbukti di HP
+## Status pengujian
 
-Versi 1.7.1 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14):
+Pemilik mencoba 1.7.1 di Poco M5s (MIUI 14, Android 13) dan menyatakan berfungsi baik, tanpa
+rincian langkahnya. Selebihnya diuji di emulator Android 17 dan lewat tes otomatis. Hasil di HP
+belum dicatat satu per satu untuk hal berikut:
 
-- Menghapus aplikasi bawaan. Emulatornya menolak (`only root can delete system app for a particular user`), jadi penghapusan yang berhasil, keadaannya setelah HP dinyalakan ulang, dan nasib pembaruan aplikasi bawaan belum pernah terlihat. Yang terbukti: penolakannya dilaporkan, aplikasi yang dipasang sendiri terhapus, dan `install-existing` memulihkan.
+- Menghapus aplikasi bawaan, keadaannya setelah HP dinyalakan ulang, dan nasib pembaruannya. Emulator menolaknya tanpa root (`only root can delete system app for a particular user`). Yang terbukti di emulator: penolakannya dilaporkan, aplikasi yang dipasang sendiri terhapus, dan `install-existing` memulihkan.
 - Penyandingan ADB bawaan dan Sambung otomatis.
 - Jalur Shizuku setelah kodenya disusun ulang di 1.4.0.
 - Jalur root. Emulatornya tidak di-root, jadi jalur ini belum pernah dijalankan sungguhan.
@@ -135,3 +147,14 @@ Versi 1.7.1 diuji di emulator Android 17. Yang belum dicoba di Poco M5s (MIUI 14
 - Angka selama menghapus hanya kenaikan ruang kosong yang terukur (`watchFreeSpace`). Tidak ada persentase dari waktu animasi.
 - Efek berhasil hanya muncul bila ada yang terhapus, ruang kosong naik, dan tidak ada yang gagal (`succeeded`).
 - Sebelum/Sesudah hanya memutar ulang hasil tersimpan.
+
+## Lisensi
+
+Hak cipta (C) 2026 Aktype Studio.
+
+Kode aplikasi ini berlisensi [GNU General Public License v3.0](LICENSE). Anda boleh memakai,
+mengubah, dan menyebarkannya, asal hasil yang disebarkan juga terbuka dengan lisensi yang sama.
+Aplikasi ini diberikan tanpa jaminan apa pun.
+
+- Daftar tingkat risiko aplikasi berasal dari [Universal Android Debloater NG](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation/blob/3ad76093ac019a39a71a0bb36c34fcd348031762/resources/assets/uad_lists.json), commit `3ad76093ac019a39a71a0bb36c34fcd348031762`, juga GPL-3.0.
+- Huruf dan pustaka lain memakai lisensinya masing-masing, ada di `assets/licenses`, `assets/fonts`, dan halaman lisensi aplikasi.
