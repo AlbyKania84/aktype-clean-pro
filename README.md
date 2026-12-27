@@ -151,7 +151,7 @@ belum dicatat satu per satu untuk hal berikut:
 - Duplikat berarti seluruh isinya sama: ukuran, lalu hash awal, tengah, dan akhir, lalu SHA-256 penuh.
 - File kosong, tautan simbolik, `Android/data`, `Android/obb`, dan tempat sampah (Android maupun galeri) dilewati.
 - Tidak ada yang tercentang otomatis. Kelompok yang semua salinannya dipilih ditolak di Kotlin.
-- Tepat sebelum menghapus, isi file dibandingkan byte demi byte dengan salinan yang disimpan. Bila salinan itu hilang, berubah, atau ternyata file yang sama, penghapusan ditolak.
+- Tepat sebelum menghapus, isi file dibandingkan byte demi byte dengan salinan yang disimpan. Bila salinan itu hilang, berubah, atau ternyata file yang sama, penghapusan ditolak. Pengecualiannya hanya kelompok yang Anda pilih semua salinannya: itu perlu dua persetujuan, dan sisi Android menolaknya bila persetujuan untuk kelompok itu tidak ada.
 - Untuk media di galeri, pemeriksaan itu dilakukan tepat sebelum permintaan ke Android. Setelah masuk sampah, salinan yang disimpan diperiksa lagi.
 - Semua jalur penghapusan bergiliran lewat `Safety.turn`.
 - Layar menampilkan 1.000 kelompok terbesar; totalnya tetap menghitung semua.
