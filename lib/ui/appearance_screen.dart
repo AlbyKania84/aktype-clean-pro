@@ -38,6 +38,11 @@ class AppearanceScreen extends StatelessWidget {
       'Gelombang menutup',
       'Cincin datang dari luar dan mengunci satu per satu.',
     ),
+    (
+      HoldEffect.warp,
+      'Lompat ruang',
+      'Bintang memanjang jadi garis dan melesat makin cepat.',
+    ),
   ];
 
   @override

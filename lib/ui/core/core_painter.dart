@@ -9,6 +9,7 @@ import 'collapse.dart';
 import 'core_motion.dart';
 import 'hold_effects.dart';
 import 'particle_mesh.dart';
+import 'warp.dart';
 
 class CorePainter extends CustomPainter {
   CorePainter({
@@ -67,6 +68,17 @@ class CorePainter extends CustomPainter {
         radius: radius,
       );
     }
+    if (effect == HoldEffect.warp) {
+      Warp.paint(
+        canvas,
+        clock: motion.warpClock,
+        held: motion.warp,
+        burst: motion.glow,
+        share: share,
+        center: center,
+        radius: radius,
+      );
+    }
     _paintBeam(canvas);
     final shake = 3.0 * motion.shake;
     canvas
@@ -112,6 +124,13 @@ class CorePainter extends CustomPainter {
           radius: radius,
         );
         ClosingWaves.paintBurst(
+          canvas,
+          burst: motion.burst,
+          center: center,
+          radius: radius,
+        );
+      case HoldEffect.warp:
+        Warp.paintBurst(
           canvas,
           burst: motion.burst,
           center: center,
@@ -196,6 +215,7 @@ class CorePainter extends CustomPainter {
   }
 
   void _paintTicks(Canvas canvas, Color accent, Color second) {
+    final warp = motion.warp;
     for (var i = 0; i < _tickCount; i++) {
       final position = i / _tickCount;
       final angle = position * math.pi * 2 - math.pi / 2;
@@ -215,12 +235,16 @@ class CorePainter extends CustomPainter {
           ? FillRing.lit(motion.press, motion.glow, i, _tickCount)
           : 0.0;
       final color = Color.lerp(
-        base,
+        Color.lerp(
+          base,
+          i % 3 == 0 ? Neon.blue : Neon.violet,
+          warp * (1 - motion.glow),
+        ),
         Neon.cyan,
         math.max(done ? motion.scan : 0, filled),
       )!;
       final dim = light * (done ? 1.0 : 1 - 0.7 * motion.scan);
-      final from = _polar(angle, _ring);
+      final from = _polar(angle, _ring * (1 + Warp.ticks * warp));
       final to = _polar(angle, _ring - length);
       canvas
         ..drawLine(from, to, _stroke(color.withValues(alpha: 0.22 * dim), 7))
@@ -263,7 +287,35 @@ class CorePainter extends CustomPainter {
 
   void _paintArcs(Canvas canvas, Color accent, Color second) {
     final spin = motion.spin;
-    _arc(canvas, _ring * 1.075, spin * 0.7, 1.5, accent);
+    final warp = motion.warp;
+    // Garis cincin memanjang melewati busur luar, jadi busurnya menyingkir.
+    if (warp < 1) {
+      _arc(
+        canvas,
+        _ring * 1.075,
+        spin * 0.7,
+        1.5,
+        accent.withValues(alpha: 1 - warp),
+      );
+    }
+    if (warp > 0) {
+      for (final (i, (color, speed)) in [
+        (Neon.violet, 1.0),
+        (Neon.blue, 1.4),
+        (Neon.magenta, 1.8),
+      ].indexed) {
+        _arc(
+          canvas,
+          _ring * (0.83 - 0.055 * i * warp),
+          2.4 + i * 2.1 - spin * 0.5 * speed,
+          1 + 1.9 * warp,
+          i == 0
+              ? Color.lerp(second, color, warp)!
+              : color.withValues(alpha: warp),
+        );
+      }
+      return;
+    }
     final squeeze = motion.squeeze.clamp(0.0, 1.0);
     final inner = motion.innerArc;
     if (inner == 0) return;

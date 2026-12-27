@@ -24,7 +24,7 @@ enum CleanMode { cacheOnly, full }
 enum AppTheme { dark, amoled, light, phone }
 
 /// Efek saat Inti ditahan.
-enum HoldEffect { collapse, ring, waves }
+enum HoldEffect { collapse, ring, waves, warp }
 
 class Look {
   Look({

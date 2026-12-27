@@ -51,7 +51,7 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
-Versi 1.15.0 (tema AMOLED, Terang, dan Ikuti HP, serta pilihan efek tekan) belum diuji di emulator atau HP. Kontras warna, semua layar utama di ketiga tema, dan contoh efek yang tidak bisa membersihkan diperiksa lewat tes otomatis. Warna layar awal sebelum aplikasi terbuka belum terbukti. Di Android 11 layar awal itu selalu gelap.
+Versi 1.15.0 (tema AMOLED, Terang, dan Ikuti HP, serta empat pilihan efek tekan) belum diuji di emulator atau HP. Kontras warna, semua layar utama di ketiga tema, dan contoh efek yang tidak bisa membersihkan diperiksa lewat tes otomatis. Warna layar awal sebelum aplikasi terbuka belum terbukti. Di Android 11 layar awal itu selalu gelap.
 
 Versi 1.14.1 (tahan Inti 2 detik, efek Runtuh ke dalam, tarik ke bawah untuk memindai, dan bilah navigasi transparan) belum diuji di emulator atau HP. Lama menahan, pembatalan, getaran, jalur pembaca layar, dan jarak isi dari bilah navigasi diperiksa lewat tes otomatis. Kelancaran efek dan bilah navigasi di MIUI belum terbukti.
 
@@ -225,7 +225,7 @@ belum dicatat satu per satu untuk hal berikut:
 ## Tampilan
 
 - Buka titik tiga > Tampilan. Tema: Gelap (bawaan), AMOLED, Terang, atau Ikuti HP.
-- Efek tekan: Runtuh ke dalam (bawaan), Cincin terisi, atau Gelombang menutup. Contohnya bisa ditahan di layar itu dan tidak membersihkan.
+- Efek tekan: Runtuh ke dalam (bawaan), Cincin terisi, Gelombang menutup, atau Lompat ruang. Contohnya bisa ditahan di layar itu dan tidak membersihkan.
 - Semua warna ada di `lib/ui/theme.dart`. Layar kunci memakai salinannya di `Appearance.kt`, dan tes memastikan keduanya sama.
 
 ## Izin aplikasi

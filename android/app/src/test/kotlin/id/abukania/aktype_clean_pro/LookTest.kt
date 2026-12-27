@@ -24,6 +24,7 @@ class LookTest {
         assertEquals(look(AppTheme.DARK), LookRules.read("SEPIA", false, "PELANGI"))
         // Pilihan Sederhana dari versi uji 1.15.0 kembali ke bawaan.
         assertEquals(look(AppTheme.DARK), LookRules.read("DARK", false, "PLAIN"))
+        assertEquals(HoldEffect.WARP, LookRules.read(null, false, "WARP").effect)
         assertEquals(Look(AppTheme.PHONE, true, HoldEffect.WAVES), LookRules.read("PHONE", true, "WAVES"))
     }
 }

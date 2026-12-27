@@ -5,6 +5,7 @@ import 'package:aktype_clean_pro/main.dart';
 import 'package:aktype_clean_pro/ui/appearance.dart';
 import 'package:aktype_clean_pro/ui/core/core_motion.dart';
 import 'package:aktype_clean_pro/ui/core/hold_effects.dart';
+import 'package:aktype_clean_pro/ui/core/warp.dart';
 import 'package:aktype_clean_pro/ui/shell/hold_core.dart';
 import 'package:aktype_clean_pro/ui/theme.dart';
 import 'package:flutter/services.dart';
@@ -261,6 +262,7 @@ void main() {
       'Runtuh ke dalam',
       'Cincin terisi',
       'Gelombang menutup',
+      'Lompat ruang',
     ].indexed) {
       await _pick(tester, name);
       expect(repository.savedLook.effect, HoldEffect.values[i]);
@@ -293,7 +295,7 @@ void main() {
     tester,
   ) async {
     final motion = CoreMotion(tester);
-    for (final effect in [HoldEffect.ring, HoldEffect.waves]) {
+    for (final effect in [HoldEffect.ring, HoldEffect.waves, HoldEffect.warp]) {
       motion
         ..effect = effect
         ..setPress(1);
@@ -308,6 +310,41 @@ void main() {
     expect(FillRing.lit(0.5, 0, 35, 72), 1);
     expect(FillRing.lit(0.5, 0, 36, 72), 0);
     await tester.pump();
+    motion.dispose();
+  });
+
+  test('Lompat ruang: bintang memanjang keluar dan tidak menutupi angka', () {
+    for (var i = 0; i < Warp.count; i++) {
+      for (final clock in [0.0, 0.7, 31.4]) {
+        final rest = Warp.star(i, clock, 0);
+        final half = Warp.star(i, clock, 0.5);
+        final full = Warp.star(i, clock, 1);
+        expect(rest.from, greaterThan(1), reason: 'di luar cincin');
+        expect(rest.length, 0);
+        expect(half.length, greaterThan(0));
+        expect(full.length, greaterThan(half.length));
+        expect(full.from, rest.from);
+        expect(full.shown, inInclusiveRange(0, 1));
+      }
+    }
+  });
+
+  testWidgets('Lompat ruang melaju menurut waktu, makin cepat saat ditahan', (
+    tester,
+  ) async {
+    final motion = CoreMotion(tester)..effect = HoldEffect.warp;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final slow = motion.warpClock;
+    motion.setPress(1);
+    await tester.pump(const Duration(seconds: 1));
+    final oneStep = motion.warpClock - slow;
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(slow, closeTo(0.09, 0.001));
+    expect(oneStep, closeTo(1.89, 0.001));
+    expect(motion.warpClock - slow - oneStep, closeTo(oneStep, 0.001));
     motion.dispose();
   });
 

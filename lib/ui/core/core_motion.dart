@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/cleaner_repository.dart' show HoldEffect;
 import 'collapse.dart';
 import 'infall.dart';
+import 'warp.dart';
 
 /// Penggerak animasi "Inti". Semua gerak memakai waktu nyata. Lama sedotan
 /// ditentukan pekerjaan sebenarnya, jadi tidak ada durasi pura-pura di sini.
@@ -95,7 +96,19 @@ class CoreMotion {
   double get hole => math.max(work, _collapsing ? _held : 0);
 
   /// Partikel biasa menyingkir selama ditahan dan kembali setelah ledakan.
-  double get orbit => 1 - (_collapsing ? 0.8 : 0.5) * _held;
+  double get orbit =>
+      1 -
+      switch (effect) {
+            HoldEffect.collapse => 0.8,
+            HoldEffect.ring || HoldEffect.waves => 0.5,
+            HoldEffect.warp => 1.0,
+          } *
+          _held;
+
+  /// Kekuatan Lompat ruang, dan jam yang menggerakkan bintangnya.
+  double get warp => effect == HoldEffect.warp ? _held : 0;
+  double get warpClock => _warpClock;
+  double _warpClock = 0;
 
   /// Busur dalam memberi tempat bagi ruas yang terkunci.
   double get innerArc => effect == HoldEffect.waves ? 1 - _held : 1;
@@ -114,7 +127,12 @@ class CoreMotion {
 
   /// Dipanggil sebelum kemajuannya kembali ke nol.
   void explode() {
-    if (!plain) _burst.forward(from: 0.001);
+    if (plain) return;
+    _burst
+      ..duration = Duration(
+        milliseconds: effect == HoldEffect.warp ? 1700 : 900,
+      )
+      ..forward(from: 0.001);
   }
 
   /// Sudut putar busur; bertambah lebih cepat selama menyedot.
@@ -213,9 +231,13 @@ class CoreMotion {
 
   void _tick(Duration elapsed) {
     final now = _base + elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    final passed = math.max(0.0, now - _time.value);
     _spin +=
-        math.max(0, now - _time.value) *
-        (1 + 2.5 * work + (_collapsing ? 9 * press * press : 0));
+        passed *
+        (1 + 2.5 * work + (_collapsing ? 9 * press * press : 0) + 3 * warp);
+    if (effect == HoldEffect.warp) {
+      _warpClock += passed * Warp.speed(warp, glow);
+    }
     field.advance(now);
     _time.value = now;
   }
