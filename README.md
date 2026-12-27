@@ -3,7 +3,7 @@
 Pembersih cache dan file sisa untuk HP pribadi (Android 11 ke atas). Cache semua
 aplikasi dihapus sekali tekan lewat Shizuku, ADB bawaan, atau root. Ada juga Manajer
 aplikasi untuk menghapus dan memulihkan aplikasi bawaan, Info HP yang menampilkan keadaan HP
-yang terukur, dan Mode Gaming. Tidak untuk Play Store.
+yang terukur, Info baterai, dan Mode Gaming. Tidak untuk Play Store.
 
 APK ada di [halaman rilis](https://github.com/AlbyKania84/aktype-clean-pro/releases). Pilih
 `arm64-v8a` untuk kebanyakan HP sekarang, dan pasang di atas versi lama tanpa mencopotnya.
@@ -51,6 +51,13 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
+Versi 1.10.0 (Info baterai) baru diuji di emulator Android 17 dan lewat tes otomatis. Yang belum terbukti di HP sungguhan:
+
+- Angka arus yang sebenarnya. Emulator selalu menjawab 900 mA, dan sebagian HP memakai satuan atau tanda yang berbeda; aturannya baru diuji lewat tes.
+- Kesehatan dari penghitung muatan. Di emulator, persen baterai diubah dengan perintah dan yang teruji adalah cara menjumlahkan arus.
+- HP Samsung (One UI), HP dengan baterai dua sel, layar lipat, dan tablet. Kodenya sudah diperiksa untuk itu dan layarnya diuji di berbagai ukuran, tetapi belum ada HP seperti itu yang dicoba.
+- Android 11 sampai 16 selain yang disebut di bawah. Baru diuji lewat tes otomatis.
+
 Versi 1.9.0 (Info HP dan Mode Gaming) baru diuji di emulator Android 17 dengan game contoh, lewat ADB bawaan, dan lewat tes otomatis. Yang belum terbukti di HP sungguhan:
 
 - Ketajaman gambar. Android 17 menolak perubahan ini dari shell, jadi cara untuk Android 12 dan 13 baru diuji lewat tes otomatis.
@@ -92,7 +99,8 @@ belum dicatat satu per satu untuk hal berikut:
 - `ShellLink.kt` bahasa antara aplikasi dan `ShellMain`, proses `app_process` untuk jalur ADB dan root.
 - `AdbClient.kt` kunci ADB, penyandingan, dan batas 127.0.0.1; `PairingService.kt` menerima kode lewat notifikasi.
 - `EmptyFolders.kt` mencari folder kosong dan memeriksanya lagi sebelum dihapus.
-- `lib/ui/device` layar Info HP; `DeviceInfo.kt`, `CpuReading.kt`, dan `BatteryInfo.kt` membaca nilainya.
+- `lib/ui/device` layar Info HP; `DeviceInfo.kt` dan `CpuReading.kt` membaca nilainya.
+- `lib/ui/battery` layar Info baterai; `BatteryInfo.kt` membaca nilainya, `BatteryRules.kt` aturan mengukur, `Charging.kt` layanan dan penyimpanan sesi.
 - `lib/ui/game` layar Mode Gaming. `GameSession.kt` alur satu sesi, `GameService.kt` layanan dan angka FPS selama main, `GameStore.kt` setelan, keadaan awal HP, dan laporan.
 - `GameRules.kt` kategori, setelan awal, dan aplikasi yang boleh ditutup; `GameShell.kt` dan `FrameReading.kt` pekerjaannya di proses shell.
 - `PhoneRoles.kt` aplikasi bawaan yang sedang dipakai HP (telepon, pesan, papan ketik, dan lainnya), dipakai Manajer aplikasi dan Mode Gaming.
@@ -154,6 +162,21 @@ belum dicatat satu per satu untuk hal berikut:
 
 - Semua nilai dibaca dari HP saat layarnya terbuka. Yang ditolak HP ditulis "Tidak dibuka oleh HP ini", tidak ditebak.
 - Tidak ada yang dikirim atau disimpan.
+
+## Info baterai
+
+- Arus, tegangan, dan suhu dibaca langsung selama layarnya terbuka. Arus adalah arus bersih di baterai, bukan keluaran pengisi daya. Satuan dan tandanya dipelajari dari bacaan HP itu sendiri.
+- Kesehatan dihitung dari pengisian yang dimulai pengguna lewat Mulai ukur: muatan yang masuk dibagi kenaikan persen. Sesi harus naik paling sedikit 40% tanpa dicabut, dan persentase baru tampil setelah tiga sesi yang sah.
+- Muatan diambil dari penghitung baterai bila terbukti sungguhan, selain itu dari jumlah arus. Hasil di luar 30 sampai 130% kapasitas saat baru dibuang.
+- Selama mengukur, layanan berjalan paling lama 12 jam dengan pemberitahuan, dan berhenti sendiri bila dicabut, penuh, atau persennya tidak naik 45 menit.
+- HP dengan baterai dua sel bisa melaporkan arus satu sel saja, sehingga hasilnya sekitar separuh. Layarnya memberi tahu bila hasilnya mencurigakan seperti itu.
+- Catatan baterai Android ("Menurut Android") hanya tampil bila ada jalur pembersih, dan hanya dibaca.
+
+## Samsung dan HP lain
+
+- Knox, Folder Aman, peluncur One UI, dan penyedia kontak serta media Samsung selalu dikunci di Manajer aplikasi, apa pun isi daftar risikonya.
+- Good Lock dan aplikasi lain buatan Samsung dianggap bagian dari HP, jadi tidak ditutup oleh Mode Gaming.
+- [Auto Blocker](https://www.samsung.com/us/support/answer/ANS10003636) di One UI menolak APK dari luar toko, jadi harus dimatikan dulu untuk memasang aplikasi ini. Itu menurunkan perlindungan HP; nyalakan lagi setelah selesai. Pengaruhnya pada ADB bawaan belum diuji.
 
 ## Mode Gaming
 
