@@ -6,6 +6,7 @@ import '../../data/cleaner_repository.dart';
 import '../device/device_text.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'fps_look_screen.dart';
 import 'game_picker_screen.dart';
 import 'game_report_screen.dart';
 import 'game_ring.dart';
@@ -192,6 +193,26 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (mounted) await _load();
   }
 
+  /// Bisa dibuka selagi game berjalan; perubahannya langsung berlaku.
+  Future<void> _openLook(GameEntry game) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => FpsLookScreen(
+          repository: _repository,
+          game: game,
+          onSettings: (_) {},
+        ),
+      ),
+    );
+    if (!mounted) return;
+    try {
+      final overview = await _repository.gameOverview();
+      if (mounted) setState(() => _overview = overview);
+    } on CleanerException {
+      // Baris lamanya tetap ditampilkan.
+    }
+  }
+
   Future<void> _openReport(String packageName) async {
     final game = _games.where((g) => g.packageName == packageName).firstOrNull;
     final measure = await Navigator.of(context).push<bool>(
@@ -310,6 +331,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               const SizedBox(height: 12),
               _categories(game),
               ..._rows(game, status),
+              FpsLookRow(
+                on: game.settings.overlay,
+                allowed: overview.overlayAllowed,
+                onTap: () => _openLook(game),
+              ),
               if (game.lastPlayedMs != null && !_busy)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),

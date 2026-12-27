@@ -106,6 +106,12 @@ abstract interface class CleanerRepository {
   Future<void> endGame();
   Future<GameReports> gameReports(String packageName);
   Future<void> openOverlaySettings();
+  Future<FpsLook> fpsLook();
+  Future<FpsLook> saveFpsLook(FpsLook look);
+  Future<FpsLook> resetFpsLook();
+
+  /// Digambar oleh kode yang sama dengan tampilan di atas game.
+  Future<Uint8List> fpsPreview(FpsLook look, double fps, int tenthsCelsius);
   Future<String?> retryGameRestore();
 
   /// Keadaan sekarang dikirim segera setelah didengarkan.
@@ -306,6 +312,16 @@ class AndroidCleanerRepository implements CleanerRepository {
       _guard(() => _api.gameReports(packageName));
   @override
   Future<void> openOverlaySettings() => _guard(_api.openOverlaySettings);
+  @override
+  Future<FpsLook> fpsLook() => _guard(_api.fpsLook);
+  @override
+  Future<FpsLook> saveFpsLook(FpsLook look) =>
+      _guard(() => _api.saveFpsLook(look));
+  @override
+  Future<FpsLook> resetFpsLook() => _guard(_api.resetFpsLook);
+  @override
+  Future<Uint8List> fpsPreview(FpsLook look, double fps, int tenthsCelsius) =>
+      _guard(() => _api.fpsPreview(look, fps, tenthsCelsius));
   @override
   Future<String?> retryGameRestore() => _guard(_api.retryGameRestore);
   @override

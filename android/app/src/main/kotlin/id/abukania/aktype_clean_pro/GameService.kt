@@ -8,21 +8,15 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
-import android.view.Gravity
-import android.view.WindowManager
-import android.widget.TextView
-import java.util.Locale
 
 /** Menjaga sesi tetap hidup selama main. Alurnya ada di [GameSession]. */
 class GameService : Service() {
     private val gaming by lazy { Gaming.of(this) }
-    private val overlay by lazy { GameOverlay(this) }
+    private val overlay by lazy { FpsOverlay(this, gaming.store::fpsLook, gaming.store::dragFps) }
     private var listening: AutoCloseable? = null
     private var shown: GamePhase? = null
 
@@ -90,6 +84,11 @@ class GameService : Service() {
             .build()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        overlay.place()
+    }
+
     override fun onDestroy() {
         listening?.close()
         overlay.hide()
@@ -100,57 +99,5 @@ class GameService : Service() {
         const val ACTION_END = "selesai"
         const val CHANNEL = "mode_gaming"
         const val ID = 42
-    }
-}
-
-/** Angka kecil di pojok layar. Tidak menerima sentuhan, dan selalu di bawah notifikasi. */
-private class GameOverlay(private val context: Context) {
-    private val windows = context.getSystemService(WindowManager::class.java)
-    private var view: TextView? = null
-
-    fun show(fps: Double?, tenthsCelsius: Long?) {
-        val view = view ?: create()?.also { view = it } ?: return
-        view.text = listOfNotNull(
-            if (fps == null) "– FPS" else "${Math.round(fps)} FPS",
-            tenthsCelsius?.let { String.format(Locale.ROOT, "%d °C", Math.round(it / 10.0)) },
-        ).joinToString("   ")
-    }
-
-    private fun create(): TextView? {
-        val density = context.resources.displayMetrics.density
-        fun px(dp: Int) = (dp * density).toInt()
-        val view = TextView(context).apply {
-            setTextColor(0xFFF3F7FF.toInt())
-            textSize = 15f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            setPadding(px(12), px(6), px(12), px(6))
-            background = GradientDrawable().apply {
-                setColor(0xFF04060C.toInt())
-                cornerRadius = px(10).toFloat()
-            }
-        }
-        val place = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = px(24)
-            y = px(20)
-            // Di atas 0,8 Android memblokir sentuhan ke game di bawahnya.
-            alpha = 0.8f
-        }
-        return try {
-            windows.addView(view, place)
-            view
-        } catch (_: RuntimeException) {
-            null // Izinnya baru saja dicabut.
-        }
-    }
-
-    fun hide() {
-        view?.let { runCatching { windows.removeView(it) } }
-        view = null
     }
 }

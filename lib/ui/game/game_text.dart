@@ -152,3 +152,72 @@ class GameChip extends StatelessWidget {
     ),
   );
 }
+
+/// Baris saklar dengan penjelasan.
+class GameSwitch extends StatelessWidget {
+  const GameSwitch({
+    required this.title,
+    required this.detail,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+  final String title;
+  final String detail;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: Neon.line)),
+    ),
+    child: SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title, style: Theme.of(context).textTheme.bodyLarge),
+      subtitle: Text(detail, style: Theme.of(context).textTheme.bodyMedium),
+      activeThumbColor: Neon.cyan,
+      activeTrackColor: Neon.cyan.withValues(alpha: 0.2),
+      inactiveThumbColor: Neon.textSoft,
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? Neon.cyan : Neon.textSoft,
+      ),
+      value: value,
+      onChanged: onChanged,
+    ),
+  );
+}
+
+/// Baris yang membuka halaman tampilan FPS.
+class FpsLookRow extends StatelessWidget {
+  const FpsLookRow({
+    required this.on,
+    required this.allowed,
+    required this.onTap,
+    super.key,
+  });
+  final bool on;
+  final bool allowed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Row(
+      children: [
+        Expanded(
+          child: InfoLine(
+            label: 'Tampilan FPS',
+            value: !on
+                ? 'Mati'
+                : allowed
+                ? 'Menyala'
+                : 'Menunggu izin',
+          ),
+        ),
+        const Icon(Icons.chevron_right, color: Neon.textSoft),
+      ],
+    ),
+  );
+}

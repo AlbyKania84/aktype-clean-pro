@@ -9,6 +9,7 @@ import 'package:aktype_clean_pro/ui/battery/battery_screen.dart';
 import 'package:aktype_clean_pro/ui/cleaner_view_model.dart';
 import 'package:aktype_clean_pro/ui/details_screen.dart';
 import 'package:aktype_clean_pro/ui/device/device_screen.dart';
+import 'package:aktype_clean_pro/ui/game/fps_look_screen.dart';
 import 'package:aktype_clean_pro/ui/game/game_report_screen.dart';
 import 'package:aktype_clean_pro/ui/game/game_screen.dart';
 import 'package:aktype_clean_pro/ui/history_screen.dart';
@@ -51,7 +52,7 @@ final Map<String, _Build> _pages = {
   'Riwayat': (_, model) => HistoryScreen(model: model),
   'Dukung': (repository, _) => SupportScreen(repository: repository),
   'Tentang': (repository, _) =>
-      AboutScreen(version: '1.10.1', onSupport: () {}, repository: repository),
+      AboutScreen(version: '1.11.0', onSupport: () {}, repository: repository),
   'Analisis': (repository, _) => OverviewScreen(
     repository: repository,
     onPermissions: () async {},
@@ -71,6 +72,15 @@ final Map<String, _Build> _pages = {
     cacheOnly: () => false,
     onMode: () async {},
     onPermissions: () async {},
+  ),
+  'Tampilan FPS': (repository, _) => FpsLookScreen(
+    repository: repository,
+    game: GameEntry(
+      packageName: 'g.Uji',
+      label: 'Mobile Legends: Bang Bang',
+      settings: repository.gameSettings.values.first,
+    ),
+    onSettings: (_) {},
   ),
   'HP bermasalah': (_, _) => const TroubleScreen(),
   'Info HP': (repository, _) => DeviceScreen(repository: repository),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/cleaner_repository.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'fps_look_screen.dart';
 import 'game_picker_screen.dart';
 import 'game_text.dart';
 
@@ -77,7 +78,6 @@ class _GameSettingsScreenState extends State<GameSettingsScreen>
     bool? closeApps,
     bool? performance,
     bool? saverOff,
-    bool? overlay,
   }) => _guard(() async {
     final saved = await _repository.saveGameSettings(
       widget.game.packageName,
@@ -89,16 +89,27 @@ class _GameSettingsScreenState extends State<GameSettingsScreen>
         closeApps: closeApps ?? _settings.closeApps,
         performance: performance ?? _settings.performance,
         saverOff: saverOff ?? _settings.saverOff,
-        overlay: overlay ?? _settings.overlay,
+        overlay: _settings.overlay,
       ),
     );
     if (mounted) setState(() => _settings = saved);
   });
 
-  Future<void> _setOverlay(bool on) async {
-    await _save(overlay: on);
-    if (on && !_overlayAllowed) await _repository.openOverlaySettings();
-  }
+  Future<void> _openLook() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => FpsLookScreen(
+        repository: _repository,
+        game: GameEntry(
+          packageName: widget.game.packageName,
+          label: widget.game.label,
+          settings: _settings,
+        ),
+        onSettings: (saved) {
+          if (mounted) setState(() => _settings = saved);
+        },
+      ),
+    ),
+  );
 
   Future<void> _chooseCategory() async {
     final chosen = await showModalBottomSheet<GameCategory>(
@@ -219,40 +230,29 @@ class _GameSettingsScreenState extends State<GameSettingsScreen>
               style: text.bodyMedium,
             ),
             const SizedBox(height: 14),
-            _Switch(
+            GameSwitch(
               title: 'Tutup aplikasi latar',
               detail: 'Memberi game lebih banyak RAM',
               value: _settings.closeApps,
               onChanged: (on) => _save(closeApps: on),
             ),
-            _Switch(
+            GameSwitch(
               title: 'Mode performa Android',
               detail: 'Hanya berpengaruh di game yang mendukung',
               value: _settings.performance,
               onChanged: (on) => _save(performance: on),
             ),
-            _Switch(
+            GameSwitch(
               title: 'Matikan penghemat baterai',
               detail: 'Menyala lagi setelah selesai main',
               value: _settings.saverOff,
               onChanged: (on) => _save(saverOff: on),
             ),
-            _Switch(
-              title: 'Tampilkan FPS dan suhu',
-              detail: 'Suhu baterai, kecil di pojok layar saat main',
-              value: _settings.overlay,
-              onChanged: _setOverlay,
+            FpsLookRow(
+              on: _settings.overlay,
+              allowed: _overlayAllowed,
+              onTap: _openLook,
             ),
-            if (_settings.overlay && !_overlayAllowed) ...[
-              Notice(
-                text:
-                    'Izin tampil di atas aplikasi lain belum diberikan, jadi '
-                    'angkanya belum muncul.',
-                action: 'Buka izin',
-                onTap: _repository.openOverlaySettings,
-              ),
-              const SizedBox(height: 14),
-            ],
             const Divider(color: Neon.line, height: 1),
             const SizedBox(height: 16),
             Text('Tidak pernah ditutup', style: text.bodyLarge),
@@ -305,38 +305,4 @@ class _GameSettingsScreenState extends State<GameSettingsScreen>
       ),
     );
   }
-}
-
-class _Switch extends StatelessWidget {
-  const _Switch({
-    required this.title,
-    required this.detail,
-    required this.value,
-    required this.onChanged,
-  });
-  final String title;
-  final String detail;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: Neon.line)),
-    ),
-    child: SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(title, style: Theme.of(context).textTheme.bodyLarge),
-      subtitle: Text(detail, style: Theme.of(context).textTheme.bodyMedium),
-      activeThumbColor: Neon.cyan,
-      activeTrackColor: Neon.cyan.withValues(alpha: 0.2),
-      inactiveThumbColor: Neon.textSoft,
-      trackOutlineColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            states.contains(WidgetState.selected) ? Neon.cyan : Neon.textSoft,
-      ),
-      value: value,
-      onChanged: onChanged,
-    ),
-  );
 }

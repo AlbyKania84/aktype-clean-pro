@@ -365,6 +365,15 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ownUri),
     )
 
+    override fun fpsLook(): FpsLook = gaming.store.fpsLook()
+
+    override fun saveFpsLook(look: FpsLook): FpsLook = gaming.store.saveFpsLook(look)
+
+    override fun resetFpsLook(): FpsLook = gaming.store.saveFpsLook(FpsRules.start())
+
+    override fun fpsPreview(look: FpsLook, fps: Double, tenthsCelsius: Long): ByteArray =
+        FpsPainter.preview(this, look, fps, tenthsCelsius)
+
     override suspend fun retryGameRestore(): String? = gaming.recover(mayEnable = true)
 
     override fun gameStatus(sink: CleanerApiPigeonEventSink<GameStatus>): AutoCloseable = gaming.listen(sink::success)

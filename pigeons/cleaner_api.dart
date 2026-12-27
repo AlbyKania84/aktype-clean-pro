@@ -1105,6 +1105,42 @@ class GameOverview {
   String? restoreProblem;
 }
 
+enum FpsSpot { topLeft, topCenter, topRight, bottomLeft, bottomRight, dragged }
+
+/// Tampilan FPS di atas game, sama untuk semua game.
+class FpsLook {
+  FpsLook({
+    required this.size,
+    required this.opacity,
+    required this.temperature,
+    required this.locked,
+    required this.portrait,
+    required this.landscape,
+    this.portraitX,
+    this.portraitY,
+    this.landscapeX,
+    this.landscapeY,
+  });
+
+  /// 0 kecil, 1 sedang, 2 besar.
+  int size;
+
+  /// Persen, 30 sampai 80.
+  int opacity;
+  bool temperature;
+
+  /// Semua sentuhan tembus ke game, jadi tidak bisa digeser.
+  bool locked;
+  FpsSpot portrait;
+  FpsSpot landscape;
+
+  /// Hasil geseran terakhir, 0 sampai 1 dari ruang yang tersisa.
+  double? portraitX;
+  double? portraitY;
+  double? landscapeX;
+  double? landscapeY;
+}
+
 /// Keadaan sebelum mulai. Null berarti tidak terbaca.
 class GameCheck {
   GameCheck({this.backgroundApps, this.performance, required this.freeRam});
@@ -1387,6 +1423,14 @@ abstract class CleanerHostApi {
   @async
   GameReports gameReports(String packageName);
   void openOverlaySettings();
+  FpsLook fpsLook();
+
+  /// Langsung berlaku pada tampilan yang sedang menyala.
+  FpsLook saveFpsLook(FpsLook look);
+  FpsLook resetFpsLook();
+
+  /// Gambar PNG tembus pandang dari kode yang menggambar tampilan aslinya.
+  Uint8List fpsPreview(FpsLook look, double fps, int tenthsCelsius);
 
   /// Null bila setelan HP dari sesi lama sudah kembali.
   @async

@@ -307,11 +307,118 @@ void main() {
   testWidgets('izin tampil diminta hanya saat FPS dinyalakan', (tester) async {
     final fake = await settings(tester);
     expect(fake.gameCalls, isEmpty);
-    await _scrollTo(tester, find.text('Tampilkan FPS dan suhu'));
-    await tester.tap(find.text('Tampilkan FPS dan suhu'));
+    await _scrollTo(tester, find.text('Tampilan FPS'));
+    await tester.tap(find.text('Tampilan FPS'));
+    await run(tester, 800);
+    await tester.tap(find.text('Tampilkan saat main'));
     await run(tester, 300);
     expect(fake.gameCalls, ['izin tampil']);
     expect(fake.gameSettings[_ml]!.overlay, isTrue);
+    await tester.tap(find.text('Buka izin'));
+    expect(fake.gameCalls, ['izin tampil', 'izin tampil']);
+    await tester.pageBack();
+    await run(tester, 800);
+    // Setelan game yang disimpan sesudahnya tidak mematikannya lagi.
+    await _scrollTo(tester, find.text('Tutup aplikasi latar'));
+    await tester.tap(find.text('Tutup aplikasi latar'));
+    await run(tester, 300);
+    expect(fake.gameSettings[_ml]!.overlay, isTrue);
+  });
+
+  // Tampilan FPS
+
+  Future<FakeRepository> look(
+    WidgetTester tester, [
+    FakeRepository? repository,
+  ]) async {
+    final fake = await _open(tester, repository);
+    await _scrollTo(tester, find.text('Tampilan FPS'));
+    await tester.tap(find.text('Tampilan FPS'));
+    await run(tester, 800);
+    return fake;
+  }
+
+  testWidgets('tampilan FPS: tiap pilihan tersimpan dan contohnya ikut', (
+    tester,
+  ) async {
+    final fake = await look(tester);
+    await shot(tester, '111_fps_atur');
+    expect(find.textContaining('Contoh'), findsOneWidget);
+    await _scrollTo(tester, find.text('Sedang'));
+    await tester.tap(find.text('Sedang'));
+    await run(tester, 200);
+    expect((fake.look.size, fake.previewed!.size), (1, 1));
+    await _scrollTo(tester, find.text('FPS dan suhu'));
+    await tester.tap(find.text('FPS dan suhu'));
+    await run(tester, 200);
+    expect(fake.look.temperature, isTrue);
+    await _scrollTo(tester, find.text('Kanan atas'));
+    await tester.tap(find.text('Kanan atas'));
+    await run(tester, 200);
+    expect(
+      (fake.look.portrait, fake.look.landscape),
+      (FpsSpot.topRight, FpsSpot.topRight),
+    );
+    await _scrollTo(tester, find.text('Kunci posisi'));
+    await tester.tap(find.text('Kunci posisi'));
+    await run(tester, 200);
+    expect(fake.look.locked, isTrue);
+    expect(find.textContaining('tembus ke game'), findsOneWidget);
+    await shot(tester, '112_fps_atur_bawah');
+    await _scrollTo(tester, find.text('Kembalikan ke awal'));
+    await tester.tap(find.text('Kembalikan ke awal'));
+    await run(tester, 200);
+    expect(fake.look, FakeRepository.firstLook());
+  });
+
+  testWidgets('tampilan FPS: transparansi disimpan saat geseran dilepas', (
+    tester,
+  ) async {
+    final fake = await look(tester);
+    await _scrollTo(tester, find.byType(Slider));
+    expect(find.text('40%'), findsOneWidget);
+    await tester.drag(find.byType(Slider), const Offset(600, 0));
+    await run(tester, 200);
+    expect(find.text('70%'), findsOneWidget);
+    expect((fake.look.opacity, fake.previewed!.opacity), (30, 30));
+  });
+
+  testWidgets(
+    'tampilan FPS: hasil geser bisa dipilih lagi dan tidak tertimpa',
+    (tester) async {
+      final fake = await look(tester);
+      await _scrollTo(tester, find.text('Hasil geser'));
+      await tester.tap(find.text('Hasil geser'));
+      await run(tester, 200);
+      expect(fake.look.landscape, FpsSpot.topLeft);
+      // Digeser di dalam game selagi halaman ini terbuka.
+      fake.look = FakeRepository.firstLook()
+        ..landscape = FpsSpot.dragged
+        ..landscapeX = 0.4
+        ..landscapeY = 0.2;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await run(tester, 200);
+      await tester.tap(find.text('Kiri bawah'));
+      await run(tester, 200);
+      expect(fake.look.landscape, FpsSpot.bottomLeft);
+      expect(fake.look.landscapeX, 0.4);
+      await tester.tap(find.text('Hasil geser'));
+      await run(tester, 200);
+      expect(fake.look.landscape, FpsSpot.dragged);
+      // Tegak belum pernah digeser, jadi tetap di sudutnya.
+      expect(fake.look.portrait, FpsSpot.bottomLeft);
+    },
+  );
+
+  testWidgets('tampilan FPS bisa diatur selagi game berjalan', (tester) async {
+    final fake = await _open(tester);
+    fake.emitGame(_status(GamePhase.playing, closed: 3));
+    await run(tester, 300);
+    await _scrollTo(tester, find.text('Tampilan FPS'));
+    await tester.tap(find.text('Tampilan FPS'));
+    await run(tester, 800);
+    expect(find.text('Tampilkan saat main'), findsOneWidget);
   });
 
   testWidgets('daftar yang dijaga bisa diubah kecuali telepon', (tester) async {

@@ -57,6 +57,19 @@ class GameStore(private val keys: KeyStore) {
         return settings(packageName)
     }
 
+    // Tampilan FPS
+
+    fun fpsLook(): FpsLook = read("tampilan_fps")?.let(FpsRules::decode) ?: FpsRules.start()
+
+    fun saveFpsLook(look: FpsLook): FpsLook {
+        keys.put("tampilan_fps", FpsRules.encode(FpsRules.tidy(look)))
+        return fpsLook()
+    }
+
+    fun dragFps(wide: Boolean, at: FpsPlace) {
+        saveFpsLook(FpsRules.dragged(fpsLook(), wide, at))
+    }
+
     // Tidak pernah ditutup
 
     val kept: Set<String> get() = GameRules.keptFromStart.toSet() - list("dilepas").toSet() + list("dijaga")

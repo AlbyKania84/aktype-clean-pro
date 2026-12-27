@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:aktype_clean_pro/data/cleaner_repository.dart';
@@ -409,6 +410,35 @@ class FakeRepository implements CleanerRepository {
       reports[packageName] ?? GameReports();
   @override
   Future<void> openOverlaySettings() async => gameCalls.add('izin tampil');
+
+  FpsLook look = firstLook();
+  FpsLook? previewed;
+  static FpsLook firstLook() => FpsLook(
+    size: 0,
+    opacity: 60,
+    temperature: false,
+    locked: false,
+    portrait: FpsSpot.topLeft,
+    landscape: FpsSpot.topLeft,
+  );
+  @override
+  Future<FpsLook> fpsLook() async => look;
+  @override
+  Future<FpsLook> saveFpsLook(FpsLook next) async => look = next;
+  @override
+  Future<FpsLook> resetFpsLook() async => look = firstLook();
+  @override
+  Future<Uint8List> fpsPreview(
+    FpsLook next,
+    double fps,
+    int tenthsCelsius,
+  ) async {
+    previewed = next;
+    return base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+  }
+
   @override
   Future<String?> retryGameRestore() async {
     gameCalls.add('kembalikan');

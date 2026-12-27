@@ -809,6 +809,23 @@ enum class GameModeResult(val raw: Int) {
   }
 }
 
+enum class FpsSpot(val raw: Int) {
+  TOP_LEFT(0),
+  TOP_CENTER(1),
+  TOP_RIGHT(2),
+  BOTTOM_LEFT(3),
+  BOTTOM_RIGHT(4),
+  DRAGGED(5);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): FpsSpot? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class StorageInfo (
   val totalBytes: Long,
@@ -3975,6 +3992,87 @@ data class GameOverview (
 }
 
 /**
+ * Tampilan FPS di atas game, sama untuk semua game.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class FpsLook (
+  /** 0 kecil, 1 sedang, 2 besar. */
+  val size: Long,
+  /** Persen, 30 sampai 80. */
+  val opacity: Long,
+  val temperature: Boolean,
+  /** Semua sentuhan tembus ke game, jadi tidak bisa digeser. */
+  val locked: Boolean,
+  val portrait: FpsSpot,
+  val landscape: FpsSpot,
+  /** Hasil geseran terakhir, 0 sampai 1 dari ruang yang tersisa. */
+  val portraitX: Double? = null,
+  val portraitY: Double? = null,
+  val landscapeX: Double? = null,
+  val landscapeY: Double? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): FpsLook {
+      val size = pigeonVar_list[0] as Long
+      val opacity = pigeonVar_list[1] as Long
+      val temperature = pigeonVar_list[2] as Boolean
+      val locked = pigeonVar_list[3] as Boolean
+      val portrait = pigeonVar_list[4] as FpsSpot
+      val landscape = pigeonVar_list[5] as FpsSpot
+      val portraitX = pigeonVar_list[6] as Double?
+      val portraitY = pigeonVar_list[7] as Double?
+      val landscapeX = pigeonVar_list[8] as Double?
+      val landscapeY = pigeonVar_list[9] as Double?
+      return FpsLook(size, opacity, temperature, locked, portrait, landscape, portraitX, portraitY, landscapeX, landscapeY)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      size,
+      opacity,
+      temperature,
+      locked,
+      portrait,
+      landscape,
+      portraitX,
+      portraitY,
+      landscapeX,
+      landscapeY,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as FpsLook
+    return CleanerApiPigeonUtils.deepEquals(this.size, other.size) && CleanerApiPigeonUtils.deepEquals(this.opacity, other.opacity) && CleanerApiPigeonUtils.deepEquals(this.temperature, other.temperature) && CleanerApiPigeonUtils.deepEquals(this.locked, other.locked) && CleanerApiPigeonUtils.deepEquals(this.portrait, other.portrait) && CleanerApiPigeonUtils.deepEquals(this.landscape, other.landscape) && CleanerApiPigeonUtils.deepEquals(this.portraitX, other.portraitX) && CleanerApiPigeonUtils.deepEquals(this.portraitY, other.portraitY) && CleanerApiPigeonUtils.deepEquals(this.landscapeX, other.landscapeX) && CleanerApiPigeonUtils.deepEquals(this.landscapeY, other.landscapeY)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.size)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.opacity)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.temperature)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.locked)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.portrait)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.landscape)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.portraitX)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.portraitY)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.landscapeX)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.landscapeY)
+    return result
+  }
+  override fun toString(): String {
+    return "FpsLook(size=$size, opacity=$opacity, temperature=$temperature, locked=$locked, portrait=$portrait, landscape=$landscape, portraitX=$portraitX, portraitY=$portraitY, landscapeX=$landscapeX, landscapeY=$landscapeY)"
+  }
+}
+
+/**
  * Keadaan sebelum mulai. Null berarti tidak terbaca.
  *
  * Generated class from Pigeon that represents data sent in messages.
@@ -4345,286 +4443,296 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
         }
       }
       146.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          StorageInfo.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          FpsSpot.ofRaw(it.toInt())
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FolderSize.fromList(it)
+          StorageInfo.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppCache.fromList(it)
+          FolderSize.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          JunkFile.fromList(it)
+          AppCache.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PermissionStatus.fromList(it)
+          JunkFile.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScanResult.fromList(it)
+          PermissionStatus.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CleanRequest.fromList(it)
+          ScanResult.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FailedItem.fromList(it)
+          CleanRequest.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FolderChange.fromList(it)
+          FailedItem.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppChange.fromList(it)
+          FolderChange.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          KindChange.fromList(it)
+          AppChange.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CleanResult.fromList(it)
+          KindChange.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ConnectionTest.fromList(it)
+          CleanResult.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WorkProgress.fromList(it)
+          ConnectionTest.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalyzeProgress.fromList(it)
+          WorkProgress.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CategoryTotal.fromList(it)
+          AnalyzeProgress.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StorageVolumeInfo.fromList(it)
+          CategoryTotal.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SpaceChange.fromList(it)
+          StorageVolumeInfo.fromList(it)
         }
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StorageOverview.fromList(it)
+          SpaceChange.fromList(it)
         }
       }
       165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppUsage.fromList(it)
+          StorageOverview.fromList(it)
         }
       }
       166.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StorageItem.fromList(it)
+          AppUsage.fromList(it)
         }
       }
       167.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeletePlan.fromList(it)
+          StorageItem.fromList(it)
         }
       }
       168.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeleteReport.fromList(it)
+          DeletePlan.fromList(it)
         }
       }
       169.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicateCopy.fromList(it)
+          DeleteReport.fromList(it)
         }
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicateGroup.fromList(it)
+          DuplicateCopy.fromList(it)
         }
       }
       171.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicateResult.fromList(it)
+          DuplicateGroup.fromList(it)
         }
       }
       172.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicatePlanItem.fromList(it)
+          DuplicateResult.fromList(it)
         }
       }
       173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicatePlan.fromList(it)
+          DuplicatePlanItem.fromList(it)
         }
       }
       174.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ManagedApp.fromList(it)
+          DuplicatePlan.fromList(it)
         }
       }
       175.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ManagedApps.fromList(it)
+          ManagedApp.fromList(it)
         }
       }
       176.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppActionItem.fromList(it)
+          ManagedApps.fromList(it)
         }
       }
       177.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppActionReport.fromList(it)
+          AppActionItem.fromList(it)
         }
       }
       178.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistorySummary.fromList(it)
+          AppActionReport.fromList(it)
         }
       }
       179.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistoryApp.fromList(it)
+          HistorySummary.fromList(it)
         }
       }
       180.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistoryFile.fromList(it)
+          HistoryApp.fromList(it)
         }
       }
       181.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistoryEntry.fromList(it)
+          HistoryFile.fromList(it)
         }
       }
       182.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistoryList.fromList(it)
+          HistoryEntry.fromList(it)
         }
       }
       183.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CpuCoreInfo.fromList(it)
+          HistoryList.fromList(it)
         }
       }
       184.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CameraInfo.fromList(it)
+          CpuCoreInfo.fromList(it)
         }
       }
       185.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceDetails.fromList(it)
+          CameraInfo.fromList(it)
         }
       }
       186.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CpuLive.fromList(it)
+          DeviceDetails.fromList(it)
         }
       }
       187.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          MemoryLive.fromList(it)
+          CpuLive.fromList(it)
         }
       }
       188.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BatteryLive.fromList(it)
+          MemoryLive.fromList(it)
         }
       }
       189.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ChargeRun.fromList(it)
+          BatteryLive.fromList(it)
         }
       }
       190.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ChargeRunning.fromList(it)
+          ChargeRun.fromList(it)
         }
       }
       191.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BatteryHealth.fromList(it)
+          ChargeRunning.fromList(it)
         }
       }
       192.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          LearnedBattery.fromList(it)
+          BatteryHealth.fromList(it)
         }
       }
       193.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DisplayLive.fromList(it)
+          LearnedBattery.fromList(it)
         }
       }
       194.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SensorLive.fromList(it)
+          DisplayLive.fromList(it)
         }
       }
       195.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GameSettings.fromList(it)
+          SensorLive.fromList(it)
         }
       }
       196.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GameEntry.fromList(it)
+          GameSettings.fromList(it)
         }
       }
       197.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GameApp.fromList(it)
+          GameEntry.fromList(it)
         }
       }
       198.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GameOverview.fromList(it)
+          GameApp.fromList(it)
         }
       }
       199.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GameCheck.fromList(it)
+          GameOverview.fromList(it)
         }
       }
       200.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GameStatus.fromList(it)
+          FpsLook.fromList(it)
         }
       }
       201.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          GameReport.fromList(it)
+          GameCheck.fromList(it)
         }
       }
       202.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameStatus.fromList(it)
+        }
+      }
+      203.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameReport.fromList(it)
+        }
+      }
+      204.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           GameReports.fromList(it)
         }
@@ -4702,232 +4810,240 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
         stream.write(145)
         writeValue(stream, value.raw.toLong())
       }
-      is StorageInfo -> {
+      is FpsSpot -> {
         stream.write(146)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is FolderSize -> {
+      is StorageInfo -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is AppCache -> {
+      is FolderSize -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is JunkFile -> {
+      is AppCache -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is PermissionStatus -> {
+      is JunkFile -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is ScanResult -> {
+      is PermissionStatus -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is CleanRequest -> {
+      is ScanResult -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is FailedItem -> {
+      is CleanRequest -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is FolderChange -> {
+      is FailedItem -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is AppChange -> {
+      is FolderChange -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is KindChange -> {
+      is AppChange -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is CleanResult -> {
+      is KindChange -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is ConnectionTest -> {
+      is CleanResult -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is WorkProgress -> {
+      is ConnectionTest -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is AnalyzeProgress -> {
+      is WorkProgress -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is CategoryTotal -> {
+      is AnalyzeProgress -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is StorageVolumeInfo -> {
+      is CategoryTotal -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is SpaceChange -> {
+      is StorageVolumeInfo -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is StorageOverview -> {
+      is SpaceChange -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is AppUsage -> {
+      is StorageOverview -> {
         stream.write(165)
         writeValue(stream, value.toList())
       }
-      is StorageItem -> {
+      is AppUsage -> {
         stream.write(166)
         writeValue(stream, value.toList())
       }
-      is DeletePlan -> {
+      is StorageItem -> {
         stream.write(167)
         writeValue(stream, value.toList())
       }
-      is DeleteReport -> {
+      is DeletePlan -> {
         stream.write(168)
         writeValue(stream, value.toList())
       }
-      is DuplicateCopy -> {
+      is DeleteReport -> {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is DuplicateGroup -> {
+      is DuplicateCopy -> {
         stream.write(170)
         writeValue(stream, value.toList())
       }
-      is DuplicateResult -> {
+      is DuplicateGroup -> {
         stream.write(171)
         writeValue(stream, value.toList())
       }
-      is DuplicatePlanItem -> {
+      is DuplicateResult -> {
         stream.write(172)
         writeValue(stream, value.toList())
       }
-      is DuplicatePlan -> {
+      is DuplicatePlanItem -> {
         stream.write(173)
         writeValue(stream, value.toList())
       }
-      is ManagedApp -> {
+      is DuplicatePlan -> {
         stream.write(174)
         writeValue(stream, value.toList())
       }
-      is ManagedApps -> {
+      is ManagedApp -> {
         stream.write(175)
         writeValue(stream, value.toList())
       }
-      is AppActionItem -> {
+      is ManagedApps -> {
         stream.write(176)
         writeValue(stream, value.toList())
       }
-      is AppActionReport -> {
+      is AppActionItem -> {
         stream.write(177)
         writeValue(stream, value.toList())
       }
-      is HistorySummary -> {
+      is AppActionReport -> {
         stream.write(178)
         writeValue(stream, value.toList())
       }
-      is HistoryApp -> {
+      is HistorySummary -> {
         stream.write(179)
         writeValue(stream, value.toList())
       }
-      is HistoryFile -> {
+      is HistoryApp -> {
         stream.write(180)
         writeValue(stream, value.toList())
       }
-      is HistoryEntry -> {
+      is HistoryFile -> {
         stream.write(181)
         writeValue(stream, value.toList())
       }
-      is HistoryList -> {
+      is HistoryEntry -> {
         stream.write(182)
         writeValue(stream, value.toList())
       }
-      is CpuCoreInfo -> {
+      is HistoryList -> {
         stream.write(183)
         writeValue(stream, value.toList())
       }
-      is CameraInfo -> {
+      is CpuCoreInfo -> {
         stream.write(184)
         writeValue(stream, value.toList())
       }
-      is DeviceDetails -> {
+      is CameraInfo -> {
         stream.write(185)
         writeValue(stream, value.toList())
       }
-      is CpuLive -> {
+      is DeviceDetails -> {
         stream.write(186)
         writeValue(stream, value.toList())
       }
-      is MemoryLive -> {
+      is CpuLive -> {
         stream.write(187)
         writeValue(stream, value.toList())
       }
-      is BatteryLive -> {
+      is MemoryLive -> {
         stream.write(188)
         writeValue(stream, value.toList())
       }
-      is ChargeRun -> {
+      is BatteryLive -> {
         stream.write(189)
         writeValue(stream, value.toList())
       }
-      is ChargeRunning -> {
+      is ChargeRun -> {
         stream.write(190)
         writeValue(stream, value.toList())
       }
-      is BatteryHealth -> {
+      is ChargeRunning -> {
         stream.write(191)
         writeValue(stream, value.toList())
       }
-      is LearnedBattery -> {
+      is BatteryHealth -> {
         stream.write(192)
         writeValue(stream, value.toList())
       }
-      is DisplayLive -> {
+      is LearnedBattery -> {
         stream.write(193)
         writeValue(stream, value.toList())
       }
-      is SensorLive -> {
+      is DisplayLive -> {
         stream.write(194)
         writeValue(stream, value.toList())
       }
-      is GameSettings -> {
+      is SensorLive -> {
         stream.write(195)
         writeValue(stream, value.toList())
       }
-      is GameEntry -> {
+      is GameSettings -> {
         stream.write(196)
         writeValue(stream, value.toList())
       }
-      is GameApp -> {
+      is GameEntry -> {
         stream.write(197)
         writeValue(stream, value.toList())
       }
-      is GameOverview -> {
+      is GameApp -> {
         stream.write(198)
         writeValue(stream, value.toList())
       }
-      is GameCheck -> {
+      is GameOverview -> {
         stream.write(199)
         writeValue(stream, value.toList())
       }
-      is GameStatus -> {
+      is FpsLook -> {
         stream.write(200)
         writeValue(stream, value.toList())
       }
-      is GameReport -> {
+      is GameCheck -> {
         stream.write(201)
         writeValue(stream, value.toList())
       }
-      is GameReports -> {
+      is GameStatus -> {
         stream.write(202)
+        writeValue(stream, value.toList())
+      }
+      is GameReport -> {
+        stream.write(203)
+        writeValue(stream, value.toList())
+      }
+      is GameReports -> {
+        stream.write(204)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -5037,6 +5153,12 @@ interface CleanerHostApi {
   fun endGame()
   suspend fun gameReports(packageName: String): GameReports
   fun openOverlaySettings()
+  fun fpsLook(): FpsLook
+  /** Langsung berlaku pada tampilan yang sedang menyala. */
+  fun saveFpsLook(look: FpsLook): FpsLook
+  fun resetFpsLook(): FpsLook
+  /** Gambar PNG tembus pandang dari kode yang menggambar tampilan aslinya. */
+  fun fpsPreview(look: FpsLook, fps: Double, tenthsCelsius: Long): ByteArray
   /** Null bila setelan HP dari sesi lama sudah kembali. */
   suspend fun retryGameRestore(): String?
   fun progress(sink: CleanerApiPigeonEventSink<WorkProgress>): AutoCloseable?
@@ -6248,6 +6370,72 @@ interface CleanerHostApi {
             val wrapped: List<Any?> = try {
               api.openOverlaySettings()
               listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.fpsLook$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.fpsLook())
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.saveFpsLook$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val lookArg = args[0] as FpsLook
+            val wrapped: List<Any?> = try {
+              listOf(api.saveFpsLook(lookArg))
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.resetFpsLook$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.resetFpsLook())
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.fpsPreview$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val lookArg = args[0] as FpsLook
+            val fpsArg = args[1] as Double
+            val tenthsCelsiusArg = args[2] as Long
+            val wrapped: List<Any?> = try {
+              listOf(api.fpsPreview(lookArg, fpsArg, tenthsCelsiusArg))
             } catch (exception: Throwable) {
               CleanerApiPigeonUtils.wrapError(exception)
             }
