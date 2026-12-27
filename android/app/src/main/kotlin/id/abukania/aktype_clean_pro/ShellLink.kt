@@ -20,6 +20,7 @@ enum class ShellOp {
     IDENTIFY, TRIM_CACHES, LIST_ORPHANS, DELETE_ORPHAN, LIST_CACHE_FOLDERS, ALLOW_AUTO_CONNECT,
     REMOVE_APP, RESTORE_APP,
     CLOSE_APPS, SET_GAME_MODE, RESET_GAME_MODE, GAME_MODE_STATE, SET_BATTERY_SAVER, FRAME_TIMES, RUNNING_APPS,
+    LEARNED_CAPACITY,
 }
 
 /**
@@ -87,6 +88,7 @@ object ShellLink {
                     ShellOp.SET_BATTERY_SAVER -> listOf(work.setBatterySaver(arguments.single() == "1"))
                     ShellOp.FRAME_TIMES -> work.frameTimes(arguments.single())
                     ShellOp.RUNNING_APPS -> work.runningApps()
+                    ShellOp.LEARNED_CAPACITY -> work.learnedCapacity()
                 }
                 replies.writeByte(0)
                 replies.writeTexts(result)
@@ -174,6 +176,7 @@ class RemoteOperations(
     override fun frameTimes(packageName: String) =
         call(ShellOp.FRAME_TIMES, listOf(packageName), timeoutMs = 20_000)
     override fun runningApps() = call(ShellOp.RUNNING_APPS, timeoutMs = 20_000)
+    override fun learnedCapacity() = call(ShellOp.LEARNED_CAPACITY, timeoutMs = 60_000)
 
     @Synchronized
     private fun call(op: ShellOp, arguments: List<String> = emptyList(), timeoutMs: Long = 120_000): List<String> {

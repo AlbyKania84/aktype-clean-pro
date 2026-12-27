@@ -192,7 +192,7 @@ class PathsTest {
     fun `daftar operasi tetap`() {
         assertEquals(
             listOf("IDENTIFY", "TRIM_CACHES", "LIST_ORPHANS", "DELETE_ORPHAN", "LIST_CACHE_FOLDERS", "ALLOW_AUTO_CONNECT", "REMOVE_APP", "RESTORE_APP",
-                "CLOSE_APPS", "SET_GAME_MODE", "RESET_GAME_MODE", "GAME_MODE_STATE", "SET_BATTERY_SAVER", "FRAME_TIMES", "RUNNING_APPS"),
+                "CLOSE_APPS", "SET_GAME_MODE", "RESET_GAME_MODE", "GAME_MODE_STATE", "SET_BATTERY_SAVER", "FRAME_TIMES", "RUNNING_APPS", "LEARNED_CAPACITY"),
             ShellOp.entries.map { it.name },
         )
         val output = java.io.ByteArrayOutputStream()

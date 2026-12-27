@@ -897,6 +897,8 @@ class MemoryLive {
   int? swapFree;
 }
 
+enum PowerSource { ac, usb, wireless, dock }
+
 class BatteryLive {
   BatteryLive({
     this.percent,
@@ -908,6 +910,7 @@ class BatteryLive {
     required this.health,
     this.technology,
     this.cycles,
+    this.source,
   });
   int? percent;
   int? tenthsCelsius;
@@ -922,6 +925,71 @@ class BatteryLive {
   int health;
   String? technology;
   int? cycles;
+
+  /// Null bila tidak tersambung.
+  PowerSource? source;
+}
+
+/// [counter] memakai penghitung muatan di HP, [current] menjumlahkan arus.
+enum ChargeMethod { counter, current }
+
+/// Satu pengisian yang sah, dihitung antara dua kenaikan persen.
+class ChargeRun {
+  ChargeRun({
+    required this.endedMs,
+    required this.fromPercent,
+    required this.toPercent,
+    required this.milliAmpHours,
+    required this.method,
+  });
+  int endedMs;
+  int fromPercent;
+  int toPercent;
+  int milliAmpHours;
+  ChargeMethod method;
+}
+
+class ChargeRunning {
+  ChargeRunning({required this.fromPercent, required this.percent});
+  int fromPercent;
+  int percent;
+}
+
+class BatteryHealth {
+  BatteryHealth({
+    this.designMah,
+    required this.designChosen,
+    this.capacityMah,
+    required this.valid,
+    required this.discarded,
+    required this.runs,
+    this.running,
+    this.problem,
+  });
+  int? designMah;
+
+  /// Diisi pengguna, bukan dibaca dari HP.
+  bool designChosen;
+
+  /// Null selama sesi yang sah kurang dari tiga.
+  int? capacityMah;
+  int valid;
+  int discarded;
+
+  /// Yang dipakai menghitung, terbaru lebih dulu, paling banyak sepuluh.
+  List<ChargeRun> runs;
+  ChargeRunning? running;
+
+  /// Kenapa pengukuran terakhir tidak menghasilkan apa-apa.
+  String? problem;
+}
+
+/// Catatan Android sendiri, dibaca lewat jalur pembersih.
+class LearnedBattery {
+  LearnedBattery({this.last, this.min, this.max});
+  int? last;
+  int? min;
+  int? max;
 }
 
 class DisplayLive {
@@ -1262,6 +1330,20 @@ abstract class CleanerHostApi {
   MemoryLive memoryLive();
   BatteryLive batteryLive();
   DisplayLive displayLive();
+  BatteryHealth batteryHealth();
+
+  /// Null kembali ke nilai dari HP.
+  BatteryHealth setDesignCapacity(int? milliAmpHours);
+
+  /// Null bila mulai, selain itu alasannya.
+  @async
+  String? startCharge();
+  void stopCharge();
+  BatteryHealth clearCharges();
+
+  /// Null bila tidak ada jalur, atau Android tidak mencatatnya.
+  @async
+  LearnedBattery? learnedCapacity();
   int uptimeMs();
 
   @async

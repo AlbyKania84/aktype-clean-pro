@@ -73,6 +73,14 @@ abstract interface class CleanerRepository {
   Future<CpuLive> cpuLive();
   Future<MemoryLive> memoryLive();
   Future<BatteryLive> batteryLive();
+  Future<BatteryHealth> batteryHealth();
+  Future<BatteryHealth> setDesignCapacity(int? milliAmpHours);
+
+  /// Null bila mulai, selain itu alasannya.
+  Future<String?> startCharge();
+  Future<void> stopCharge();
+  Future<BatteryHealth> clearCharges();
+  Future<LearnedBattery?> learnedCapacity();
   Future<DisplayLive> displayLive();
   Future<int> uptimeMs();
 
@@ -246,6 +254,19 @@ class AndroidCleanerRepository implements CleanerRepository {
   Future<MemoryLive> memoryLive() => _guard(_api.memoryLive);
   @override
   Future<BatteryLive> batteryLive() => _guard(_api.batteryLive);
+  @override
+  Future<BatteryHealth> batteryHealth() => _guard(_api.batteryHealth);
+  @override
+  Future<BatteryHealth> setDesignCapacity(int? milliAmpHours) =>
+      _guard(() => _api.setDesignCapacity(milliAmpHours));
+  @override
+  Future<String?> startCharge() => _guard(_api.startCharge);
+  @override
+  Future<void> stopCharge() => _guard(_api.stopCharge);
+  @override
+  Future<BatteryHealth> clearCharges() => _guard(_api.clearCharges);
+  @override
+  Future<LearnedBattery?> learnedCapacity() => _guard(_api.learnedCapacity);
   @override
   Future<DisplayLive> displayLive() => _guard(_api.displayLive);
   @override

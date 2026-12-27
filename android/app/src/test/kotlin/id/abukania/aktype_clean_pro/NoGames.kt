@@ -9,4 +9,5 @@ internal abstract class NoGames : ShellOperations {
     override fun setBatterySaver(on: Boolean) = ""
     override fun frameTimes(packageName: String) = emptyList<String>()
     override fun runningApps() = emptyList<String>()
+    override fun learnedCapacity() = emptyList<String>()
 }

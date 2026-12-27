@@ -8,6 +8,7 @@ import '../about_screen.dart';
 import '../analyzer/duplicates_screen.dart';
 import '../analyzer/overview_screen.dart';
 import '../apps/apps_manager_screen.dart';
+import '../battery/battery_screen.dart';
 import '../cleaner_view_model.dart';
 import '../core/core_motion.dart';
 import '../core/core_painter.dart';
@@ -228,6 +229,12 @@ class _CoreShellState extends State<CoreShell>
         repository: _model.repository,
         onPermissions: _openPermissions,
       ),
+    ),
+  );
+
+  Future<void> _openBattery() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => BatteryScreen(repository: _model.repository),
     ),
   );
 
@@ -488,6 +495,13 @@ class _CoreShellState extends State<CoreShell>
         title: 'Info HP',
         detail: 'CPU, RAM, baterai, dan layar',
         onTap: _openDevice,
+      ),
+      Feature(
+        icon: Icons.battery_charging_full,
+        color: Neon.blue,
+        title: 'Info baterai',
+        detail: 'Arus dan kesehatan',
+        onTap: _openBattery,
       ),
       Feature(
         icon: Icons.sports_esports_outlined,

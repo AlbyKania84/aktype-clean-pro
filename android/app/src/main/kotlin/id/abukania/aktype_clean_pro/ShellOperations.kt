@@ -59,6 +59,9 @@ interface ShellOperations {
 
     /** Hanya membaca. Baris berbentuk [RunningProcess]. */
     fun runningApps(): List<String>
+
+    /** Hanya membaca. Baris berbentuk "Last<TAB>mAh" dari catatan baterai Android. */
+    fun learnedCapacity(): List<String>
 }
 
 /** Dijalankan di proses shell atau root, bukan di proses aplikasi. */
@@ -102,6 +105,9 @@ class ShellWork : ShellOperations {
     override fun setBatterySaver(on: Boolean) = games.setBatterySaver(on)
     override fun frameTimes(packageName: String) = games.frameTimes(packageName)
     override fun runningApps() = games.runningApps()
+
+    override fun learnedCapacity() = LearnedCapacity.parse(run("dumpsys", "batterystats").second.lineSequence())
+        .map { (name, size) -> "$name\t$size" }
 
     private fun appProblem(user: Int, packageName: String): String? = when {
         user !in 0..999 -> "Pengguna tidak dikenal"

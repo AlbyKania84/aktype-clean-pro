@@ -45,6 +45,7 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private val outside = OutsideOpener(this) { volumes.list() }
     private val device by lazy { DeviceInfo(applicationContext, paths) }
     private val gaming by lazy { Gaming.of(applicationContext) }
+    private val charging by lazy { Charging.of(applicationContext) }
     private val preferences by lazy { getSharedPreferences("aktype", Context.MODE_PRIVATE) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -226,6 +227,31 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     override fun batteryLive(): BatteryLive = device.batteryNow()
 
     override fun displayLive(): DisplayLive = device.displayNow()
+
+    override fun batteryHealth(): BatteryHealth = charging.health()
+
+    override fun setDesignCapacity(milliAmpHours: Long?): BatteryHealth = charging.setDesign(milliAmpHours)
+
+    override suspend fun startCharge(): String? {
+        // Tanpa izin notifikasi pengukuran tetap jalan; Hentikan masih ada di aplikasi.
+        notificationsAllowed()
+        return charging.start(this)
+    }
+
+    override fun stopCharge() = charging.stop()
+
+    override fun clearCharges(): BatteryHealth = charging.clear()
+
+    override suspend fun learnedCapacity(): LearnedBattery? {
+        if (!paths.access.isConfigured) return null
+        val rows = try {
+            paths.access.use(mayEnable = false) { it.learnedCapacity() }
+        } catch (_: IOException) {
+            return null
+        }
+        val sizes = rows.associate { it.substringBefore('\t') to it.substringAfter('\t').toLongOrNull() }
+        return if (sizes.isEmpty()) null else LearnedBattery(sizes["Last"], sizes["Min"], sizes["Max"])
+    }
 
     override fun uptimeMs(): Long = SystemClock.elapsedRealtime()
 

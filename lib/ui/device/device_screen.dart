@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/cleaner_repository.dart';
 import '../../util/format.dart';
+import '../battery/battery_screen.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'device_text.dart';
+import 'tab_strip.dart';
 
 enum _Tab {
   cpu('CPU'),
@@ -173,48 +175,10 @@ class _DeviceScreenState extends State<DeviceScreen>
     );
   }
 
-  Widget _tabs() => DecoratedBox(
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Neon.line)),
-    ),
-    child: Row(
-      children: [
-        for (final tab in _Tab.values)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: tab == _tab,
-              child: InkWell(
-                onTap: () => _show(tab),
-                child: Container(
-                  height: 48,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        width: 2.5,
-                        color: tab == _tab ? Neon.cyan : Colors.transparent,
-                      ),
-                    ),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      tab.label,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: tab == _tab ? Neon.text : Neon.textSoft,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
+  Widget _tabs() => TabStrip(
+    labels: [for (final tab in _Tab.values) tab.label],
+    selected: _tab.index,
+    onSelect: (index) => _show(_Tab.values[index]),
   );
 
   List<Widget> _content(DeviceDetails details) => switch (_tab) {
@@ -381,6 +345,17 @@ class _DeviceScreenState extends State<DeviceScreen>
       InfoLine(
         label: 'Jumlah siklus isi ulang',
         value: now.cycles == null ? null : '${now.cycles}',
+      ),
+      const SizedBox(height: 8),
+      LinkRow(
+        title: 'Selengkapnya',
+        detail: 'Grafik arus dan kesehatan baterai',
+        value: '',
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => BatteryScreen(repository: _repository),
+          ),
+        ),
       ),
     ];
   }

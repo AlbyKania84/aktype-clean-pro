@@ -12,6 +12,8 @@
     <!-- Mode Gaming: layanan selama main, dan angka FPS bila pengguna menyalakannya. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Info baterai: mengukur pengisian walau layar mati. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Terbawa manifes pustaka ADB yang tidak menulis versi SDK-nya; tidak dipakai. -->
     <uses-permission
         android:name="android.permission.READ_PHONE_STATE"
@@ -72,6 +74,15 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Mengukur FPS dan suhu selama game dimainkan, lalu mengembalikan setelan HP" />
+        </service>
+
+        <service
+            android:name=".ChargeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Mengukur kapasitas baterai selama HP diisi, dimulai oleh pengguna" />
         </service>
 
         <!-- Hanya sistem dan Shizuku yang memegang izin ini. -->

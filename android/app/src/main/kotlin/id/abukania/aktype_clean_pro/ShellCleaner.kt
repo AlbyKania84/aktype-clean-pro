@@ -25,6 +25,7 @@ class ShellCleaner : IShellCleaner.Stub() {
     override fun setBatterySaver(on: Boolean) = work.setBatterySaver(on)
     override fun frameTimes(packageName: String): Array<String> = work.frameTimes(packageName).toTypedArray()
     override fun runningApps(): Array<String> = work.runningApps().toTypedArray()
+    override fun learnedCapacity(): Array<String> = work.learnedCapacity().toTypedArray()
 
     override fun closeApps(user: Int, packages: Array<String>): Array<String> =
         work.closeApps(user, packages.toList()).toTypedArray()
@@ -52,6 +53,7 @@ class ShizukuOperations(private val service: IShellCleaner) : ShellOperations {
     override fun setBatterySaver(on: Boolean): String = service.setBatterySaver(on)
     override fun frameTimes(packageName: String) = service.frameTimes(packageName).toList()
     override fun runningApps() = service.runningApps().toList()
+    override fun learnedCapacity() = service.learnedCapacity().toList()
 
     override fun closeApps(user: Int, packages: List<String>) =
         service.closeApps(user, packages.toTypedArray()).toList()

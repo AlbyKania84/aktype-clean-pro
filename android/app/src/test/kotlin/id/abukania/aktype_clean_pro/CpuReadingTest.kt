@@ -86,18 +86,26 @@ class CpuReadingTest {
 class DeviceReadingTest {
     @Test
     fun `arus dinormalkan ke mA dan arahnya dari status pengisian`() {
-        assertEquals(-412L, BatteryReading.milliAmps(-412_000, charging = false))
-        assertEquals("pembuat ini memberi angka positif saat dipakai", -412L, BatteryReading.milliAmps(412_000, charging = false))
-        assertEquals("satuannya sudah mA", -412L, BatteryReading.milliAmps(412, charging = false))
-        assertEquals(3100L, BatteryReading.milliAmps(-3_100_000, charging = true))
-        assertEquals(6600L, BatteryReading.milliAmps(6600, charging = true))
+        assertEquals(-412L, CurrentRule().milliAmps(-412_000, plugged = false, charging = false))
+        assertEquals("pembuat ini memberi angka positif saat dipakai", -412L, CurrentRule().milliAmps(412_000, plugged = false, charging = false))
+        assertEquals("satuannya sudah mA", -412L, CurrentRule().milliAmps(412, plugged = false, charging = false))
+        assertEquals(3100L, CurrentRule().milliAmps(-3_100_000, plugged = true, charging = true))
+        assertEquals(6600L, CurrentRule().milliAmps(6600, plugged = true, charging = true))
     }
 
     @Test
     fun `arus yang tidak didukung tidak ditebak`() {
-        assertNull(BatteryReading.milliAmps(Int.MIN_VALUE, false))
-        assertNull(BatteryReading.milliAmps(0, false))
-        assertNull(BatteryReading.milliAmps(Int.MAX_VALUE, false))
+        assertNull(CurrentRule().milliAmps(Int.MIN_VALUE, plugged = false, charging = false))
+        assertNull(CurrentRule().milliAmps(0, plugged = false, charging = false))
+        assertNull(CurrentRule().milliAmps(Int.MAX_VALUE, plugged = false, charging = false))
+    }
+
+    @Test
+    fun `penghitung muatan dinormalkan ke mikroampere jam`() {
+        assertEquals(2_500_000L, BatteryReading.counter(2_500_000))
+        assertEquals(2_500_000L, BatteryReading.counter(2_500))
+        assertNull(BatteryReading.counter(0))
+        assertNull(BatteryReading.counter(Int.MIN_VALUE))
     }
 
     @Test

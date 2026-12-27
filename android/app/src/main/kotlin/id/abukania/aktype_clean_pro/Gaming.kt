@@ -40,7 +40,7 @@ class Gaming private constructor(private val context: Context) {
     private var job: Job? = null
     private var releaseAfter = false
 
-    val store = GameStore(PreferenceKeys(context))
+    val store = GameStore(PreferenceKeys(context, "mode_gaming"))
     private val session = GameSession(phone, paths.access, store) { status -> listeners.toList().forEach { it(status) } }
 
     val status: GameStatus get() = session.status
@@ -160,8 +160,8 @@ class Gaming private constructor(private val context: Context) {
 
 internal val ApplicationInfo.isSystem get() = flags and ApplicationInfo.FLAG_SYSTEM != 0
 
-private class PreferenceKeys(context: Context) : KeyStore {
-    private val store = context.getSharedPreferences("mode_gaming", Context.MODE_PRIVATE)
+internal class PreferenceKeys(context: Context, name: String) : KeyStore {
+    private val store = context.getSharedPreferences(name, Context.MODE_PRIVATE)
     override fun get(key: String): String? = store.getString(key, null)
 
     @SuppressLint("ApplySharedPref") // Harus sudah di disk sebelum HP diubah.

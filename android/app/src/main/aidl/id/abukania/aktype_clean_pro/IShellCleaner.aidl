@@ -21,4 +21,5 @@ interface IShellCleaner {
     String setBatterySaver(boolean on) = 13;
     String[] frameTimes(String packageName) = 14;
     String[] runningApps() = 15;
+    String[] learnedCapacity() = 16;
 }

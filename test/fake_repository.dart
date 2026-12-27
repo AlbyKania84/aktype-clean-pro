@@ -243,6 +243,48 @@ class FakeRepository implements CleanerRepository {
     return battery;
   }
 
+  final health = BatteryHealth(
+    designMah: 5000,
+    designChosen: false,
+    valid: 0,
+    discarded: 0,
+    runs: [],
+  );
+  LearnedBattery? learned;
+  String? chargeProblem;
+
+  @override
+  Future<BatteryHealth> batteryHealth() async => health;
+
+  @override
+  Future<BatteryHealth> setDesignCapacity(int? milliAmpHours) async => health
+    ..designMah = milliAmpHours
+    ..designChosen = milliAmpHours != null;
+
+  @override
+  Future<String?> startCharge() async {
+    if (chargeProblem == null) {
+      health.running = ChargeRunning(fromPercent: 21, percent: 34);
+    }
+    return chargeProblem;
+  }
+
+  @override
+  Future<void> stopCharge() async => health
+    ..running = null
+    ..problem =
+        'Baterai baru naik 13%, butuh paling sedikit 40% tanpa dicabut.';
+
+  @override
+  Future<BatteryHealth> clearCharges() async => health
+    ..runs = []
+    ..valid = 0
+    ..discarded = 0
+    ..capacityMah = null;
+
+  @override
+  Future<LearnedBattery?> learnedCapacity() async => learned;
+
   @override
   Future<DisplayLive> displayLive() async =>
       DisplayLive(refreshRate: 60.0001, brightness: 118, brightnessMax: 255);
