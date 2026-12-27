@@ -81,6 +81,12 @@ interface ShellOperations {
     /** Kosong bila terbukti berhenti, [PhoneShell.RESTARTED] bila menyala lagi. */
     fun stopApp(user: Int, packageName: String, uid: Int): String
 
+    /** Kelompok prioritas, atau 0 bila tidak terbaca. */
+    fun standby(user: Int, packageName: String): Int
+
+    /** Kosong bila terbukti berlaku. */
+    fun setStandby(user: Int, packageName: String, uid: Int, bucket: Int): String
+
     /** Hanya membaca. Baris berbentuk [LoadSample]. */
     fun systemLoad(): List<String>
 }
@@ -130,6 +136,9 @@ class ShellWork : ShellOperations {
         phone.setAppEnabled(user, packageName, uid, enabled)
     override fun stopApp(user: Int, packageName: String, uid: Int) = phone.stopApp(user, packageName, uid)
     override fun systemLoad() = phone.load()
+    override fun standby(user: Int, packageName: String) = phone.standby(user, packageName)
+    override fun setStandby(user: Int, packageName: String, uid: Int, bucket: Int) =
+        phone.setStandby(user, packageName, uid, bucket)
 
     override fun closeApps(user: Int, packages: List<String>) = games.closeApps(user, packages)
     override fun setGameMode(user: Int, packageName: String, scale: Int) = games.setGameMode(user, packageName, scale)

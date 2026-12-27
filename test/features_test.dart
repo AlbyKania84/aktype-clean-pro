@@ -102,6 +102,26 @@ void main() {
     }
   });
 
+  testWidgets('judul Beranda ikut tergulir, tombol menu tetap di tempat', (
+    tester,
+  ) async {
+    await openApp(tester, FakeRepository(reviewed: true));
+    final menu = tester.getRect(find.byTooltip('Menu'));
+    expect(menu.size, const Size(48, 48));
+    final title = tester.getTopLeft(find.text('Aktype Clean Pro')).dy;
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -300),
+    );
+    await run(tester, 600);
+    await shot(tester, '136_beranda_tergulir');
+    expect(tester.getRect(find.byTooltip('Menu')), menu);
+    expect(
+      tester.getTopLeft(find.text('Aktype Clean Pro')).dy,
+      lessThan(title - 200),
+    );
+  });
+
   testWidgets('gembok hanya di mode Hanya cache dan fiturnya tetap terbuka', (
     tester,
   ) async {

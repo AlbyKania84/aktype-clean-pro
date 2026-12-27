@@ -212,7 +212,7 @@ class GameShellTest {
         val phone = File("src/main/kotlin/id/abukania/aktype_clean_pro/PhoneShell.kt").readText()
         assertEquals("hanya untuk Hentikan aplikasi", 1, pattern.findAll(phone).count())
         val callers = sources.filter { ".stopApp(user" in it.readText() }.map { it.name }.toSet()
-        assertEquals(setOf("AppControl.kt", "ShellCleaner.kt", "ShellOperations.kt"), callers)
+        assertEquals(setOf("StayStopped.kt", "ShellCleaner.kt", "ShellOperations.kt"), callers)
     }
 
     // Penghemat baterai dan FPS

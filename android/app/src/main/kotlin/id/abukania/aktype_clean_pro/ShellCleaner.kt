@@ -35,6 +35,9 @@ class ShellCleaner : IShellCleaner.Stub() {
         work.setAppEnabled(user, packageName, uid, enabled)
     override fun stopApp(user: Int, packageName: String, uid: Int): String = work.stopApp(user, packageName, uid)
     override fun systemLoad(): Array<String> = work.systemLoad().toTypedArray()
+    override fun standby(user: Int, packageName: String): Int = work.standby(user, packageName)
+    override fun setStandby(user: Int, packageName: String, uid: Int, bucket: Int): String =
+        work.setStandby(user, packageName, uid, bucket)
     override fun startStates(user: Int, apps: Array<String>): Array<String> =
         work.startStates(user, apps.toList()).toTypedArray()
 
@@ -74,6 +77,9 @@ class ShizukuOperations(private val service: IShellCleaner) : ShellOperations {
         service.setAppEnabled(user, packageName, uid, enabled)
     override fun stopApp(user: Int, packageName: String, uid: Int): String = service.stopApp(user, packageName, uid)
     override fun systemLoad() = service.systemLoad().toList()
+    override fun standby(user: Int, packageName: String): Int = service.standby(user, packageName)
+    override fun setStandby(user: Int, packageName: String, uid: Int, bucket: Int): String =
+        service.setStandby(user, packageName, uid, bucket)
     override fun startStates(user: Int, apps: List<String>) = service.startStates(user, apps.toTypedArray()).toList()
 
     override fun closeApps(user: Int, packages: List<String>) =

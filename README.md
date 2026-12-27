@@ -3,7 +3,7 @@
 Pembersih cache dan file sisa untuk HP pribadi (Android 11 ke atas). Cache semua
 aplikasi dihapus sekali tekan lewat Shizuku, ADB bawaan, atau root. Ada juga Manajer
 aplikasi untuk menghapus dan memulihkan aplikasi bawaan, Info HP yang menampilkan keadaan HP
-yang terukur, Info baterai, Mode Gaming, Izin aplikasi, dan Aplikasi berjalan. Tidak untuk Play Store.
+yang terukur, Info baterai, Mode Gaming, Izin aplikasi, Kunci aplikasi, dan Aplikasi berjalan. Tidak untuk Play Store.
 
 APK ada di [halaman rilis](https://github.com/AlbyKania84/aktype-clean-pro/releases). Pilih
 `arm64-v8a` untuk kebanyakan HP sekarang, dan pasang di atas versi lama tanpa mencopotnya.
@@ -51,7 +51,13 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
-Versi 1.13.0 (Izin aplikasi dan Aplikasi berjalan) belum diuji di emulator atau HP. Yang sudah diperiksa hanya aturan dan layarnya lewat tes otomatis, serta bentuk perintahnya dari kode sumber Android 13, 14, dan 15. Yang belum terbukti:
+Versi 1.14.0 (Kunci aplikasi, Cegah menyala lagi, jalur baru Wi-Fi saja, dan Beranda tanpa bilah judul) belum diuji di emulator atau HP. Aturan pola, jeda salah, kunci lagi, dan pengecualiannya diperiksa lewat tes otomatis. Yang belum terbukti:
+
+- Wi-Fi saja lewat rantai firewall 11 di HP yang tidak lagi punya `updateMeteredNetworkDenyList`.
+- Kunci aplikasi di HP sungguhan: kecepatan menutup, sidik jari, menyala lagi setelah HP dinyalakan ulang, layar terbagi, dan pembatasan MIUI.
+- Apakah pencegahan cukup untuk aplikasi bawaan yang dibangunkan sistem.
+
+Versi 1.13.0 (Izin aplikasi dan Aplikasi berjalan) dicoba pemiliknya di Poco M5s, Android 13. Wi-Fi saja gagal di sana dan jalurnya diganti di 1.14.0. Sebelum itu yang diperiksa hanya aturan dan layarnya lewat tes otomatis, serta bentuk perintahnya dari kode sumber Android 13, 14, dan 15. Yang belum terbukti:
 
 - Sakelar autostart Xiaomi (app-op 10008) dan alamat halaman autostart tiap pembuat HP.
 - Pembatasan jaringan di HP sungguhan. Aplikasi membaca daftar aturan Android setelah setiap perubahan dan melaporkan bila tidak berlaku.
@@ -117,7 +123,8 @@ belum dicatat satu per satu untuk hal berikut:
 - `lib/ui/battery` layar Info baterai; `BatteryInfo.kt` membaca nilainya, `BatteryRules.kt` aturan mengukur, `Charging.kt` layanan dan penyimpanan sesi.
 - `lib/ui/game` layar Mode Gaming. `GameSession.kt` alur satu sesi, `GameService.kt` layanan dan angka FPS selama main, `FpsOverlay.kt` dan `FpsRules.kt` tampilan FPS di atas game, `GameStore.kt` setelan, keadaan awal HP, dan laporan.
 - `GameRules.kt` kategori, setelan awal, dan aplikasi yang boleh ditutup; `GameShell.kt` dan `FrameReading.kt` pekerjaannya di proses shell.
-- `lib/ui/access` layar Izin aplikasi dan Aplikasi berjalan. `AppControl.kt` alur dan pilihan tersimpan, `AccessRules.kt` pengaman dan penghitungan beban, `PhoneShell.kt` pekerjaannya di proses shell.
+- `lib/ui/access` layar Izin aplikasi dan Aplikasi berjalan. `AppControl.kt` alur dan pilihan tersimpan, `AccessRules.kt` pengaman dan penghitungan beban, `PhoneShell.kt` pekerjaannya di proses shell, `StayStopped.kt` mencegah aplikasi menyala lagi.
+- Kunci aplikasi: `LockRules.kt` aturan pola, jeda, dan kunci lagi; `Locks.kt` penyimpanan dan izin; `LockService.kt` melihat aplikasi di depan; `LockPanel.kt` dan `LockActivity.kt` layarnya; `lib/ui/access/lock_tab.dart` pengaturannya.
 - `PhoneRoles.kt` aplikasi bawaan yang sedang dipakai HP (telepon, pesan, papan ketik, dan lainnya), dipakai Manajer aplikasi dan Mode Gaming.
 - `lib/ui/shell` Beranda: cincin, dua tombol, dan grid semua fitur (`feature_grid.dart`).
 - `SafeFileRules.kt` satu-satunya penentu file sampah; `StorageRules.kt` membatasi penghapusan dari penganalisis.
@@ -213,9 +220,17 @@ belum dicatat satu per satu untuk hal berikut:
 - **Sembunyikan** menonaktifkan aplikasi (`pm disable-user`), jadi aplikasinya berhenti total tanpa notifikasi. Datanya tetap ada. Tampilkan semua lagi sebelum mencopot Aktype Clean Pro. Bila terlanjur: `adb shell pm enable --user 0 nama.paket`.
 - Aplikasi ini, Shizuku, komponen jaringan, dan aplikasi beridentitas sistem tidak bisa dibatasi. Yang berbagi identitas dengan aplikasi lain tidak bisa dibatasi jaringannya.
 
+## Kunci aplikasi
+
+- Ini penghalang, bukan enkripsi. Isi aplikasi bisa terlihat sekejap, notifikasinya tetap tampil, dan orang yang bisa menghentikan atau mencopot Aktype Clean Pro bisa melewatinya.
+- Polanya disimpan sebagai hash PBKDF2 bergaram yang disegel kunci HMAC di Android Keystore. Setelah 5 kali salah ada jeda 30 detik yang berlipat sampai 15 menit, dan tetap berlaku setelah HP dinyalakan ulang.
+- Aplikasi di depan dibaca dari akses penggunaan setiap 0,3 detik, hanya selama layar menyala dan ada aplikasi yang dikunci.
+- Aktype Clean Pro, Setelan, peluncur, papan ketik, telepon, dan jam tidak bisa dikunci.
+- Lupa pola: Izin aplikasi, Kunci, Lupa pola, lalu buka dengan kunci layar HP. Bila layar kuncinya bermasalah: hentikan Aktype Clean Pro dari Setelan, atau `adb shell am force-stop id.abukania.aktype_clean_pro`.
+
 ## Aplikasi berjalan
 
-Dibaca tiap 3 detik hanya selama layarnya terlihat. RAM tiap aplikasi adalah RSS dikurangi bagian bersama, jadi memori bersama tidak terhitung dua kali. CPU adalah bagian dari seluruh inti. Hentikan aplikasi memakai penghentian paksa, hanya lewat ketukan di halaman itu, dan melaporkan bila aplikasinya menyala lagi.
+Dibaca tiap 3 detik hanya selama layarnya terlihat. RAM tiap aplikasi adalah RSS dikurangi bagian bersama, jadi memori bersama tidak terhitung dua kali. CPU adalah bagian dari seluruh inti. Hentikan sekarang memakai penghentian paksa, hanya lewat ketukan di halaman itu, dan melaporkan bila aplikasinya menyala lagi. Hentikan dan cegah menyala lagi juga mematikan autostart, membatasi latar belakang, dan menurunkan prioritasnya. Keadaan semula disimpan dan dikembalikan dari daftar Dicegah menyala.
 
 ## Dukung pengembang
 

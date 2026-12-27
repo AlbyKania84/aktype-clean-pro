@@ -11,6 +11,8 @@ import '../widgets.dart';
 import 'access_screen.dart';
 import 'access_widgets.dart';
 import 'load_text.dart';
+import 'prevented_screen.dart';
+import 'problem_notice.dart';
 
 /// RAM, CPU, dan layanan tiap aplikasi, dibaca hanya selama layarnya terlihat.
 class RunningScreen extends StatefulWidget {
@@ -97,6 +99,16 @@ class _RunningScreenState extends State<RunningScreen>
     _covered = false;
     if (mounted) _begin();
   }
+
+  void _openPrevented() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => PreventedScreen(
+        repository: _repository,
+        loads: _load,
+        onChanged: _read,
+      ),
+    ),
+  );
 
   void _open(AppLoad app) => Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -200,6 +212,13 @@ class _RunningScreenState extends State<RunningScreen>
               onTap: () => _read(byUser: true),
             ),
           ),
+        if (load.prevented.isNotEmpty)
+          LinkRow(
+            title: 'Dicegah menyala',
+            detail: 'Lihat dan izinkan lagi',
+            value: '${load.prevented.length}',
+            onTap: _openPrevented,
+          ),
         if (load.apps.isNotEmpty) ...[
           ExcludeSemantics(
             child: ClipRRect(
@@ -293,31 +312,42 @@ class RunningAppScreen extends StatefulWidget {
 class _RunningAppScreenState extends State<RunningAppScreen> {
   bool _stopping = false;
   String? _result;
+  bool _restarted = false;
 
-  Future<void> _stop() async {
+  Future<void> _stop({required bool forGood}) async {
     final label = widget.app.label;
     final sure = await askFirst(
       context,
-      title: 'Hentikan $label?',
+      title: forGood ? 'Hentikan dan cegah $label?' : 'Hentikan $label?',
       detail:
           'Pekerjaan yang belum disimpan bisa hilang. $label tidak menerima '
-          'notifikasi sampai Anda membukanya lagi.',
+          'notifikasi sampai Anda membukanya lagi.'
+          '${forGood ? '\n\nAutostart, latar belakang, dan prioritasnya juga '
+                    'dibatasi, jadi setelah dibuka pun notifikasinya bisa '
+                    'terlambat. Bisa dikembalikan dari Dicegah menyala.' : ''}',
       action: 'Hentikan',
     );
     if (!sure || !mounted) return;
     setState(() {
       _stopping = true;
       _result = null;
+      _restarted = false;
     });
     String result;
+    var restarted = false;
     try {
-      final report = await widget.repository.stopApp(widget.app.packageName);
+      final name = widget.app.packageName;
+      final report = forGood
+          ? await widget.repository.stopForGood(name)
+          : await widget.repository.stopApp(name);
+      restarted = report.outcome == StopOutcome.restarted;
       result = switch (report.outcome) {
         StopOutcome.stopped => '$label sudah berhenti.',
         StopOutcome.restarted =>
           '$label sempat berhenti, lalu menyala lagi dengan sendirinya.',
         StopOutcome.failed => 'Tidak berhasil: ${report.reason}',
       };
+      result = [result, ...report.unapplied].join('\n');
     } on CleanerException catch (e) {
       result = 'Tidak berhasil: ${e.message}';
     }
@@ -326,6 +356,38 @@ class _RunningAppScreenState extends State<RunningAppScreen> {
     setState(() {
       _stopping = false;
       _result = result;
+      _restarted = restarted;
+    });
+  }
+
+  Future<void> _hide() async {
+    final label = widget.app.label;
+    final sure = await askFirst(
+      context,
+      title: 'Sembunyikan $label?',
+      detail:
+          '$label dinonaktifkan: hilang dari menu, berhenti total, dan tidak '
+          'menerima notifikasi. Datanya tetap ada. Tampilkan lagi lewat Izin '
+          'aplikasi, dan lakukan itu sebelum mencopot Aktype Clean Pro.',
+      action: 'Sembunyikan',
+    );
+    if (!sure || !mounted) return;
+    setState(() => _stopping = true);
+    String? problem;
+    try {
+      problem = await widget.repository.setAppHidden(
+        widget.app.packageName,
+        true,
+      );
+    } on CleanerException catch (e) {
+      problem = e.message;
+    }
+    await widget.onStopped();
+    if (!mounted) return;
+    setState(() {
+      _stopping = false;
+      _restarted = problem != null;
+      _result = problem ?? '$label disembunyikan.';
     });
   }
 
@@ -355,7 +417,12 @@ class _RunningAppScreenState extends State<RunningAppScreen> {
               ].join('\n'),
             ),
             if (_result case final result?) ...[
-              Notice(text: result),
+              ProblemNotice(result),
+              if (_restarted)
+                TextButton(
+                  onPressed: _stopping ? null : _hide,
+                  child: const Text('Sembunyikan aplikasi ini'),
+                ),
               const SizedBox(height: 12),
             ],
             if (now != null && widget.app.packageName != systemGroup) ...[
@@ -395,12 +462,19 @@ class _RunningAppScreenState extends State<RunningAppScreen> {
             const SizedBox(height: 12),
             if (locked != null)
               Text('Tidak bisa dihentikan: $locked', style: text.bodyMedium)
-            else if (now != null)
+            else if (now != null) ...[
               NeonButton(
-                label: _stopping ? 'Menghentikan' : 'Hentikan aplikasi',
+                label: _stopping ? 'Menghentikan' : 'Hentikan sekarang',
                 color: Neon.orange,
-                onPressed: _stopping ? null : _stop,
+                onPressed: _stopping ? null : () => _stop(forGood: false),
               ),
+              const SizedBox(height: 12),
+              NeonButton(
+                label: 'Hentikan dan cegah menyala lagi',
+                color: Neon.magenta,
+                onPressed: _stopping ? null : () => _stop(forGood: true),
+              ),
+            ],
           ],
         );
       },

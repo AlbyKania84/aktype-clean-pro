@@ -102,6 +102,16 @@ void main() {
     expect(repository.accessChanges, ['reapply']);
     await press(tester, find.text('Game'));
     await shot(tester, '131_izin_jaringan');
+    await press(tester, find.text('Wi-Fi saja'));
+    repository.accessProblem = 'Tidak tersedia\tNoSuchMethodException';
+    await press(tester, find.text('Game'));
+    await press(tester, find.text('Bebas').last);
+    expect(find.text('Tidak tersedia'), findsOneWidget);
+    expect(find.textContaining('NoSuchMethod'), findsNothing);
+    await press(tester, find.text('Detail'));
+    expect(find.text('NoSuchMethodException'), findsOneWidget);
+    repository.accessProblem = null;
+    await press(tester, find.text('Game'));
     await press(tester, find.text('Diblokir'));
     expect(repository.accessChanges.last, 'network com.contoh.game blocked');
     expect(find.text('1 aplikasi dibatasi'), findsOneWidget);
@@ -125,6 +135,61 @@ void main() {
     await press(tester, find.widgetWithText(FilledButton, 'Sembunyikan'));
     await press(tester, find.text('Tampilkan semua lagi'));
     expect(repository.accessChanges.last, 'show all');
+  });
+
+  testWidgets('pembatasan dari Setelan HP tidak dihitung', (tester) async {
+    await open(
+      tester,
+      'Izin aplikasi',
+      (r) => r.access.apps[1].network = NetworkMode.wifiOnly,
+    );
+    await press(tester, find.text('Jaringan'));
+    expect(find.text('0 aplikasi dibatasi'), findsOneWidget);
+    expect(find.text('Dibatasi dari luar aplikasi ini'), findsOneWidget);
+  });
+
+  testWidgets('kunci: pola dulu, lalu pilih aplikasi', (tester) async {
+    final repository = await open(tester, 'Izin aplikasi');
+    await press(tester, find.text('Kunci'));
+    expect(find.textContaining('bukan enkripsi'), findsOneWidget);
+    expect(find.text('Ganti pola'), findsNothing);
+    await press(tester, find.text('Buat pola'));
+    expect(repository.lockChanges, ['ask create']);
+    repository.lockProblem = 'Izin tampil di atas aplikasi lain belum aktif';
+    await press(tester, find.widgetWithText(SwitchListTile, 'Kunci aplikasi'));
+    expect(
+      find.text('Izin tampil di atas aplikasi lain belum aktif'),
+      findsOneWidget,
+    );
+    repository.lockProblem = null;
+    await press(tester, find.widgetWithText(SwitchListTile, 'Kunci aplikasi'));
+    expect(find.textContaining('Kuncinya tidak bekerja'), findsOneWidget);
+    await press(tester, find.text('1 menit'));
+    expect(repository.lockChanges.last, 'options true oneMinute');
+    await shot(tester, '135_kunci');
+    await press(tester, find.text('Tanpa batas baterai'));
+    expect(repository.lockChanges.last, 'open battery');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -2000));
+    await run(tester, 500);
+    expect(find.bySemanticsLabel('Kunci Telepon'), findsNothing);
+    await press(tester, find.bySemanticsLabel('Kunci Galeri'));
+    expect(repository.lockChanges.last, 'lock com.contoh.galeri true');
+  });
+
+  testWidgets('pengaturan kunci tertutup sampai dibuka', (tester) async {
+    final repository = await open(
+      tester,
+      'Izin aplikasi',
+      (r) => r.lock
+        ..hasPattern = true
+        ..mayChange = false,
+    );
+    await press(tester, find.text('Kunci'));
+    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.text('Lupa pola'), findsOneWidget);
+    await press(tester, find.text('Buka'));
+    expect(repository.lockChanges, ['ask verify']);
+    expect(find.text('Ganti pola'), findsOneWidget);
   });
 
   testWidgets('aplikasi berjalan dibaca tiap tiga detik hanya saat terlihat', (
@@ -156,20 +221,39 @@ void main() {
   ) async {
     final repository = await open(tester, 'Aplikasi berjalan');
     await press(tester, find.text('Sistem Android'));
-    expect(find.text('Hentikan aplikasi'), findsNothing);
+    expect(find.text('Hentikan sekarang'), findsNothing);
     expect(find.textContaining('Bagian inti Android'), findsOneWidget);
     await tester.pageBack();
     await run(tester, 600);
-    repository.stopReport = StopReport(outcome: StopOutcome.restarted);
+    repository.stopReport = StopReport(
+      outcome: StopOutcome.restarted,
+      unapplied: ['Autostart belum mati\tditolak'],
+    );
     await press(tester, find.text('Musik'));
     expect(find.text('com.contoh.musik.Pemutar'), findsOneWidget);
     await shot(tester, '134_berjalan_rincian');
-    await press(tester, find.text('Hentikan aplikasi'));
+    await press(tester, find.text('Hentikan sekarang'));
     expect(find.textContaining('sampai Anda membukanya'), findsOneWidget);
     expect(repository.stopped, isEmpty);
     await press(tester, find.text('Hentikan'));
     expect(repository.stopped, ['com.contoh.musik']);
     expect(find.textContaining('menyala lagi dengan sendirinya'), findsOne);
+    expect(find.textContaining('Autostart belum mati'), findsOneWidget);
+    await press(tester, find.text('Sembunyikan aplikasi ini'));
+    expect(repository.accessChanges, isEmpty, reason: 'ditanya dulu');
+    await press(tester, find.text('Batal'));
+    await press(tester, find.text('Hentikan dan cegah menyala lagi'));
+    await press(tester, find.text('Hentikan'));
+    expect(repository.stopped.last, 'selamanya com.contoh.musik');
+    await tester.pageBack();
+    await run(tester, 600);
+    await press(tester, find.text('Dicegah menyala'));
+    await press(tester, find.text('Izinkan lagi'));
+    expect(repository.accessChanges, ['allow com.contoh.musik']);
+    expect(find.text('0 aplikasi'), findsOneWidget);
+    await tester.pageBack();
+    await run(tester, 600);
+    await press(tester, find.text('Musik'));
     await press(tester, find.text('Izin aplikasi'));
     expect(find.text('Musik'), findsWidgets);
     final asked = repository.loadAsks.length;

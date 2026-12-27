@@ -95,22 +95,42 @@ class PhoneShell(private val system: PhoneSystem) {
             failures += "${cause.javaClass.simpleName}: ${cause.message.orEmpty()}".take(200)
             false
         }
-        val block = wanted == NetworkMode.BLOCKED
-        if (block || uid in before.blocked) {
+        fun block(on: Boolean) {
             val done = attempt {
-                if (block) system.setBlockChain(true)
-                system.setBlocked(uid, block)
+                if (on) system.setBlockChain(true)
+                system.setBlocked(uid, on)
             }
             // Perintah ini baru ada di Android 15, jadi hanya cadangan.
             if (!done) {
-                if (block) system.run("cmd", "connectivity", "set-chain3-enabled", "true")
-                system.run("cmd", "connectivity", "set-package-networking-enabled", "${!block}", packageName)
+                if (on) system.run("cmd", "connectivity", "set-chain3-enabled", "true")
+                system.run("cmd", "connectivity", "set-package-networking-enabled", "${!on}", packageName)
             }
         }
-        val metered = wanted == NetworkMode.WIFI_ONLY
-        if (metered != (uid in before.metered)) attempt { system.setMeteredBlocked(uid, metered) }
-        if (rules()?.mode(uid) == wanted) return ""
-        return "Aturannya tidak berlaku di HP ini" + failures.joinToString("") { ". Balasan Android: $it" }
+        fun meter(on: Boolean) = attempt { system.setMeteredBlocked(uid, on) }
+
+        // Aturan baru dipasang dan dibuktikan dulu. Bila gagal, aturan lamanya masih utuh.
+        when (wanted) {
+            NetworkMode.FREE -> Unit
+            NetworkMode.BLOCKED -> block(true)
+            NetworkMode.WIFI_ONLY -> if (uid !in before.metered) meter(true)
+        }
+        val halfway = rules()
+        val applied = halfway != null && when (wanted) {
+            NetworkMode.FREE -> true
+            NetworkMode.BLOCKED -> halfway.chain && uid in halfway.blocked
+            NetworkMode.WIFI_ONLY -> uid in halfway.metered
+        }
+        if (applied) {
+            if (wanted != NetworkMode.BLOCKED && uid in before.blocked) block(false)
+            if (wanted != NetworkMode.WIFI_ONLY && uid in before.metered) meter(false)
+            if (rules()?.mode(uid) == wanted) return ""
+        }
+        val sentence = when {
+            wanted == NetworkMode.FREE -> "HP ini belum melepas batasannya"
+            wanted == NetworkMode.WIFI_ONLY -> "HP ini tidak menyediakan pembatasan Wi-Fi saja yang bisa dipakai"
+            else -> "HP ini tidak menerapkan blokirnya"
+        }
+        return sentence + failures.distinct().joinToString("; ").ifEmpty { null }?.let { "\t$it" }.orEmpty()
     }
 
     /** [apps] berisi "paket<TAB>uid". Hasilnya "paket<TAB>autostart<TAB>latar"; kosong bila tidak terbaca. */
@@ -143,7 +163,25 @@ class PhoneShell(private val system: PhoneSystem) {
         if (now != null && isAllowed(now) == allowed) return ""
         val reply = output.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(200)
         return (if (now == null) "HP ini tidak membuka keadaannya" else "HP ini tidak menerapkan perubahannya") +
-            reply?.let { ". Balasan Android: $it" }.orEmpty()
+            reply?.let { "\t$it" }.orEmpty()
+    }
+
+    /** Kelompok prioritas menurut Android, atau 0 bila tidak terbaca. */
+    fun standby(user: Int, packageName: String): Int {
+        if (user !in 0..999 || !AppRules.isPackageName(packageName)) return 0
+        val (code, output) = system.run("am", "get-standby-bucket", "--user", "$user", packageName)
+        return if (code == 0) output.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0 else 0
+    }
+
+    fun setStandby(user: Int, packageName: String, uid: Int, bucket: Int): String {
+        problem(user, packageName, uid)?.let { return it }
+        if (bucket !in 10..50) return "Prioritas tidak dikenal"
+        val (_, output) = system.run("am", "set-standby-bucket", "--user", "$user", packageName, "$bucket")
+        val now = standby(user, packageName)
+        // Setelah dikembalikan, Android boleh memilih kelompok lain asal tidak dibatasi lagi.
+        val done = if (bucket == StayStopped.RESTRICTED) now == bucket else now > 0 && now != StayStopped.RESTRICTED
+        val reply = output.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(200)
+        return if (done) "" else "HP ini tidak menerapkan prioritasnya" + reply?.let { "\t$it" }.orEmpty()
     }
 
     /** Perintahnya saja; keadaannya dibaca ulang oleh aplikasi. */
@@ -157,14 +195,14 @@ class PhoneShell(private val system: PhoneSystem) {
 
     fun stopApp(user: Int, packageName: String, uid: Int): String {
         problem(user, packageName, uid)?.let { return it }
-        val before = pids(packageName)
+        val before = pids(packageName, uid)
         val (_, output) = system.run("am", "force-stop", "--user", "$user", packageName)
         repeat(STOP_TRIES) { attempt ->
             system.pause(STOP_WAIT_MS)
-            val now = pids(packageName)
+            val now = pids(packageName, uid)
             if ((now - before).isNotEmpty()) return RESTARTED
             if (attempt == STOP_TRIES - 1 && now.isNotEmpty()) {
-                return "Aplikasinya masih berjalan" + output.ifBlank { null }?.let { ". Balasan Android: ${it.take(200)}" }.orEmpty()
+                return "Android tidak menghentikannya" + output.ifBlank { null }?.let { "\t${it.trim().take(200)}" }.orEmpty()
             }
         }
         return ""
@@ -173,8 +211,9 @@ class PhoneShell(private val system: PhoneSystem) {
     fun load(): List<String> =
         system.loads() + (system.services() ?: listOf("N")) + system.processes().map { "M\t${it.pid}\t${it.packages.joinToString(",")}" }
 
-    private fun pids(packageName: String) =
-        system.processes().filter { packageName in it.packages }.mapTo(HashSet()) { it.pid }
+    /** Aplikasi lain bisa memuat kode paket ini di prosesnya sendiri, dan itu tidak ikut berhenti. */
+    private fun pids(packageName: String, uid: Int) =
+        system.processes().filter { it.uid == uid && packageName in it.packages }.mapTo(HashSet()) { it.pid }
 
     private fun problem(user: Int, packageName: String, uid: Int): String? = when {
         user !in 0..999 -> "Pengguna tidak dikenal"
@@ -195,6 +234,26 @@ class PhoneShell(private val system: PhoneSystem) {
 
         /** 0 diizinkan, 3 bawaan. */
         fun isAllowed(mode: Int) = mode == 0 || mode == 3
+    }
+}
+
+/**
+ * Modul jaringan diperbarui terpisah dari Android, jadi yang dipilih adalah fungsi yang ada di HP,
+ * bukan versi Android-nya. Modul baru mengganti daftar lama dengan rantai aturan sendiri.
+ */
+object MeteredRoute {
+    private const val CHAIN = 11 // FIREWALL_CHAIN_METERED_DENY_USER
+    private const val ALLOW = 1
+    private const val DENY = 2
+
+    fun set(type: Class<*>, target: Any, uid: Int, on: Boolean) {
+        val int = Int::class.javaPrimitiveType
+        val old = runCatching { type.getMethod("updateMeteredNetworkDenyList", int, Boolean::class.javaPrimitiveType) }.getOrNull()
+        if (old != null) {
+            old.invoke(target, uid, on)
+        } else {
+            type.getMethod("setUidFirewallRule", int, int, int).invoke(target, CHAIN, uid, if (on) DENY else ALLOW)
+        }
     }
 }
 
@@ -252,7 +311,7 @@ class AndroidPhoneSystem(
     }
 
     override fun setMeteredBlocked(uid: Int, on: Boolean) {
-        network.first.getMethod("updateMeteredNetworkDenyList", int, bool).invoke(network.second, uid, on)
+        MeteredRoute.set(network.first, network.second, uid, on)
     }
 
     override fun opMode(code: Int, uid: Int, packageName: String): Int? = runCatching {

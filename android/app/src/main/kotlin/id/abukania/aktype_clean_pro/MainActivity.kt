@@ -56,6 +56,7 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
         CleanerHostApi.setUp(flutterEngine.dartExecutor.binaryMessenger, this)
         volumes.watch()
         gaming.recoverAtStart()
+        LockService.startIfNeeded(this)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -212,11 +213,13 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     override fun onResume() {
         super.onResume()
         gaming.visible = true
+        locks.appShown()
         GameService.clearResult(this)
     }
 
     override fun onStop() {
         gaming.visible = false
+        locks.appHidden()
         super.onStop()
     }
 
@@ -266,7 +269,113 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     override suspend fun appLoads(startedByUser: Boolean): LoadOverview = control.loads(startedByUser)
 
-    override suspend fun stopApp(packageName: String): StopReport = shellAction { control.stop(packageName) }
+    override suspend fun stopApp(packageName: String): StopReport = shellAction { control.stop(packageName, forGood = false) }
+
+    override suspend fun stopForGood(packageName: String): StopReport =
+        shellAction { control.stop(packageName, forGood = true) }
+
+    override suspend fun allowRestart(packageName: String): String? = shellAction { control.allowRestart(packageName) }
+
+    private val locks by lazy { Locks.of(this) }
+    private var lockAnswer: CompletableDeferred<Boolean>? = null
+
+    override suspend fun lockOverview(): LockOverview = withContext(Dispatchers.IO) {
+        val open = locks.mayChange
+        val roles = locks.roles()
+        val chosen = locks.chosen
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = if (!open) emptyList() else packageManager.queryIntentActivities(launcher, 0)
+            .map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }
+            .map { app ->
+                LockApp(
+                    app.packageName, AppReading.label(packageManager, app), app.packageName in chosen,
+                    LockRules.exempt(app.packageName, app.uid, roles),
+                )
+            }.sortedBy { it.label.lowercase() }
+        LockOverview(
+            enabled = locks.enabled,
+            running = LockService.running,
+            hasPattern = locks.vault.hasPattern,
+            mayChange = open,
+            phoneSecure = locks.phoneSecure,
+            fingerprintReady = locks.fingerprintReady,
+            useFingerprint = locks.useFingerprint,
+            delay = locks.delay,
+            steps = buildList {
+                add(LockStep(LockNeed.USAGE, true, locks.usageAllowed))
+                add(LockStep(LockNeed.OVERLAY, true, locks.overlayAllowed))
+                add(LockStep(LockNeed.NOTIFICATIONS, false, locks.notifications))
+                add(LockStep(LockNeed.BATTERY, false, locks.batteryFree))
+                if (locks.isXiaomi) {
+                    add(LockStep(LockNeed.POPUP, false, locks.makerAllows(MIUI_POPUP)))
+                    add(LockStep(LockNeed.AUTOSTART, false, locks.makerAllows(PhoneShell.MAKER)))
+                }
+            },
+            apps = apps,
+        )
+    }
+
+    override suspend fun lockAsk(ask: LockAsk): Boolean {
+        lockAnswer?.complete(false)
+        val answer = CompletableDeferred<Boolean>().also { lockAnswer = it }
+        @Suppress("DEPRECATION") // FlutterActivity bukan ComponentActivity.
+        startActivityForResult(LockActivity.ask(this, ask), REQUEST_LOCK)
+        return answer.await()
+    }
+
+    private fun lockChange(act: () -> String?): String? =
+        if (locks.mayChange) act() else "Buka kuncinya dulu"
+
+    override suspend fun setAppLocked(packageName: String, locked: Boolean): String? = withContext(Dispatchers.IO) {
+        lockChange {
+            if (locked) locks.exempt(packageName)?.let { return@lockChange it }
+            locks.chosen = if (locked) locks.chosen + packageName else locks.chosen - packageName
+            if (LockService.startIfNeeded(this@MainActivity)) null else "Android menolak menjalankan kuncinya"
+        }
+    }
+
+    override fun setLockEnabled(enabled: Boolean): String? = lockChange {
+        if (enabled) locks.missing()?.let { return@lockChange it }
+        locks.enabled = enabled
+        locks.session.closeAll()
+        if (LockService.startIfNeeded(this)) null else "Android menolak menjalankan kuncinya"
+    }
+
+    override fun setLockOptions(useFingerprint: Boolean, delay: LockDelay): String? = lockChange {
+        locks.useFingerprint = useFingerprint
+        locks.delay = delay
+        null
+    }
+
+    override fun removeLockPattern(): String? = lockChange {
+        locks.enabled = false
+        locks.vault.clear()
+        null
+    }
+
+    override suspend fun openLockSetting(need: LockNeed) {
+        when (need) {
+            LockNeed.USAGE -> openUsageAccess()
+            LockNeed.OVERLAY -> openOverlaySettings()
+            LockNeed.NOTIFICATIONS -> if (!notificationsAllowed()) openFirst(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ownUri),
+            )
+            LockNeed.BATTERY -> openFirst(
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ownUri),
+            )
+            LockNeed.POPUP -> openFirst(
+                Intent("miui.intent.action.APP_PERM_EDITOR")
+                    .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+                    .putExtra("extra_pkgname", packageName),
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ownUri),
+            )
+            LockNeed.AUTOSTART -> if (!control.openStartPage(this)) {
+                openFirst(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ownUri))
+            }
+        }
+    }
 
     override suspend fun deviceDetails(): DeviceDetails = withContext(Dispatchers.IO) { device.details() }
 
@@ -446,7 +555,10 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     @Deprecated("Activity bawaan Flutter belum memakai Activity Result API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (!trashBin.onResult(requestCode, resultCode)) {
+        if (requestCode == REQUEST_LOCK) {
+            lockAnswer?.complete(resultCode == RESULT_OK)
+            lockAnswer = null
+        } else if (!trashBin.onResult(requestCode, resultCode)) {
             @Suppress("DEPRECATION")
             super.onActivityResult(requestCode, resultCode, data)
         }
@@ -463,6 +575,8 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
             } catch (_: ActivityNotFoundException) {
                 continue
             } catch (_: SecurityException) {
+                continue
+            } catch (_: SecurityException) {
                 continue // Ada halaman setelan pembuat HP yang tertutup untuk aplikasi lain.
             }
         }
@@ -471,5 +585,9 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private companion object {
         const val KEY_REVIEWED = "review_approved"
         const val REQUEST_NOTIFICATIONS = 4108
+        const val REQUEST_LOCK = 4109
+
+        /** Izin "tampilkan jendela pop-up saat berjalan di latar belakang" di MIUI. */
+        const val MIUI_POPUP = 10021
     }
 }

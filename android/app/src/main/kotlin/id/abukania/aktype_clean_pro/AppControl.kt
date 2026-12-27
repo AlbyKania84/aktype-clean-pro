@@ -196,7 +196,7 @@ class AppControl(
     }
 
     suspend fun showAll(): String? = hidden.mapNotNull { name ->
-        setHidden(name, false)?.takeIf { it != GONE }?.let { "$name: $it" }
+        setHidden(name, false)?.takeIf { it != GONE }?.let { "${info(name)?.let(::label) ?: name}: $it" }
     }.joinToString("\n").ifEmpty { null }
 
     suspend fun openHidden(activity: Context, packageName: String): String? {
@@ -230,13 +230,14 @@ class AppControl(
 
     suspend fun loads(startedByUser: Boolean): LoadOverview = turn.withLock {
         withContext(Dispatchers.IO) {
+            val stopped = prevented.mapNotNull { (name, _) -> info(name)?.let { PreventedApp(name, label(it)) } }
             val memory = ActivityManager.MemoryInfo()
                 .also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo)
             val sample = try {
                 LoadSample.parse(paths.access.use(mayEnable = startedByUser) { it.systemLoad() })
             } catch (e: IOException) {
                 last = null
-                return@withContext LoadOverview(memory.totalMem, memory.availMem, emptyList(), true, e.message)
+                return@withContext LoadOverview(memory.totalMem, memory.availMem, emptyList(), true, stopped, e.message)
             }
             val before = last
             last = sample
@@ -257,25 +258,49 @@ class AppControl(
                     stopLocked = if (inner || app == null) "Bagian inti Android" else lock.second(app),
                 )
             }
-            LoadOverview(memory.totalMem, memory.availMem, apps, false, null)
+            LoadOverview(memory.totalMem, memory.availMem, apps, false, stopped, null)
         }
     }
 
-    suspend fun stop(packageName: String): StopReport = turn.withLock {
+    /** Keadaan sebelum dicegah, dicatat sebelum ada yang diubah supaya selalu bisa dikembalikan. */
+    private var prevented: Map<String, PriorStart>
+        get() = store.getStringSet(PREVENTED, null).orEmpty().mapNotNull { row ->
+            PriorStart.parse(row.substringAfter('='))?.let { row.substringBefore('=') to it }
+        }.toMap().toSortedMap()
+        set(value) = store.edit().putStringSet(PREVENTED, value.mapTo(HashSet()) { "${it.key}=${it.value.line()}" }).apply()
+
+    /** Dengan [forGood], pemicu menyalanya dimatikan dulu. */
+    suspend fun stop(packageName: String, forGood: Boolean): StopReport = turn.withLock {
         withContext(Dispatchers.IO) {
-            val app = info(packageName) ?: return@withContext StopReport(StopOutcome.FAILED, GONE)
-            guard()(app)?.let { return@withContext StopReport(StopOutcome.FAILED, it) }
-            when (val reply = paths.access.use { it.stopApp(user, packageName, app.uid) }) {
-                "" -> StopReport(StopOutcome.STOPPED, null)
-                PhoneShell.RESTARTED -> StopReport(StopOutcome.RESTARTED, null)
-                else -> StopReport(StopOutcome.FAILED, reply)
+            val app = info(packageName) ?: return@withContext StopReport(StopOutcome.FAILED, emptyList(), GONE)
+            guard()(app)?.let { return@withContext StopReport(StopOutcome.FAILED, emptyList(), it) }
+            paths.access.use { shell ->
+                val stay = StayStopped(shell, user, Thread::sleep)
+                val unapplied = if (!forGood) emptyList() else {
+                    val prior = prevented[packageName]
+                        ?: stay.prior(packageName, app.uid, hasMakerSwitch).also { prevented = prevented + (packageName to it) }
+                    stay.prevent(packageName, app.uid, prior)
+                }
+                when (val reply = stay.stop(packageName, app.uid)) {
+                    "" -> StopReport(StopOutcome.STOPPED, unapplied, null)
+                    PhoneShell.RESTARTED -> StopReport(StopOutcome.RESTARTED, unapplied, null)
+                    else -> StopReport(StopOutcome.FAILED, unapplied, reply)
+                }
             }
         }
+    }
+
+    suspend fun allowRestart(packageName: String): String? = change(packageName) { app ->
+        val prior = prevented[packageName] ?: return@change null
+        val left = paths.access.use { StayStopped(it, user, Thread::sleep).undo(packageName, app.uid, prior) }
+        if (left.isEmpty()) prevented = prevented - packageName
+        left.joinToString("\n").ifEmpty { null }
     }
 
     private companion object {
         const val NETWORK = "jaringan"
         const val HIDDEN = "tersembunyi"
+        const val PREVENTED = "dicegah"
         const val BOOT = "nyala_ke"
         const val GONE = "Aplikasinya sudah tidak terpasang"
 

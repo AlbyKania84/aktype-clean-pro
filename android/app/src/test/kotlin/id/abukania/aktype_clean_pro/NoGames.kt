@@ -17,4 +17,6 @@ internal abstract class NoGames : ShellOperations {
     override fun setAppEnabled(user: Int, packageName: String, uid: Int, enabled: Boolean) = ""
     override fun stopApp(user: Int, packageName: String, uid: Int) = ""
     override fun systemLoad() = emptyList<String>()
+    override fun standby(user: Int, packageName: String) = 0
+    override fun setStandby(user: Int, packageName: String, uid: Int, bucket: Int) = ""
 }

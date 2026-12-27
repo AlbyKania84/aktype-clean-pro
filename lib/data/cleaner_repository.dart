@@ -89,6 +89,15 @@ abstract interface class CleanerRepository {
   Future<bool> openStartPage();
   Future<LoadOverview> appLoads({bool startedByUser = false});
   Future<StopReport> stopApp(String packageName);
+  Future<StopReport> stopForGood(String packageName);
+  Future<String?> allowRestart(String packageName);
+  Future<LockOverview> lockOverview();
+  Future<bool> lockAsk(LockAsk ask);
+  Future<String?> setAppLocked(String packageName, bool locked);
+  Future<String?> setLockEnabled(bool enabled);
+  Future<String?> setLockOptions(bool useFingerprint, LockDelay delay);
+  Future<String?> removeLockPattern();
+  Future<void> openLockSetting(LockNeed need);
   Future<DeviceDetails> deviceDetails();
   Future<CpuLive> cpuLive();
   Future<MemoryLive> memoryLive();
@@ -313,6 +322,30 @@ class AndroidCleanerRepository implements CleanerRepository {
   @override
   Future<StopReport> stopApp(String packageName) =>
       _guard(() => _api.stopApp(packageName));
+  @override
+  Future<StopReport> stopForGood(String packageName) =>
+      _guard(() => _api.stopForGood(packageName));
+  @override
+  Future<String?> allowRestart(String packageName) =>
+      _guard(() => _api.allowRestart(packageName));
+  @override
+  Future<LockOverview> lockOverview() => _guard(_api.lockOverview);
+  @override
+  Future<bool> lockAsk(LockAsk ask) => _guard(() => _api.lockAsk(ask));
+  @override
+  Future<String?> setAppLocked(String packageName, bool locked) =>
+      _guard(() => _api.setAppLocked(packageName, locked));
+  @override
+  Future<String?> setLockEnabled(bool enabled) =>
+      _guard(() => _api.setLockEnabled(enabled));
+  @override
+  Future<String?> setLockOptions(bool useFingerprint, LockDelay delay) =>
+      _guard(() => _api.setLockOptions(useFingerprint, delay));
+  @override
+  Future<String?> removeLockPattern() => _guard(_api.removeLockPattern);
+  @override
+  Future<void> openLockSetting(LockNeed need) =>
+      _guard(() => _api.openLockSetting(need));
 
   @override
   Future<DeviceDetails> deviceDetails() => _guard(_api.deviceDetails);

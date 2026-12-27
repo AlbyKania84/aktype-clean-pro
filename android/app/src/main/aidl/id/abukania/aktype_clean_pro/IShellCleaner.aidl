@@ -29,4 +29,6 @@ interface IShellCleaner {
     String setAppEnabled(int user, String packageName, int uid, boolean enabled) = 21;
     String stopApp(int user, String packageName, int uid) = 22;
     String[] systemLoad() = 23;
+    int standby(int user, String packageName) = 24;
+    String setStandby(int user, String packageName, int uid, int bucket) = 25;
 }

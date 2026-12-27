@@ -422,23 +422,11 @@ class _CoreShellState extends State<CoreShell>
             ),
           ),
         ),
-        // Cincin yang tergulir tidak terlihat di balik judul dan bilah status.
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: safe.top + barHeight,
-          child: AnimatedBuilder(
-            animation: _scroll,
-            builder: (_, _) => ColoredBox(
-              color: Neon.ink.withValues(alpha: (_scrolled / 24).clamp(0, 1)),
-            ),
-          ),
-        ),
+        // Judulnya ikut tergulir, jadi isinya boleh lewat di balik bilah status.
         SafeArea(
+          top: false,
           child: Column(
             children: [
-              SizedBox(height: barHeight, child: _bar(context)),
               Expanded(
                 child: ScrollConfiguration(
                   behavior: ScrollConfiguration.of(context)
@@ -448,6 +436,8 @@ class _CoreShellState extends State<CoreShell>
                     physics: home ? null : const NeverScrollableScrollPhysics(),
                     child: Column(
                       children: [
+                        SizedBox(height: safe.top),
+                        SizedBox(height: barHeight, child: _title(context)),
                         SizedBox(
                           height: coreHeight,
                           child: Center(
@@ -489,6 +479,12 @@ class _CoreShellState extends State<CoreShell>
             ],
           ),
         ),
+        if (home)
+          Positioned(
+            top: safe.top + (barHeight - 48) / 2,
+            right: safe.right + 8,
+            child: _menu(),
+          ),
       ],
     );
   }
@@ -546,7 +542,7 @@ class _CoreShellState extends State<CoreShell>
         icon: Icons.tune,
         color: Neon.magenta,
         title: 'Izin aplikasi',
-        detail: 'Autostart, jaringan, sembunyikan',
+        detail: 'Autostart, jaringan, dan kunci',
         onTap: _openAccess,
       ),
       Feature(
@@ -609,28 +605,22 @@ class _CoreShellState extends State<CoreShell>
     ];
   }
 
-  Widget _bar(BuildContext context) {
-    final home = _model.stage == Stage.home;
-    return Padding(
-      padding: const EdgeInsets.only(left: 20, right: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Aktype Clean Pro',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-          if (home) _menu(),
-        ],
+  /// Sisi kanannya dikosongkan untuk tombol menu yang tetap di tempat.
+  Widget _title(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 20, right: 64),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        'Aktype Clean Pro',
+        style: Theme.of(context).textTheme.titleMedium,
       ),
-    );
-  }
+    ),
+  );
 
   Widget _menu() {
     final incomplete =
         _model.permissions != null && !_model.permissionsComplete;
-    return PopupMenuButton<VoidCallback>(
+    final button = PopupMenuButton<VoidCallback>(
       tooltip: incomplete ? 'Menu, ada izin yang belum aktif' : 'Menu',
       color: Neon.surface,
       icon: Badge(
@@ -650,6 +640,13 @@ class _CoreShellState extends State<CoreShell>
         _menuItem(Icons.favorite_border, 'Dukung pengembang', _openSupport),
         _menuItem(Icons.info_outline, 'Tentang aplikasi', _openAbout),
       ],
+    );
+    // Alas gelap menjaga titik tiganya terbaca di atas kartu.
+    return Material(
+      color: Neon.ink.withValues(alpha: 0.72),
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox.square(dimension: 48, child: button),
     );
   }
 

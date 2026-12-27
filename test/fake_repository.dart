@@ -893,7 +893,10 @@ class FakeRepository implements CleanerRepository {
   LoadOverview load = sampleLoads();
   final loadAsks = <bool>[];
   final stopped = <String>[];
-  StopReport stopReport = StopReport(outcome: StopOutcome.stopped);
+  StopReport stopReport = StopReport(
+    outcome: StopOutcome.stopped,
+    unapplied: [],
+  );
 
   @override
   Future<LoadOverview> appLoads({bool startedByUser = false}) async {
@@ -906,6 +909,75 @@ class FakeRepository implements CleanerRepository {
     stopped.add(packageName);
     return stopReport;
   }
+
+  @override
+  Future<StopReport> stopForGood(String packageName) async {
+    stopped.add('selamanya $packageName');
+    load.prevented = [PreventedApp(packageName: packageName, label: 'Musik')];
+    return stopReport;
+  }
+
+  @override
+  Future<String?> allowRestart(String packageName) async =>
+      _change('allow $packageName', () => load.prevented = []);
+
+  LockOverview lock = sampleLock();
+  final lockChanges = <String>[];
+  String? lockProblem;
+
+  String? _lock(String what, void Function() apply) {
+    lockChanges.add(what);
+    if (lockProblem == null) apply();
+    return lockProblem;
+  }
+
+  @override
+  Future<LockOverview> lockOverview() async => lock;
+
+  @override
+  Future<bool> lockAsk(LockAsk ask) async {
+    lockChanges.add('ask ${ask.name}');
+    lock
+      ..mayChange = true
+      ..hasPattern = true;
+    return true;
+  }
+
+  @override
+  Future<String?> setAppLocked(String packageName, bool locked) async => _lock(
+    'lock $packageName $locked',
+    () => lock.apps.firstWhere((app) => app.packageName == packageName).locked =
+        locked,
+  );
+
+  @override
+  Future<String?> setLockEnabled(bool enabled) async => _lock(
+    'enabled $enabled',
+    () => lock
+      ..enabled = enabled
+      ..running = enabled,
+  );
+
+  @override
+  Future<String?> setLockOptions(bool useFingerprint, LockDelay delay) async =>
+      _lock(
+        'options $useFingerprint ${delay.name}',
+        () => lock
+          ..useFingerprint = useFingerprint
+          ..delay = delay,
+      );
+
+  @override
+  Future<String?> removeLockPattern() async => _lock(
+    'remove',
+    () => lock
+      ..enabled = false
+      ..hasPattern = false,
+  );
+
+  @override
+  Future<void> openLockSetting(LockNeed need) async =>
+      lockChanges.add('open ${need.name}');
 
   List<ManagedApp> managed = sampleManaged();
   int listSize = 5417;
@@ -1339,6 +1411,34 @@ AccessOverview sampleAccess() {
   );
 }
 
+LockOverview sampleLock() => LockOverview(
+  enabled: false,
+  running: false,
+  hasPattern: false,
+  mayChange: true,
+  phoneSecure: true,
+  fingerprintReady: true,
+  useFingerprint: true,
+  delay: LockDelay.atOnce,
+  steps: [
+    LockStep(need: LockNeed.usage, required: true, done: true),
+    LockStep(need: LockNeed.overlay, required: true, done: false),
+    LockStep(need: LockNeed.notifications, required: false, done: true),
+    LockStep(need: LockNeed.battery, required: false, done: false),
+    LockStep(need: LockNeed.popup, required: false),
+    LockStep(need: LockNeed.autostart, required: false, done: true),
+  ],
+  apps: [
+    LockApp(packageName: 'com.contoh.galeri', label: 'Galeri', locked: false),
+    LockApp(
+      packageName: 'com.contoh.telepon',
+      label: 'Telepon',
+      locked: false,
+      exempt: 'Aplikasi telepon',
+    ),
+  ],
+);
+
 LoadOverview sampleLoads() {
   AppLoad app(
     String label,
@@ -1361,6 +1461,7 @@ LoadOverview sampleLoads() {
     totalBytes: 6000000000,
     freeBytes: 2400000000,
     asleep: false,
+    prevented: [],
     apps: [
       app('Game', 'com.contoh.game', 700, 12.5),
       app(

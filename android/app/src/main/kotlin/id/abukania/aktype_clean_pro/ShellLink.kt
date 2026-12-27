@@ -22,6 +22,7 @@ enum class ShellOp {
     CLOSE_APPS, SET_GAME_MODE, RESET_GAME_MODE, GAME_MODE_STATE, SET_BATTERY_SAVER, FRAME_TIMES, RUNNING_APPS,
     LEARNED_CAPACITY,
     NETWORK_RULES, SET_NETWORK, START_STATES, SET_START, SET_APP_ENABLED, STOP_APP, SYSTEM_LOAD,
+    STANDBY, SET_STANDBY,
 }
 
 /**
@@ -105,6 +106,10 @@ object ShellLink {
                     )
                     ShellOp.STOP_APP -> listOf(work.stopApp(arguments[0].toInt(), arguments[1], arguments[2].toInt()))
                     ShellOp.SYSTEM_LOAD -> work.systemLoad()
+                    ShellOp.STANDBY -> listOf("${work.standby(arguments[0].toInt(), arguments[1])}")
+                    ShellOp.SET_STANDBY -> listOf(
+                        work.setStandby(arguments[0].toInt(), arguments[1], arguments[2].toInt(), arguments[3].toInt()),
+                    )
                 }
                 replies.writeByte(0)
                 replies.writeTexts(result)
@@ -205,6 +210,11 @@ class RemoteOperations(
     override fun stopApp(user: Int, packageName: String, uid: Int) =
         call(ShellOp.STOP_APP, listOf("$user", packageName, "$uid"), timeoutMs = 30_000).single()
     override fun systemLoad() = call(ShellOp.SYSTEM_LOAD, timeoutMs = 20_000)
+
+    override fun standby(user: Int, packageName: String) =
+        call(ShellOp.STANDBY, listOf("$user", packageName), timeoutMs = 20_000).single().toInt()
+    override fun setStandby(user: Int, packageName: String, uid: Int, bucket: Int) =
+        call(ShellOp.SET_STANDBY, listOf("$user", packageName, "$uid", "$bucket"), timeoutMs = 20_000).single()
 
     private fun flag(on: Boolean) = if (on) "1" else "0"
 

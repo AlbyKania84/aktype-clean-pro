@@ -12,6 +12,9 @@
     <!-- Mode Gaming: layanan selama main, dan angka FPS bila pengguna menyalakannya. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Kunci aplikasi: sidik jari, dan menyala lagi setelah HP dinyalakan ulang. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Info baterai: mengukur pengisian walau layar mati. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Terbawa manifes pustaka ADB yang tidak menulis versi SDK-nya; tidak dipakai. -->
@@ -75,6 +78,37 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Mengukur FPS dan suhu selama game dimainkan, lalu mengembalikan setelan HP" />
         </service>
+
+        <activity
+            android:name=".LockActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:exported="false"
+            android:theme="@style/NormalTheme" />
+        <!-- Tugas tersendiri, supaya menutupnya kembali ke aplikasi yang dikunci. -->
+        <activity
+            android:name=".LockOverActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="id.abukania.aktype_clean_pro.kunci"
+            android:theme="@style/NormalTheme" />
+        <service
+            android:name=".LockService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Melihat aplikasi di depan supaya aplikasi yang dikunci pengguna bisa ditutup" />
+        </service>
+        <receiver
+            android:name=".LockStarter"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".ChargeService"

@@ -8,6 +8,8 @@ import '../device/tab_strip.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'access_widgets.dart';
+import 'lock_tab.dart';
+import 'problem_notice.dart';
 
 /// Autostart, jaringan, dan menyembunyikan aplikasi. Yang tampil adalah jawaban Android.
 class AccessScreen extends StatefulWidget {
@@ -222,9 +224,12 @@ class _AccessScreenState extends State<AccessScreen> {
                 if (_maker) 'Autostart' else 'Latar belakang',
                 'Jaringan',
                 'Sembunyikan',
+                'Kunci',
               ],
+              scrolls: true,
               onSelect: (_) => setState(() => _problem = null),
-              page: (context, tab) => _page(tab),
+              page: (context, tab) =>
+                  tab == 3 ? LockTab(repository: _repository) : _page(tab),
             ),
           ),
   );
@@ -254,7 +259,7 @@ class _AccessScreenState extends State<AccessScreen> {
           onTap: () => _load(byUser: true),
         ),
       ),
-    if (_problem case final problem?) _gap(Notice(text: problem)),
+    if (_problem case final problem?) _gap(ProblemNotice(problem)),
   ];
 
   List<Widget> _tools() => [
@@ -365,8 +370,13 @@ class _AccessScreenState extends State<AccessScreen> {
     if (found.networkProblem case final problem?) {
       return _head('Tidak tersedia', '$problem.');
     }
+    // Hanya pilihan dari sini yang terbukti berlaku. Pembatasan dari Setelan HP
+    // memakai daftar yang sama, jadi diberi keterangan sendiri.
     final count = found.apps
-        .where((app) => (app.network ?? NetworkMode.free) != NetworkMode.free)
+        .where(
+          (app) =>
+              app.wantedNetwork != null && app.wantedNetwork == app.network,
+        )
         .length;
     return [
       ..._head(
@@ -398,6 +408,9 @@ class _AccessScreenState extends State<AccessScreen> {
               (app.wantedNetwork != null && app.wantedNetwork != app.network
                   ? 'Pilihan Anda: ${_modeName(app.wantedNetwork!)}, '
                         'sedang tidak berlaku'
+                  : app.wantedNetwork == null &&
+                        (app.network ?? NetworkMode.free) != NetworkMode.free
+                  ? 'Dibatasi dari luar aplikasi ini'
                   : ''),
           onTap: app.networkLocked == null ? () => _network(app) : null,
           trailing: app.networkLocked != null
@@ -434,7 +447,7 @@ class _AccessScreenState extends State<AccessScreen> {
             'Aplikasi yang disembunyikan berhenti total dan tidak menerima '
             'notifikasi. Datanya tetap ada.',
       ),
-      if (_problem case final problem?) _gap(Notice(text: problem)),
+      if (_problem case final problem?) _gap(ProblemNotice(problem)),
       for (final app in here)
         AccessRow(
           repository: _repository,

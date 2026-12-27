@@ -15,6 +15,8 @@ private class Phone(override val sdk: Int = 33) : PhoneSystem {
     val metered = mutableSetOf<Int>()
     var deaf = false
     var binderWorks = true
+    var meterWorks = true
+    var bucket = 20
     var dumpWorks = true
     var hasCommand = false
     val ops = HashMap<Pair<Int, String>, Int>()
@@ -38,6 +40,8 @@ private class Phone(override val sdk: Int = 33) : PhoneSystem {
                 if (!deaf) ops[code to c[5]] = if (c[7] == "allow") 0 else 1
                 0 to ""
             }
+            c.take(2) == listOf("am", "get-standby-bucket") -> 0 to "$bucket\n"
+            c.take(2) == listOf("am", "set-standby-bucket") -> { if (!deaf) bucket = c[5].toInt(); 0 to "" }
             c.take(2) == listOf("am", "force-stop") -> {
                 if (stops) alive.removeAll { p -> c[4] in p.packages }
                 if (restarts) alive += RunningProcess(10101, 999, 300, listOf(c[4]))
@@ -68,7 +72,10 @@ private class Phone(override val sdk: Int = 33) : PhoneSystem {
 
     override fun setBlockChain(on: Boolean) = binder { chain = on }
     override fun setBlocked(uid: Int, on: Boolean) = binder { if (on) blocked += uid else blocked -= uid }
-    override fun setMeteredBlocked(uid: Int, on: Boolean) = binder { if (on) metered += uid else metered -= uid }
+    override fun setMeteredBlocked(uid: Int, on: Boolean) = binder {
+        if (!meterWorks) throw NoSuchMethodException("updateMeteredNetworkDenyList")
+        if (on) metered += uid else metered -= uid
+    }
     override fun opMode(code: Int, uid: Int, packageName: String) = if (opsWork) ops[code to packageName] else null
     override fun processes() = alive.toList()
     override fun services(): List<String>? = null
@@ -96,7 +103,7 @@ class PhoneShellTest {
     @Test
     fun `perintah yang tidak berpengaruh tidak dianggap berhasil`() {
         phone.deaf = true
-        assertTrue(shell.setNetwork(0, pkg, 10101, 2).contains("tidak berlaku"))
+        assertTrue(shell.setNetwork(0, pkg, 10101, 2).contains("tidak menerapkan"))
         assertNotEquals("", shell.setStart(0, pkg, 10101, maker = false, allowed = false))
     }
 
@@ -107,6 +114,42 @@ class PhoneShellTest {
         phone.hasCommand = true
         assertEquals("", shell.setNetwork(0, pkg, 10101, 2))
         assertTrue("Wi-Fi saja tidak punya cadangan", shell.setNetwork(0, pkg, 10101, 1).isNotEmpty())
+    }
+
+    @Test
+    fun `Wi-Fi saja yang gagal tidak melepas blokir yang sudah ada`() {
+        assertEquals("", shell.setNetwork(0, pkg, 10101, 2))
+        phone.meterWorks = false
+        val reply = shell.setNetwork(0, pkg, 10101, 1)
+        assertEquals("HP ini tidak menyediakan pembatasan Wi-Fi saja yang bisa dipakai", reply.substringBefore('\t'))
+        assertTrue("NoSuchMethodException" in reply.substringAfter('\t'))
+        assertEquals(NetworkMode.BLOCKED, NetRules.parse(shell.networkRules())!!.mode(10101))
+    }
+
+    interface OldModule { fun updateMeteredNetworkDenyList(uid: Int, add: Boolean) }
+    interface NewModule { fun setUidFirewallRule(chain: Int, uid: Int, rule: Int) }
+
+    @Test
+    fun `fungsi Wi-Fi saja dipilih dari yang ada di HP`() {
+        val calls = mutableListOf<List<Any>>()
+        val old = object : OldModule { override fun updateMeteredNetworkDenyList(uid: Int, add: Boolean) { calls += listOf(uid, add) } }
+        val new = object : NewModule { override fun setUidFirewallRule(chain: Int, uid: Int, rule: Int) { calls += listOf(chain, uid, rule) } }
+        MeteredRoute.set(OldModule::class.java, old, 7, true)
+        MeteredRoute.set(NewModule::class.java, new, 7, true)
+        MeteredRoute.set(NewModule::class.java, new, 7, false)
+        assertEquals(listOf(listOf(7, true), listOf(11, 7, 2), listOf(11, 7, 1)), calls)
+        assertTrue(runCatching { MeteredRoute.set(Runnable::class.java, Runnable {}, 7, true) }.isFailure)
+    }
+
+    @Test
+    fun `prioritas dibaca ulang`() {
+        assertEquals(20, shell.standby(0, pkg))
+        assertEquals("", shell.setStandby(0, pkg, 10101, 45))
+        assertEquals(45, phone.bucket)
+        assertEquals("", shell.setStandby(0, pkg, 10101, 20))
+        phone.deaf = true
+        assertTrue(shell.setStandby(0, pkg, 10101, 45).isNotEmpty())
+        assertTrue(shell.setStandby(0, "com.android.systemui", 10101, 45).isNotEmpty())
     }
 
     @Test
@@ -166,7 +209,10 @@ class PhoneShellTest {
         assertEquals(PhoneShell.RESTARTED, shell.stopApp(0, pkg, 10101))
         phone.restarts = false
         phone.stops = false
-        assertTrue(shell.stopApp(0, pkg, 10101).contains("masih berjalan"))
+        assertTrue(shell.stopApp(0, pkg, 10101).contains("tidak menghentikannya"))
+        phone.alive.clear()
+        phone.alive += RunningProcess(10500, 7, 300, listOf("lain", pkg))
+        assertEquals("proses aplikasi lain", "", shell.stopApp(0, pkg, 10101))
     }
 
     // Beban

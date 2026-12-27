@@ -565,21 +565,93 @@ class LoadOverview {
     required this.freeBytes,
     required this.apps,
     required this.asleep,
+    required this.prevented,
     this.problem,
   });
   int totalBytes;
   int freeBytes;
   List<AppLoad> apps;
   bool asleep;
+
+  /// Aplikasi yang dicegah menyala lagi dari sini.
+  List<PreventedApp> prevented;
   String? problem;
 }
 
 enum StopOutcome { stopped, restarted, failed }
 
 class StopReport {
-  StopReport({required this.outcome, this.reason});
+  StopReport({required this.outcome, required this.unapplied, this.reason});
   StopOutcome outcome;
+
+  /// Pencegah yang ditolak HP. Teks teknis dipisah dengan tab.
+  List<String> unapplied;
   String? reason;
+}
+
+enum LockAsk { verify, create, reset }
+
+enum LockDelay { atOnce, oneMinute, fiveMinutes }
+
+enum LockNeed { usage, overlay, notifications, battery, popup, autostart }
+
+class LockStep {
+  LockStep({required this.need, required this.required, this.done});
+  LockNeed need;
+
+  /// Tanpa ini kuncinya tidak bisa menyala.
+  bool required;
+
+  /// Null bila HP tidak membuka keadaannya.
+  bool? done;
+}
+
+class LockApp {
+  LockApp({
+    required this.packageName,
+    required this.label,
+    required this.locked,
+    this.exempt,
+  });
+  String packageName;
+  String label;
+  bool locked;
+
+  /// Alasan tidak boleh dikunci.
+  String? exempt;
+}
+
+class LockOverview {
+  LockOverview({
+    required this.enabled,
+    required this.running,
+    required this.hasPattern,
+    required this.mayChange,
+    required this.phoneSecure,
+    required this.fingerprintReady,
+    required this.useFingerprint,
+    required this.delay,
+    required this.steps,
+    required this.apps,
+  });
+  bool enabled;
+  bool running;
+  bool hasPattern;
+
+  /// Salah bila kuncinya harus dibuka dulu. Daftar aplikasinya saat itu kosong.
+  bool mayChange;
+  bool phoneSecure;
+  bool fingerprintReady;
+  bool useFingerprint;
+  LockDelay delay;
+  List<LockStep> steps;
+  List<LockApp> apps;
+}
+
+class PreventedApp {
+  PreventedApp({required this.packageName, required this.label});
+  String packageName;
+  String label;
 }
 
 /// Isi persis yang akan dihapus, dihitung sebelum pengguna menyetujui.
@@ -1573,6 +1645,30 @@ abstract class CleanerHostApi {
   LoadOverview appLoads(bool startedByUser);
   @async
   StopReport stopApp(String packageName);
+
+  /// Mematikan pemicu menyalanya, menghentikan sekali, lalu memeriksa lagi.
+  @async
+  StopReport stopForGood(String packageName);
+
+  /// Mengembalikan pemicu seperti sebelum dicegah.
+  @async
+  String? allowRestart(String packageName);
+
+  @async
+  LockOverview lockOverview();
+
+  /// Benar bila pengguna lolos pemeriksaannya.
+  @async
+  bool lockAsk(LockAsk ask);
+
+  /// Perubahan kunci: null bila berhasil. Ditolak bila kuncinya belum dibuka.
+  @async
+  String? setAppLocked(String packageName, bool locked);
+  String? setLockEnabled(bool enabled);
+  String? setLockOptions(bool useFingerprint, LockDelay delay);
+  String? removeLockPattern();
+  @async
+  void openLockSetting(LockNeed need);
 
   /// [consented] berisi paket berisiko yang disetujui satu per satu.
   @async

@@ -1,6 +1,7 @@
 import 'package:aktype_clean_pro/data/cleaner_repository.dart';
 import 'package:aktype_clean_pro/ui/about_screen.dart';
 import 'package:aktype_clean_pro/ui/access/access_screen.dart';
+import 'package:aktype_clean_pro/ui/access/lock_tab.dart';
 import 'package:aktype_clean_pro/ui/access/running_screen.dart';
 import 'package:aktype_clean_pro/ui/analyzer/apps_screen.dart';
 import 'package:aktype_clean_pro/ui/analyzer/duplicates_screen.dart';
@@ -50,6 +51,8 @@ final Map<String, _Build> _pages = {
   'Izin': (_, model) => PermissionsScreen(model: model),
   'Sandingkan': (_, model) => PairingScreen(model: model),
   'Izin aplikasi': (repository, _) => AccessScreen(repository: repository),
+  'Kunci': (repository, _) =>
+      Scaffold(body: LockTab(repository: repository..lock.hasPattern = true)),
   'Aplikasi berjalan': (repository, _) => RunningScreen(repository: repository),
   'Rincian aplikasi berjalan': (repository, _) => RunningAppScreen(
     repository: repository,
@@ -63,7 +66,7 @@ final Map<String, _Build> _pages = {
   'Riwayat': (_, model) => HistoryScreen(model: model),
   'Dukung': (repository, _) => SupportScreen(repository: repository),
   'Tentang': (repository, _) =>
-      AboutScreen(version: '1.13.0', onSupport: () {}, repository: repository),
+      AboutScreen(version: '1.14.0', onSupport: () {}, repository: repository),
   'Analisis': (repository, _) => OverviewScreen(
     repository: repository,
     onPermissions: () async {},
