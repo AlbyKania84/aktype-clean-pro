@@ -943,6 +943,184 @@ class SensorLive {
   double? lux;
 }
 
+/// Hanya empat, ditambah [none] untuk game lain.
+enum GameCategory { moba, shooter, racing, sport, none }
+
+/// Langkah nyata satu sesi. Tidak pernah maju karena waktu animasi.
+enum GamePhase { idle, closing, setting, measuring, ready, playing, restoring }
+
+/// [unsupported] dipastikan dengan membaca ulang dari Android.
+enum GameModeResult { off, applied, unsupported }
+
+class GameSettings {
+  GameSettings({
+    required this.category,
+    required this.categoryChosen,
+    required this.scale,
+    required this.scaleChosen,
+    required this.closeApps,
+    required this.performance,
+    required this.saverOff,
+    required this.overlay,
+  });
+  GameCategory category;
+
+  /// Dipilih pengguna, jadi mengalahkan daftar bawaan.
+  bool categoryChosen;
+
+  /// Ketajaman dalam persen: 100, 90, 80, atau 70.
+  int scale;
+  bool scaleChosen;
+  bool closeApps;
+  bool performance;
+  bool saverOff;
+  bool overlay;
+}
+
+class GameEntry {
+  GameEntry({
+    required this.packageName,
+    required this.label,
+    required this.settings,
+    this.lastPlayedMs,
+  });
+  String packageName;
+  String label;
+  GameSettings settings;
+  int? lastPlayedMs;
+}
+
+/// Aplikasi yang bisa dibuka, untuk dipilih sebagai game atau dijaga tetap hidup.
+class GameApp {
+  GameApp({
+    required this.packageName,
+    required this.label,
+    required this.isGame,
+    required this.selected,
+    required this.fixed,
+  });
+  String packageName;
+  String label;
+
+  /// Android mencatatnya sebagai game.
+  bool isGame;
+  bool selected;
+
+  /// Pilihannya tidak bisa diubah, misalnya aplikasi telepon.
+  bool fixed;
+}
+
+class GameOverview {
+  GameOverview({
+    required this.games,
+    required this.usageAccess,
+    required this.shellReady,
+    required this.overlayAllowed,
+    this.restoreProblem,
+  });
+  List<GameEntry> games;
+  bool usageAccess;
+  bool shellReady;
+  bool overlayAllowed;
+
+  /// Setelan HP dari sesi lama yang belum kembali.
+  String? restoreProblem;
+}
+
+/// Keadaan sebelum mulai. Null berarti tidak terbaca.
+class GameCheck {
+  GameCheck({this.backgroundApps, this.performance, required this.freeRam});
+  int? backgroundApps;
+  bool? performance;
+  int freeRam;
+}
+
+class GameStatus {
+  GameStatus({
+    required this.phase,
+    this.packageName,
+    required this.withMode,
+    this.closedApps,
+    this.mode,
+    this.scale,
+    this.ramBefore,
+    this.ramAfter,
+    this.fps,
+    this.problem,
+    this.report,
+  });
+  GamePhase phase;
+  String? packageName;
+  bool withMode;
+
+  /// Yang prosesnya benar-benar hilang.
+  int? closedApps;
+  GameModeResult? mode;
+
+  /// Ketajaman yang terbukti berlaku, atau null.
+  int? scale;
+  int? ramBefore;
+  int? ramAfter;
+  double? fps;
+  String? problem;
+
+  /// Paket yang laporannya baru selesai.
+  String? report;
+}
+
+class GameReport {
+  GameReport({
+    required this.packageName,
+    required this.withMode,
+    required this.startedMs,
+    required this.playedMs,
+    required this.interrupted,
+    this.averageFps,
+    this.lowestFps,
+    required this.fps,
+    required this.pointMs,
+    this.startTenthsCelsius,
+    this.endTenthsCelsius,
+    this.batteryUsed,
+    this.notifications,
+    this.closedApps,
+    this.mode,
+    this.scale,
+    this.ramBefore,
+    this.ramAfter,
+  });
+  String packageName;
+  bool withMode;
+  int startedMs;
+  int playedMs;
+  bool interrupted;
+  double? averageFps;
+
+  /// Titik terendah di [fps].
+  double? lowestFps;
+
+  /// Rata-rata tiap [pointMs] waktu main. Null bila tidak ada frame baru.
+  List<double?> fps;
+  int pointMs;
+  int? startTenthsCelsius;
+  int? endTenthsCelsius;
+
+  /// Null bila HP sempat diisi.
+  int? batteryUsed;
+  int? notifications;
+  int? closedApps;
+  GameModeResult? mode;
+  int? scale;
+  int? ramBefore;
+  int? ramAfter;
+}
+
+class GameReports {
+  GameReports({this.withMode, this.withoutMode});
+  GameReport? withMode;
+  GameReport? withoutMode;
+}
+
 @HostApi()
 abstract class CleanerHostApi {
   @async
@@ -1086,8 +1264,43 @@ abstract class CleanerHostApi {
   DisplayLive displayLive();
   int uptimeMs();
 
+  @async
+  GameOverview gameOverview();
+
+  /// Semua aplikasi yang bisa dibuka, game lebih dulu.
+  @async
+  List<GameApp> gameChoices();
+  void setGame(String packageName, bool selected);
+  GameSettings saveGameSettings(String packageName, GameSettings settings);
+
+  /// Aplikasi yang tidak pernah ditutup, dan yang bisa ditambahkan.
+  @async
+  List<GameApp> keptApps();
+  void setKept(String packageName, bool kept);
+
+  /// Hanya membaca, tanpa menyalakan debugging nirkabel.
+  @async
+  GameCheck gameCheck(String packageName);
+
+  /// Null bila mulai, selain itu alasannya. [withMode] salah hanya mengukur.
+  @async
+  String? startGame(String packageName, bool withMode);
+  bool openGame();
+  void endGame();
+
+  @async
+  GameReports gameReports(String packageName);
+  void openOverlaySettings();
+
+  /// Null bila setelan HP dari sesi lama sudah kembali.
+  @async
+  String? retryGameRestore();
+
   @asyncCallback
   Stream<WorkProgress> progress();
+
+  @asyncCallback
+  Stream<GameStatus> gameStatus();
 
   @asyncCallback
   Stream<AnalyzeProgress> analyzeProgress();

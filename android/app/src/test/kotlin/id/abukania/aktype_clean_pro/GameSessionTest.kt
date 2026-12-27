@@ -1,0 +1,326 @@
+package id.abukania.aktype_clean_pro
+
+import java.io.IOException
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private const val GAME = "x.game"
+
+class GameSessionTest {
+    private val keys = MemoryKeys()
+    private val store = GameStore(keys)
+    private val seen = ArrayList<GameStatus>()
+    private val phone = Phone()
+    private val shell = Shell()
+    private var reachable = true
+    private val access = ShellAccess(
+        mapOf(
+            ShellPath.SHIZUKU to object : ShellExecutor {
+                override val isConfigured = true
+                override suspend fun connect(mayEnable: Boolean): ShellOperations {
+                    if (!reachable) throw IOException("Shizuku tidak berjalan")
+                    return shell
+                }
+            },
+        ),
+    ) { PathChoice.AUTO }
+    private var session = GameSession(phone, access, store) { seen += it }
+
+    /** Waktu maju hanya lewat [pause], jadi sesi panjang selesai seketika. */
+    private inner class Phone : GamePhone {
+        override val user = 0
+        var time = 0L
+        var saver = false
+        var charging = false
+        var installed = true
+        var guard: GameGuard? = GameGuard(ordinary = setOf("a.satu", "a.dua", GAME), protected = setOf("com.whatsapp"))
+        var ram = ArrayDeque(listOf(1_900L, 2_600L))
+        var front: (Long) -> Boolean = { it in 5_000..65_000 }
+        var onTick: (Long) -> Unit = {}
+        override fun wallMs() = 1_000_000 + time
+        override fun elapsedMs() = time
+        override fun freeRam() = if (ram.size > 1) ram.removeFirst() else ram.first()
+        override fun batterySaver() = saver
+        override fun battery() = GameBattery(80 - time / 30_000, 340 + time / 10_000, charging)
+        override fun guard() = guard
+        override fun isInstalled(packageName: String) = installed
+        override fun watch() = Unit
+        override fun isInFront(packageName: String) = packageName == GAME && front(time)
+        override fun notifications(): Long? = 2
+        override suspend fun pause(ms: Long) {
+            time += ms
+            onTick(time)
+        }
+    }
+
+    private inner class Shell : NoGames() {
+        val calls = ArrayList<String>()
+        var mode = GameModeState(1, "mode=3,fps=60", null)
+        var refuses = false
+        var resetProblem = ""
+        var frames: () -> List<String> = {
+            // 50 frame tiap detik.
+            val end = phone.time / 20
+            listOf("lapisan") + (maxOf(1, end - 100)..end).map { "0\t${it * 20_000_000}\t0" }
+        }
+        override fun identify() = "2000"
+        override fun trimCaches() = ""
+        override fun listOrphans(knownPackages: List<String>) = emptyList<String>()
+        override fun deleteOrphan(path: String) = ""
+        override fun listCacheFolders(packages: List<String>) = emptyList<String>()
+        override fun allowAutoConnect() = ""
+        override fun removeApp(user: Int, packageName: String) = ""
+        override fun restoreApp(user: Int, packageName: String) = ""
+        override fun runningApps() = listOf(process("a.satu"), process("a.dua"), process("com.whatsapp"), process(GAME)).map { it.line() }
+        override fun closeApps(user: Int, packages: List<String>): List<String> {
+            calls += "tutup ${packages.joinToString(",")}"
+            return packages - "a.dua" // Hidup lagi seketika.
+        }
+        override fun gameModeState(user: Int, packageName: String) = mode.line()
+        override fun setGameMode(user: Int, packageName: String, scale: Int): String {
+            assertNotNull("Keadaan awal harus sudah tersimpan", store.snapshot())
+            calls += "atur $scale"
+            if (refuses) return "Tidak didukung game ini"
+            mode = GameModeState(2, "mode=2", scale / 100.0)
+            return ""
+        }
+        override fun resetGameMode(user: Int, packageName: String, previousConfig: String?, previousMode: Int): String {
+            calls += "kembalikan $previousConfig $previousMode"
+            if (resetProblem.isEmpty()) mode = GameModeState(previousMode, previousConfig, null)
+            return resetProblem
+        }
+        override fun setBatterySaver(on: Boolean): String {
+            if (!on) assertNotNull("Keadaan awal harus sudah tersimpan", store.snapshot())
+            calls += "hemat $on"
+            if (on && phone.charging) return "ditolak"
+            phone.saver = on
+            return ""
+        }
+        override fun frameTimes(packageName: String) = frames()
+    }
+
+    private fun play(withMode: Boolean = true, settings: GameSettings = store.settings(GAME)) = runBlocking {
+        phone.time = 0
+        session.run(GAME, settings, withMode)
+    }
+
+    private fun report(withMode: Boolean = true) = store.report(GAME, withMode)!!
+
+    @Test
+    fun `sesi penuh berurutan, mengukur, lalu mengembalikan semuanya`() {
+        phone.saver = true
+        play()
+        assertEquals(
+            listOf("tutup a.satu,a.dua", "hemat false", "tutup $GAME", "atur 100", "kembalikan mode=3,fps=60 1", "hemat true"),
+            shell.calls,
+        )
+        assertEquals(
+            listOf(GamePhase.CLOSING, GamePhase.SETTING, GamePhase.MEASURING, GamePhase.READY, GamePhase.PLAYING, GamePhase.RESTORING, GamePhase.IDLE),
+            seen.map { it.phase }.distinct(),
+        )
+        assertTrue(phone.saver)
+        assertNull(store.snapshot())
+        val report = report()
+        assertEquals(1L, report.closedApps) // a.dua tidak ikut dihitung karena masih hidup.
+        assertEquals(1_900L to 2_600L, report.ramBefore to report.ramAfter)
+        assertEquals(GameModeResult.APPLIED, report.mode)
+        assertEquals(50.0, report.averageFps!!, 0.5)
+        assertEquals(61_000.0, report.playedMs.toDouble(), 2_000.0)
+        assertEquals(2L, report.notifications)
+        assertFalse(report.interrupted)
+        assertEquals(GAME, seen.last().report)
+    }
+
+    @Test
+    fun `waktu di luar game tidak dihitung dan lima menit mengakhiri sesi`() {
+        phone.front = { it in 5_000..15_000 || it in 100_000..110_000 }
+        play()
+        assertEquals(21_000.0, report().playedMs.toDouble(), 3_000.0)
+        assertEquals(410_000.0, phone.time.toDouble(), 5_000.0)
+    }
+
+    @Test
+    fun `dibuka tapi tidak pernah dimainkan tidak membuat laporan`() {
+        phone.front = { false }
+        play()
+        assertNull(store.report(GAME, true))
+        assertTrue(shell.calls.any { it.startsWith("kembalikan") })
+    }
+
+    @Test
+    fun `mengakhiri dari notifikasi mengembalikan setelan`() {
+        phone.front = { it > 5_000 }
+        phone.onTick = { if (it > 30_000) session.requestEnd() }
+        play()
+        assertTrue(phone.time < 40_000)
+        assertNull(store.snapshot())
+        assertFalse(report().interrupted)
+    }
+
+    @Test
+    fun `mode yang tidak berlaku dilaporkan tidak didukung`() {
+        shell.refuses = true
+        play()
+        assertEquals(GameModeResult.UNSUPPORTED, report().mode)
+        assertNull(report().scale)
+        assertNull(store.snapshot())
+    }
+
+    @Test
+    fun `ketajaman hanya disebut bila terbaca ulang`() {
+        play(settings = store.settings(GAME).copy(scale = 80, scaleChosen = true))
+        assertEquals(80L, report().scale)
+    }
+
+    @Test
+    fun `aplikasi mati di tengah sesi dikembalikan saat dibuka lagi`() {
+        phone.front = { it > 5_000 }
+        phone.saver = true
+        // Proses yang dimatikan Android tidak sempat menjalankan apa pun.
+        val copy = MemoryKeys()
+        phone.onTick = { if (it > 60_000) { if (copy.values.isEmpty()) copy.values += keys.values; session.requestEnd() } }
+        play()
+        shell.calls.clear()
+        shell.mode = GameModeState(2, "mode=2", 1.0)
+        phone.saver = false
+        val again = GameStore(copy)
+        assertNotNull(again.snapshot())
+        val restarted = GameSession(phone, access, again) {}
+        assertNull(runBlocking { restarted.recover(mayEnable = false) })
+        assertEquals(listOf("kembalikan mode=3,fps=60 1", "hemat true"), shell.calls)
+        assertNull(again.snapshot())
+        val report = again.report(GAME, true)!!
+        assertTrue(report.interrupted)
+        assertTrue(report.playedMs > 20_000)
+    }
+
+    @Test
+    fun `kesalahan di tengah persiapan tetap mengembalikan setelan`() {
+        phone.ram = ArrayDeque(listOf(1L))
+        phone.onTick = { throw IOException("rusak") }
+        play()
+        assertTrue(shell.calls.any { it.startsWith("kembalikan") })
+        assertNull(store.snapshot())
+        assertEquals("rusak", seen.last().problem)
+        assertNull(store.report(GAME, true))
+    }
+
+    @Test
+    fun `gagal mengembalikan disimpan dan menahan sesi baru`() {
+        shell.resetProblem = "Mode game belum kembali seperti semula"
+        play()
+        assertNotNull(store.snapshot())
+        assertEquals("Mode game belum kembali seperti semula", session.restoreProblem)
+        shell.calls.clear()
+        play()
+        assertTrue(shell.calls.none { it.startsWith("atur") || it.startsWith("tutup") })
+        shell.resetProblem = ""
+        assertNull(runBlocking { session.recover(mayEnable = true) })
+        assertNull(store.snapshot())
+        assertNull(session.restoreProblem)
+    }
+
+    @Test
+    fun `jalur mati saat pengembalian dicoba lagi nanti`() {
+        phone.onTick = { if (it > 30_000) reachable = false }
+        play()
+        assertNotNull(store.snapshot())
+        assertEquals("Shizuku tidak berjalan", session.restoreProblem)
+        reachable = true
+        assertNull(runBlocking { session.recover(mayEnable = false) })
+    }
+
+    @Test
+    fun `tanpa keadaan awal yang tersimpan tidak ada yang diubah`() {
+        phone.saver = true
+        keys.broken = true
+        play()
+        assertTrue(shell.calls.none { it.startsWith("atur") || it.startsWith("hemat") })
+        assertNotNull(seen.last().problem)
+    }
+
+    @Test
+    fun `setelan yang tidak terbaca tidak diubah`() {
+        shell.mode = GameModeState(null, null, null, readable = false)
+        play()
+        assertTrue(shell.calls.none { it.startsWith("atur") || it.startsWith("kembalikan") })
+        assertEquals(GameModeResult.UNSUPPORTED, report().mode)
+    }
+
+    @Test
+    fun `mengukur tanpa mode tidak mengubah apa pun di HP`() {
+        phone.saver = true
+        play(withMode = false)
+        assertEquals(emptyList<String>(), shell.calls)
+        assertNull(report(false).mode)
+        assertNull(report(false).closedApps)
+        assertNotNull(report(false).averageFps)
+        assertNull(store.report(GAME, true))
+    }
+
+    @Test
+    fun `saklar yang mati dihormati`() {
+        phone.saver = true
+        play(settings = store.settings(GAME).copy(closeApps = false, performance = false, saverOff = false))
+        assertEquals(emptyList<String>(), shell.calls)
+        assertEquals(GameModeResult.OFF, report().mode)
+    }
+
+    @Test
+    fun `daftar penjaga yang tidak terbaca berarti tidak ada yang ditutup`() {
+        phone.guard = null
+        play(settings = store.settings(GAME).copy(performance = false))
+        assertTrue(shell.calls.none { it.startsWith("tutup") })
+        assertNull(report().closedApps)
+    }
+
+    @Test
+    fun `adegan diam dan FPS yang tidak terbaca tidak menjadi nol`() {
+        shell.frames = { listOf("lapisan", "0\t5000\t0") }
+        play()
+        assertNull(report().averageFps)
+        assertTrue(report().fps.all { it == null })
+        shell.frames = { emptyList() }
+        play()
+        assertNull(report().averageFps)
+    }
+
+    @Test
+    fun `baterai terpakai dikosongkan bila sempat diisi`() {
+        play()
+        assertNotNull(report().batteryUsed)
+        phone.onTick = { phone.charging = true }
+        play()
+        assertNull(report().batteryUsed)
+    }
+
+    @Test
+    fun `penghemat yang tidak bisa menyala saat diisi tidak menahan sesi`() {
+        phone.saver = true
+        phone.onTick = { phone.charging = true }
+        play()
+        assertNull(store.snapshot())
+    }
+
+    @Test
+    fun `game yang dicopot di tengah sesi tidak menahan selamanya`() {
+        shell.resetProblem = "Mode game belum kembali seperti semula"
+        phone.onTick = { phone.installed = false }
+        play()
+        assertNull(store.snapshot())
+    }
+
+    @Test
+    fun `titik grafik digabung paling banyak enam puluh`() {
+        val points = FpsPoints.of(List(100) { if (it < 2) null else FrameSample(500, 10_000_000_000) }, 10_000)
+        assertTrue(points.fps.size <= 60)
+        assertEquals(20_000L, points.pointMs)
+        assertNull(points.fps.first())
+        assertEquals(50.0, points.fps.last()!!, 0.01)
+    }
+}

@@ -727,6 +727,57 @@ enum class CopyPlace(val raw: Int) {
   }
 }
 
+/** Hanya empat, ditambah [none] untuk game lain. */
+enum class GameCategory(val raw: Int) {
+  MOBA(0),
+  SHOOTER(1),
+  RACING(2),
+  SPORT(3),
+  NONE(4);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): GameCategory? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+/** Langkah nyata satu sesi. Tidak pernah maju karena waktu animasi. */
+enum class GamePhase(val raw: Int) {
+  IDLE(0),
+  CLOSING(1),
+  SETTING(2),
+  MEASURING(3),
+  READY(4),
+  PLAYING(5),
+  RESTORING(6);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): GamePhase? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
+/** [unsupported] dipastikan dengan membaca ulang dari Android. */
+enum class GameModeResult(val raw: Int) {
+  OFF(0),
+  APPLIED(1),
+  UNSUPPORTED(2);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): GameModeResult? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class StorageInfo (
   val totalBytes: Long,
@@ -3436,6 +3487,513 @@ data class SensorLive (
     return "SensorLive(x=$x, y=$y, z=$z, lux=$lux)"
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class GameSettings (
+  val category: GameCategory,
+  /** Dipilih pengguna, jadi mengalahkan daftar bawaan. */
+  val categoryChosen: Boolean,
+  /** Ketajaman dalam persen: 100, 90, 80, atau 70. */
+  val scale: Long,
+  val scaleChosen: Boolean,
+  val closeApps: Boolean,
+  val performance: Boolean,
+  val saverOff: Boolean,
+  val overlay: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GameSettings {
+      val category = pigeonVar_list[0] as GameCategory
+      val categoryChosen = pigeonVar_list[1] as Boolean
+      val scale = pigeonVar_list[2] as Long
+      val scaleChosen = pigeonVar_list[3] as Boolean
+      val closeApps = pigeonVar_list[4] as Boolean
+      val performance = pigeonVar_list[5] as Boolean
+      val saverOff = pigeonVar_list[6] as Boolean
+      val overlay = pigeonVar_list[7] as Boolean
+      return GameSettings(category, categoryChosen, scale, scaleChosen, closeApps, performance, saverOff, overlay)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      category,
+      categoryChosen,
+      scale,
+      scaleChosen,
+      closeApps,
+      performance,
+      saverOff,
+      overlay,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GameSettings
+    return CleanerApiPigeonUtils.deepEquals(this.category, other.category) && CleanerApiPigeonUtils.deepEquals(this.categoryChosen, other.categoryChosen) && CleanerApiPigeonUtils.deepEquals(this.scale, other.scale) && CleanerApiPigeonUtils.deepEquals(this.scaleChosen, other.scaleChosen) && CleanerApiPigeonUtils.deepEquals(this.closeApps, other.closeApps) && CleanerApiPigeonUtils.deepEquals(this.performance, other.performance) && CleanerApiPigeonUtils.deepEquals(this.saverOff, other.saverOff) && CleanerApiPigeonUtils.deepEquals(this.overlay, other.overlay)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.category)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.categoryChosen)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.scale)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.scaleChosen)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.closeApps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.performance)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.saverOff)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.overlay)
+    return result
+  }
+  override fun toString(): String {
+    return "GameSettings(category=$category, categoryChosen=$categoryChosen, scale=$scale, scaleChosen=$scaleChosen, closeApps=$closeApps, performance=$performance, saverOff=$saverOff, overlay=$overlay)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class GameEntry (
+  val packageName: String,
+  val label: String,
+  val settings: GameSettings,
+  val lastPlayedMs: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GameEntry {
+      val packageName = pigeonVar_list[0] as String
+      val label = pigeonVar_list[1] as String
+      val settings = pigeonVar_list[2] as GameSettings
+      val lastPlayedMs = pigeonVar_list[3] as Long?
+      return GameEntry(packageName, label, settings, lastPlayedMs)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      packageName,
+      label,
+      settings,
+      lastPlayedMs,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GameEntry
+    return CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.label, other.label) && CleanerApiPigeonUtils.deepEquals(this.settings, other.settings) && CleanerApiPigeonUtils.deepEquals(this.lastPlayedMs, other.lastPlayedMs)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.label)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.settings)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.lastPlayedMs)
+    return result
+  }
+  override fun toString(): String {
+    return "GameEntry(packageName=$packageName, label=$label, settings=$settings, lastPlayedMs=$lastPlayedMs)"
+  }
+}
+
+/**
+ * Aplikasi yang bisa dibuka, untuk dipilih sebagai game atau dijaga tetap hidup.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class GameApp (
+  val packageName: String,
+  val label: String,
+  /** Android mencatatnya sebagai game. */
+  val isGame: Boolean,
+  val selected: Boolean,
+  /** Pilihannya tidak bisa diubah, misalnya aplikasi telepon. */
+  val fixed: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GameApp {
+      val packageName = pigeonVar_list[0] as String
+      val label = pigeonVar_list[1] as String
+      val isGame = pigeonVar_list[2] as Boolean
+      val selected = pigeonVar_list[3] as Boolean
+      val fixed = pigeonVar_list[4] as Boolean
+      return GameApp(packageName, label, isGame, selected, fixed)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      packageName,
+      label,
+      isGame,
+      selected,
+      fixed,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GameApp
+    return CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.label, other.label) && CleanerApiPigeonUtils.deepEquals(this.isGame, other.isGame) && CleanerApiPigeonUtils.deepEquals(this.selected, other.selected) && CleanerApiPigeonUtils.deepEquals(this.fixed, other.fixed)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.label)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.isGame)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.selected)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.fixed)
+    return result
+  }
+  override fun toString(): String {
+    return "GameApp(packageName=$packageName, label=$label, isGame=$isGame, selected=$selected, fixed=$fixed)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class GameOverview (
+  val games: List<GameEntry>,
+  val usageAccess: Boolean,
+  val shellReady: Boolean,
+  val overlayAllowed: Boolean,
+  /** Setelan HP dari sesi lama yang belum kembali. */
+  val restoreProblem: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GameOverview {
+      val games = pigeonVar_list[0] as List<GameEntry>
+      val usageAccess = pigeonVar_list[1] as Boolean
+      val shellReady = pigeonVar_list[2] as Boolean
+      val overlayAllowed = pigeonVar_list[3] as Boolean
+      val restoreProblem = pigeonVar_list[4] as String?
+      return GameOverview(games, usageAccess, shellReady, overlayAllowed, restoreProblem)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      games,
+      usageAccess,
+      shellReady,
+      overlayAllowed,
+      restoreProblem,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GameOverview
+    return CleanerApiPigeonUtils.deepEquals(this.games, other.games) && CleanerApiPigeonUtils.deepEquals(this.usageAccess, other.usageAccess) && CleanerApiPigeonUtils.deepEquals(this.shellReady, other.shellReady) && CleanerApiPigeonUtils.deepEquals(this.overlayAllowed, other.overlayAllowed) && CleanerApiPigeonUtils.deepEquals(this.restoreProblem, other.restoreProblem)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.games)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.usageAccess)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.shellReady)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.overlayAllowed)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.restoreProblem)
+    return result
+  }
+  override fun toString(): String {
+    return "GameOverview(games=$games, usageAccess=$usageAccess, shellReady=$shellReady, overlayAllowed=$overlayAllowed, restoreProblem=$restoreProblem)"
+  }
+}
+
+/**
+ * Keadaan sebelum mulai. Null berarti tidak terbaca.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class GameCheck (
+  val backgroundApps: Long? = null,
+  val performance: Boolean? = null,
+  val freeRam: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GameCheck {
+      val backgroundApps = pigeonVar_list[0] as Long?
+      val performance = pigeonVar_list[1] as Boolean?
+      val freeRam = pigeonVar_list[2] as Long
+      return GameCheck(backgroundApps, performance, freeRam)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      backgroundApps,
+      performance,
+      freeRam,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GameCheck
+    return CleanerApiPigeonUtils.deepEquals(this.backgroundApps, other.backgroundApps) && CleanerApiPigeonUtils.deepEquals(this.performance, other.performance) && CleanerApiPigeonUtils.deepEquals(this.freeRam, other.freeRam)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.backgroundApps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.performance)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.freeRam)
+    return result
+  }
+  override fun toString(): String {
+    return "GameCheck(backgroundApps=$backgroundApps, performance=$performance, freeRam=$freeRam)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class GameStatus (
+  val phase: GamePhase,
+  val packageName: String? = null,
+  val withMode: Boolean,
+  /** Yang prosesnya benar-benar hilang. */
+  val closedApps: Long? = null,
+  val mode: GameModeResult? = null,
+  /** Ketajaman yang terbukti berlaku, atau null. */
+  val scale: Long? = null,
+  val ramBefore: Long? = null,
+  val ramAfter: Long? = null,
+  val fps: Double? = null,
+  val problem: String? = null,
+  /** Paket yang laporannya baru selesai. */
+  val report: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GameStatus {
+      val phase = pigeonVar_list[0] as GamePhase
+      val packageName = pigeonVar_list[1] as String?
+      val withMode = pigeonVar_list[2] as Boolean
+      val closedApps = pigeonVar_list[3] as Long?
+      val mode = pigeonVar_list[4] as GameModeResult?
+      val scale = pigeonVar_list[5] as Long?
+      val ramBefore = pigeonVar_list[6] as Long?
+      val ramAfter = pigeonVar_list[7] as Long?
+      val fps = pigeonVar_list[8] as Double?
+      val problem = pigeonVar_list[9] as String?
+      val report = pigeonVar_list[10] as String?
+      return GameStatus(phase, packageName, withMode, closedApps, mode, scale, ramBefore, ramAfter, fps, problem, report)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      phase,
+      packageName,
+      withMode,
+      closedApps,
+      mode,
+      scale,
+      ramBefore,
+      ramAfter,
+      fps,
+      problem,
+      report,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GameStatus
+    return CleanerApiPigeonUtils.deepEquals(this.phase, other.phase) && CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.withMode, other.withMode) && CleanerApiPigeonUtils.deepEquals(this.closedApps, other.closedApps) && CleanerApiPigeonUtils.deepEquals(this.mode, other.mode) && CleanerApiPigeonUtils.deepEquals(this.scale, other.scale) && CleanerApiPigeonUtils.deepEquals(this.ramBefore, other.ramBefore) && CleanerApiPigeonUtils.deepEquals(this.ramAfter, other.ramAfter) && CleanerApiPigeonUtils.deepEquals(this.fps, other.fps) && CleanerApiPigeonUtils.deepEquals(this.problem, other.problem) && CleanerApiPigeonUtils.deepEquals(this.report, other.report)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.phase)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.withMode)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.closedApps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.mode)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.scale)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.ramBefore)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.ramAfter)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.fps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.problem)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.report)
+    return result
+  }
+  override fun toString(): String {
+    return "GameStatus(phase=$phase, packageName=$packageName, withMode=$withMode, closedApps=$closedApps, mode=$mode, scale=$scale, ramBefore=$ramBefore, ramAfter=$ramAfter, fps=$fps, problem=$problem, report=$report)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class GameReport (
+  val packageName: String,
+  val withMode: Boolean,
+  val startedMs: Long,
+  val playedMs: Long,
+  val interrupted: Boolean,
+  val averageFps: Double? = null,
+  /** Titik terendah di [fps]. */
+  val lowestFps: Double? = null,
+  /** Rata-rata tiap [pointMs] waktu main. Null bila tidak ada frame baru. */
+  val fps: List<Double?>,
+  val pointMs: Long,
+  val startTenthsCelsius: Long? = null,
+  val endTenthsCelsius: Long? = null,
+  /** Null bila HP sempat diisi. */
+  val batteryUsed: Long? = null,
+  val notifications: Long? = null,
+  val closedApps: Long? = null,
+  val mode: GameModeResult? = null,
+  val scale: Long? = null,
+  val ramBefore: Long? = null,
+  val ramAfter: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GameReport {
+      val packageName = pigeonVar_list[0] as String
+      val withMode = pigeonVar_list[1] as Boolean
+      val startedMs = pigeonVar_list[2] as Long
+      val playedMs = pigeonVar_list[3] as Long
+      val interrupted = pigeonVar_list[4] as Boolean
+      val averageFps = pigeonVar_list[5] as Double?
+      val lowestFps = pigeonVar_list[6] as Double?
+      val fps = pigeonVar_list[7] as List<Double?>
+      val pointMs = pigeonVar_list[8] as Long
+      val startTenthsCelsius = pigeonVar_list[9] as Long?
+      val endTenthsCelsius = pigeonVar_list[10] as Long?
+      val batteryUsed = pigeonVar_list[11] as Long?
+      val notifications = pigeonVar_list[12] as Long?
+      val closedApps = pigeonVar_list[13] as Long?
+      val mode = pigeonVar_list[14] as GameModeResult?
+      val scale = pigeonVar_list[15] as Long?
+      val ramBefore = pigeonVar_list[16] as Long?
+      val ramAfter = pigeonVar_list[17] as Long?
+      return GameReport(packageName, withMode, startedMs, playedMs, interrupted, averageFps, lowestFps, fps, pointMs, startTenthsCelsius, endTenthsCelsius, batteryUsed, notifications, closedApps, mode, scale, ramBefore, ramAfter)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      packageName,
+      withMode,
+      startedMs,
+      playedMs,
+      interrupted,
+      averageFps,
+      lowestFps,
+      fps,
+      pointMs,
+      startTenthsCelsius,
+      endTenthsCelsius,
+      batteryUsed,
+      notifications,
+      closedApps,
+      mode,
+      scale,
+      ramBefore,
+      ramAfter,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GameReport
+    return CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.withMode, other.withMode) && CleanerApiPigeonUtils.deepEquals(this.startedMs, other.startedMs) && CleanerApiPigeonUtils.deepEquals(this.playedMs, other.playedMs) && CleanerApiPigeonUtils.deepEquals(this.interrupted, other.interrupted) && CleanerApiPigeonUtils.deepEquals(this.averageFps, other.averageFps) && CleanerApiPigeonUtils.deepEquals(this.lowestFps, other.lowestFps) && CleanerApiPigeonUtils.deepEquals(this.fps, other.fps) && CleanerApiPigeonUtils.deepEquals(this.pointMs, other.pointMs) && CleanerApiPigeonUtils.deepEquals(this.startTenthsCelsius, other.startTenthsCelsius) && CleanerApiPigeonUtils.deepEquals(this.endTenthsCelsius, other.endTenthsCelsius) && CleanerApiPigeonUtils.deepEquals(this.batteryUsed, other.batteryUsed) && CleanerApiPigeonUtils.deepEquals(this.notifications, other.notifications) && CleanerApiPigeonUtils.deepEquals(this.closedApps, other.closedApps) && CleanerApiPigeonUtils.deepEquals(this.mode, other.mode) && CleanerApiPigeonUtils.deepEquals(this.scale, other.scale) && CleanerApiPigeonUtils.deepEquals(this.ramBefore, other.ramBefore) && CleanerApiPigeonUtils.deepEquals(this.ramAfter, other.ramAfter)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.packageName)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.withMode)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.startedMs)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.playedMs)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.interrupted)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.averageFps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.lowestFps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.fps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.pointMs)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.startTenthsCelsius)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.endTenthsCelsius)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.batteryUsed)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.notifications)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.closedApps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.mode)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.scale)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.ramBefore)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.ramAfter)
+    return result
+  }
+  override fun toString(): String {
+    return "GameReport(packageName=$packageName, withMode=$withMode, startedMs=$startedMs, playedMs=$playedMs, interrupted=$interrupted, averageFps=$averageFps, lowestFps=$lowestFps, fps=$fps, pointMs=$pointMs, startTenthsCelsius=$startTenthsCelsius, endTenthsCelsius=$endTenthsCelsius, batteryUsed=$batteryUsed, notifications=$notifications, closedApps=$closedApps, mode=$mode, scale=$scale, ramBefore=$ramBefore, ramAfter=$ramAfter)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class GameReports (
+  val withMode: GameReport? = null,
+  val withoutMode: GameReport? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GameReports {
+      val withMode = pigeonVar_list[0] as GameReport?
+      val withoutMode = pigeonVar_list[1] as GameReport?
+      return GameReports(withMode, withoutMode)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      withMode,
+      withoutMode,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GameReports
+    return CleanerApiPigeonUtils.deepEquals(this.withMode, other.withMode) && CleanerApiPigeonUtils.deepEquals(this.withoutMode, other.withoutMode)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.withMode)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.withoutMode)
+    return result
+  }
+  override fun toString(): String {
+    return "GameReports(withMode=$withMode, withoutMode=$withoutMode)"
+  }
+}
 private open class CleanerApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -3500,228 +4058,283 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
         }
       }
       141.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          StorageInfo.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          GameCategory.ofRaw(it.toInt())
         }
       }
       142.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          FolderSize.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          GamePhase.ofRaw(it.toInt())
         }
       }
       143.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          AppCache.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          GameModeResult.ofRaw(it.toInt())
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          JunkFile.fromList(it)
+          StorageInfo.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PermissionStatus.fromList(it)
+          FolderSize.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ScanResult.fromList(it)
+          AppCache.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CleanRequest.fromList(it)
+          JunkFile.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FailedItem.fromList(it)
+          PermissionStatus.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FolderChange.fromList(it)
+          ScanResult.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppChange.fromList(it)
+          CleanRequest.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          KindChange.fromList(it)
+          FailedItem.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CleanResult.fromList(it)
+          FolderChange.fromList(it)
         }
       }
       153.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ConnectionTest.fromList(it)
+          AppChange.fromList(it)
         }
       }
       154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          WorkProgress.fromList(it)
+          KindChange.fromList(it)
         }
       }
       155.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AnalyzeProgress.fromList(it)
+          CleanResult.fromList(it)
         }
       }
       156.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CategoryTotal.fromList(it)
+          ConnectionTest.fromList(it)
         }
       }
       157.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StorageVolumeInfo.fromList(it)
+          WorkProgress.fromList(it)
         }
       }
       158.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          SpaceChange.fromList(it)
+          AnalyzeProgress.fromList(it)
         }
       }
       159.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StorageOverview.fromList(it)
+          CategoryTotal.fromList(it)
         }
       }
       160.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppUsage.fromList(it)
+          StorageVolumeInfo.fromList(it)
         }
       }
       161.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          StorageItem.fromList(it)
+          SpaceChange.fromList(it)
         }
       }
       162.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeletePlan.fromList(it)
+          StorageOverview.fromList(it)
         }
       }
       163.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeleteReport.fromList(it)
+          AppUsage.fromList(it)
         }
       }
       164.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicateCopy.fromList(it)
+          StorageItem.fromList(it)
         }
       }
       165.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicateGroup.fromList(it)
+          DeletePlan.fromList(it)
         }
       }
       166.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicateResult.fromList(it)
+          DeleteReport.fromList(it)
         }
       }
       167.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicatePlanItem.fromList(it)
+          DuplicateCopy.fromList(it)
         }
       }
       168.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DuplicatePlan.fromList(it)
+          DuplicateGroup.fromList(it)
         }
       }
       169.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ManagedApp.fromList(it)
+          DuplicateResult.fromList(it)
         }
       }
       170.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          ManagedApps.fromList(it)
+          DuplicatePlanItem.fromList(it)
         }
       }
       171.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppActionItem.fromList(it)
+          DuplicatePlan.fromList(it)
         }
       }
       172.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppActionReport.fromList(it)
+          ManagedApp.fromList(it)
         }
       }
       173.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistorySummary.fromList(it)
+          ManagedApps.fromList(it)
         }
       }
       174.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistoryApp.fromList(it)
+          AppActionItem.fromList(it)
         }
       }
       175.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistoryFile.fromList(it)
+          AppActionReport.fromList(it)
         }
       }
       176.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistoryEntry.fromList(it)
+          HistorySummary.fromList(it)
         }
       }
       177.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          HistoryList.fromList(it)
+          HistoryApp.fromList(it)
         }
       }
       178.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CpuCoreInfo.fromList(it)
+          HistoryFile.fromList(it)
         }
       }
       179.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CameraInfo.fromList(it)
+          HistoryEntry.fromList(it)
         }
       }
       180.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DeviceDetails.fromList(it)
+          HistoryList.fromList(it)
         }
       }
       181.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CpuLive.fromList(it)
+          CpuCoreInfo.fromList(it)
         }
       }
       182.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          MemoryLive.fromList(it)
+          CameraInfo.fromList(it)
         }
       }
       183.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BatteryLive.fromList(it)
+          DeviceDetails.fromList(it)
         }
       }
       184.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DisplayLive.fromList(it)
+          CpuLive.fromList(it)
         }
       }
       185.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
+          MemoryLive.fromList(it)
+        }
+      }
+      186.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          BatteryLive.fromList(it)
+        }
+      }
+      187.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          DisplayLive.fromList(it)
+        }
+      }
+      188.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
           SensorLive.fromList(it)
+        }
+      }
+      189.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameSettings.fromList(it)
+        }
+      }
+      190.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameEntry.fromList(it)
+        }
+      }
+      191.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameApp.fromList(it)
+        }
+      }
+      192.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameOverview.fromList(it)
+        }
+      }
+      193.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameCheck.fromList(it)
+        }
+      }
+      194.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameStatus.fromList(it)
+        }
+      }
+      195.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameReport.fromList(it)
+        }
+      }
+      196.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          GameReports.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -3777,184 +4390,228 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
         stream.write(140)
         writeValue(stream, value.raw.toLong())
       }
-      is StorageInfo -> {
+      is GameCategory -> {
         stream.write(141)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is FolderSize -> {
+      is GamePhase -> {
         stream.write(142)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is AppCache -> {
+      is GameModeResult -> {
         stream.write(143)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is JunkFile -> {
+      is StorageInfo -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is PermissionStatus -> {
+      is FolderSize -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is ScanResult -> {
+      is AppCache -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is CleanRequest -> {
+      is JunkFile -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is FailedItem -> {
+      is PermissionStatus -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is FolderChange -> {
+      is ScanResult -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is AppChange -> {
+      is CleanRequest -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is KindChange -> {
+      is FailedItem -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is CleanResult -> {
+      is FolderChange -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is ConnectionTest -> {
+      is AppChange -> {
         stream.write(153)
         writeValue(stream, value.toList())
       }
-      is WorkProgress -> {
+      is KindChange -> {
         stream.write(154)
         writeValue(stream, value.toList())
       }
-      is AnalyzeProgress -> {
+      is CleanResult -> {
         stream.write(155)
         writeValue(stream, value.toList())
       }
-      is CategoryTotal -> {
+      is ConnectionTest -> {
         stream.write(156)
         writeValue(stream, value.toList())
       }
-      is StorageVolumeInfo -> {
+      is WorkProgress -> {
         stream.write(157)
         writeValue(stream, value.toList())
       }
-      is SpaceChange -> {
+      is AnalyzeProgress -> {
         stream.write(158)
         writeValue(stream, value.toList())
       }
-      is StorageOverview -> {
+      is CategoryTotal -> {
         stream.write(159)
         writeValue(stream, value.toList())
       }
-      is AppUsage -> {
+      is StorageVolumeInfo -> {
         stream.write(160)
         writeValue(stream, value.toList())
       }
-      is StorageItem -> {
+      is SpaceChange -> {
         stream.write(161)
         writeValue(stream, value.toList())
       }
-      is DeletePlan -> {
+      is StorageOverview -> {
         stream.write(162)
         writeValue(stream, value.toList())
       }
-      is DeleteReport -> {
+      is AppUsage -> {
         stream.write(163)
         writeValue(stream, value.toList())
       }
-      is DuplicateCopy -> {
+      is StorageItem -> {
         stream.write(164)
         writeValue(stream, value.toList())
       }
-      is DuplicateGroup -> {
+      is DeletePlan -> {
         stream.write(165)
         writeValue(stream, value.toList())
       }
-      is DuplicateResult -> {
+      is DeleteReport -> {
         stream.write(166)
         writeValue(stream, value.toList())
       }
-      is DuplicatePlanItem -> {
+      is DuplicateCopy -> {
         stream.write(167)
         writeValue(stream, value.toList())
       }
-      is DuplicatePlan -> {
+      is DuplicateGroup -> {
         stream.write(168)
         writeValue(stream, value.toList())
       }
-      is ManagedApp -> {
+      is DuplicateResult -> {
         stream.write(169)
         writeValue(stream, value.toList())
       }
-      is ManagedApps -> {
+      is DuplicatePlanItem -> {
         stream.write(170)
         writeValue(stream, value.toList())
       }
-      is AppActionItem -> {
+      is DuplicatePlan -> {
         stream.write(171)
         writeValue(stream, value.toList())
       }
-      is AppActionReport -> {
+      is ManagedApp -> {
         stream.write(172)
         writeValue(stream, value.toList())
       }
-      is HistorySummary -> {
+      is ManagedApps -> {
         stream.write(173)
         writeValue(stream, value.toList())
       }
-      is HistoryApp -> {
+      is AppActionItem -> {
         stream.write(174)
         writeValue(stream, value.toList())
       }
-      is HistoryFile -> {
+      is AppActionReport -> {
         stream.write(175)
         writeValue(stream, value.toList())
       }
-      is HistoryEntry -> {
+      is HistorySummary -> {
         stream.write(176)
         writeValue(stream, value.toList())
       }
-      is HistoryList -> {
+      is HistoryApp -> {
         stream.write(177)
         writeValue(stream, value.toList())
       }
-      is CpuCoreInfo -> {
+      is HistoryFile -> {
         stream.write(178)
         writeValue(stream, value.toList())
       }
-      is CameraInfo -> {
+      is HistoryEntry -> {
         stream.write(179)
         writeValue(stream, value.toList())
       }
-      is DeviceDetails -> {
+      is HistoryList -> {
         stream.write(180)
         writeValue(stream, value.toList())
       }
-      is CpuLive -> {
+      is CpuCoreInfo -> {
         stream.write(181)
         writeValue(stream, value.toList())
       }
-      is MemoryLive -> {
+      is CameraInfo -> {
         stream.write(182)
         writeValue(stream, value.toList())
       }
-      is BatteryLive -> {
+      is DeviceDetails -> {
         stream.write(183)
         writeValue(stream, value.toList())
       }
-      is DisplayLive -> {
+      is CpuLive -> {
         stream.write(184)
         writeValue(stream, value.toList())
       }
-      is SensorLive -> {
+      is MemoryLive -> {
         stream.write(185)
+        writeValue(stream, value.toList())
+      }
+      is BatteryLive -> {
+        stream.write(186)
+        writeValue(stream, value.toList())
+      }
+      is DisplayLive -> {
+        stream.write(187)
+        writeValue(stream, value.toList())
+      }
+      is SensorLive -> {
+        stream.write(188)
+        writeValue(stream, value.toList())
+      }
+      is GameSettings -> {
+        stream.write(189)
+        writeValue(stream, value.toList())
+      }
+      is GameEntry -> {
+        stream.write(190)
+        writeValue(stream, value.toList())
+      }
+      is GameApp -> {
+        stream.write(191)
+        writeValue(stream, value.toList())
+      }
+      is GameOverview -> {
+        stream.write(192)
+        writeValue(stream, value.toList())
+      }
+      is GameCheck -> {
+        stream.write(193)
+        writeValue(stream, value.toList())
+      }
+      is GameStatus -> {
+        stream.write(194)
+        writeValue(stream, value.toList())
+      }
+      is GameReport -> {
+        stream.write(195)
+        writeValue(stream, value.toList())
+      }
+      is GameReports -> {
+        stream.write(196)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -4039,7 +4696,26 @@ interface CleanerHostApi {
   fun batteryLive(): BatteryLive
   fun displayLive(): DisplayLive
   fun uptimeMs(): Long
+  suspend fun gameOverview(): GameOverview
+  /** Semua aplikasi yang bisa dibuka, game lebih dulu. */
+  suspend fun gameChoices(): List<GameApp>
+  fun setGame(packageName: String, selected: Boolean)
+  fun saveGameSettings(packageName: String, settings: GameSettings): GameSettings
+  /** Aplikasi yang tidak pernah ditutup, dan yang bisa ditambahkan. */
+  suspend fun keptApps(): List<GameApp>
+  fun setKept(packageName: String, kept: Boolean)
+  /** Hanya membaca, tanpa menyalakan debugging nirkabel. */
+  suspend fun gameCheck(packageName: String): GameCheck
+  /** Null bila mulai, selain itu alasannya. [withMode] salah hanya mengukur. */
+  suspend fun startGame(packageName: String, withMode: Boolean): String?
+  fun openGame(): Boolean
+  fun endGame()
+  suspend fun gameReports(packageName: String): GameReports
+  fun openOverlaySettings()
+  /** Null bila setelan HP dari sesi lama sudah kembali. */
+  suspend fun retryGameRestore(): String?
   fun progress(sink: CleanerApiPigeonEventSink<WorkProgress>): AutoCloseable?
+  fun gameStatus(sink: CleanerApiPigeonEventSink<GameStatus>): AutoCloseable?
   fun analyzeProgress(sink: CleanerApiPigeonEventSink<AnalyzeProgress>): AutoCloseable?
   /** Kabar bahwa ada penyimpanan yang dipasang atau dilepas. */
   fun volumeChanges(sink: CleanerApiPigeonEventSink<Boolean>): AutoCloseable?
@@ -4945,12 +5621,249 @@ interface CleanerHostApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameOverview$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.gameOverview())
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameChoices$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.gameChoices())
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setGame$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val packageNameArg = args[0] as String
+            val selectedArg = args[1] as Boolean
+            val wrapped: List<Any?> = try {
+              api.setGame(packageNameArg, selectedArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.saveGameSettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val packageNameArg = args[0] as String
+            val settingsArg = args[1] as GameSettings
+            val wrapped: List<Any?> = try {
+              listOf(api.saveGameSettings(packageNameArg, settingsArg))
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.keptApps$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.keptApps())
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setKept$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val packageNameArg = args[0] as String
+            val keptArg = args[1] as Boolean
+            val wrapped: List<Any?> = try {
+              api.setKept(packageNameArg, keptArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameCheck$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val packageNameArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.gameCheck(packageNameArg))
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.startGame$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val packageNameArg = args[0] as String
+            val withModeArg = args[1] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.startGame(packageNameArg, withModeArg))
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openGame$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.openGame())
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.endGame$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.endGame()
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameReports$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val packageNameArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.gameReports(packageNameArg))
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openOverlaySettings$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.openOverlaySettings()
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.retryGameRestore$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.retryGameRestore())
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
       streamRegistry.setUpCallbackChannel<WorkProgress>(
         binaryMessenger,
         "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.progress$separatedMessageChannelSuffix",
         codec,
         if (api == null) null else { _, sink ->
           api.progress(sink)
+        },
+      )
+      streamRegistry.setUpCallbackChannel<GameStatus>(
+        binaryMessenger,
+        "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameStatus$separatedMessageChannelSuffix",
+        codec,
+        if (api == null) null else { _, sink ->
+          api.gameStatus(sink)
         },
       )
       streamRegistry.setUpCallbackChannel<AnalyzeProgress>(

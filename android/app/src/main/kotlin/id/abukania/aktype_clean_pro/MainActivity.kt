@@ -285,6 +285,22 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
         throw FlutterError("jalur", e.message ?: "Sambungan gagal")
     }
 
+    // GAME-SEMENTARA
+    override suspend fun gameOverview(): GameOverview = TODO()
+    override suspend fun gameChoices(): List<GameApp> = TODO()
+    override fun setGame(packageName: String, selected: Boolean): Unit = TODO()
+    override fun saveGameSettings(packageName: String, settings: GameSettings): GameSettings = TODO()
+    override suspend fun keptApps(): List<GameApp> = TODO()
+    override fun setKept(packageName: String, kept: Boolean): Unit = TODO()
+    override suspend fun gameCheck(packageName: String): GameCheck = TODO()
+    override suspend fun startGame(packageName: String, withMode: Boolean): String? = TODO()
+    override fun openGame(): Boolean = TODO()
+    override fun endGame(): Unit = TODO()
+    override suspend fun gameReports(packageName: String): GameReports = TODO()
+    override fun openOverlaySettings(): Unit = TODO()
+    override suspend fun retryGameRestore(): String? = TODO()
+    override fun gameStatus(sink: CleanerApiPigeonEventSink<GameStatus>): AutoCloseable = TODO()
+
     override suspend fun preview(path: String, size: Long): ByteArray? =
         withContext(Dispatchers.IO) { outside.preview(path, size.toInt().coerceIn(64, 1024)) }
 
