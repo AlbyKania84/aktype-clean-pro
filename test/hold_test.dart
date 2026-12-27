@@ -1,4 +1,6 @@
 import 'package:aktype_clean_pro/main.dart';
+import 'package:aktype_clean_pro/ui/core/collapse.dart';
+import 'package:aktype_clean_pro/ui/core/core_motion.dart';
 import 'package:aktype_clean_pro/ui/shell/hold_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,17 +41,52 @@ void main() {
     await openApp(tester, repository);
     expect(find.text('Tahan untuk membersihkan'), findsOneWidget);
     final finger = await tester.startGesture(core(tester));
-    await run(tester, 1900);
+    await run(tester, 1100);
+    expect(
+      find.text('Tahan untuk membersihkan'),
+      findsNothing,
+      reason: 'tidak menabrak cincin yang mengecil',
+    );
+    await shot(tester, '140_tahan_1');
+    await run(tester, 800);
     expect(repository.lastRequest, isNull);
     expect(felt, ['lightImpact']);
     await shot(tester, '140_tahan');
     await run(tester, 300);
     expect(repository.lastRequest, isNotNull);
     expect(felt, ['lightImpact', 'heavyImpact']);
+    await shot(tester, '140_tahan_3');
+    await run(tester, 250);
+    await shot(tester, '140_tahan_4');
     await finger.up();
     await run(tester, 5000);
     expect(find.text(ask), findsNothing);
     expect(find.text('Selesai'), findsOneWidget);
+  });
+
+  testWidgets('runtuh tanpa loncatan, lalu kembali utuh', (tester) async {
+    final motion = CoreMotion(tester);
+    addTearDown(motion.dispose);
+    motion.setPress(0);
+    expect(motion.ringScale, 1);
+    motion.setPress(1);
+    expect(motion.ringScale, closeTo(Collapse.smallest, 0.001));
+    expect(motion.labelScale, closeTo(0.74, 0.001));
+    motion
+      ..explode()
+      ..setPress(0);
+    expect(motion.ringScale, closeTo(Collapse.smallest, 0.02));
+    expect(motion.hole, closeTo(1, 0.02));
+    await run(tester, 1000);
+    expect(motion.ringScale, 1);
+    expect(motion.hole, 0);
+    expect(motion.orbit, 1);
+    motion
+      ..setReduced(true)
+      ..setPress(1)
+      ..explode();
+    expect(motion.ringScale, 1);
+    expect(motion.shake, 0);
   });
 
   testWidgets('ketukan, geseran, dan guliran tidak membersihkan', (

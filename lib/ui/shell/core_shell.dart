@@ -489,18 +489,31 @@ class _CoreShellState extends State<CoreShell>
                               radius: radius,
                               enabled: home,
                               blocked: _blocked,
-                              onHeld: _clean,
+                              plain: MediaQuery.disableAnimationsOf(context),
+                              onProgress: _motion.setPress,
+                              onHeld: () {
+                                _motion.explode();
+                                unawaited(_clean());
+                              },
                               onConfirm: _confirmClean,
                               onRescan: _pull,
-                              builder: (context, hint, asked) => FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: RingLabel(
-                                  model: _model,
-                                  width: radius * 1.35,
-                                  hint: hint,
-                                  asked: asked,
-                                ),
-                              ),
+                              builder: (context, hint, asked) =>
+                                  AnimatedBuilder(
+                                    animation: _motion.pressing,
+                                    builder: (_, label) => Transform.scale(
+                                      scale: _motion.labelScale,
+                                      child: label,
+                                    ),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: RingLabel(
+                                        model: _model,
+                                        width: radius * 1.35,
+                                        hint: hint,
+                                        asked: asked,
+                                      ),
+                                    ),
+                                  ),
                             ),
                           ),
                           AnimatedSwitcher(

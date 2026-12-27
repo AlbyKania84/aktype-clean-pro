@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// Gambar selama Inti ditahan. Hanya membaca kemajuan 0 sampai 1, jadi efeknya
-/// bisa diganti tanpa menyentuh cara menahannya.
+/// Kemajuan menahan Inti sebagai cincin polos, untuk HP yang animasinya mati.
 class HoldPainter extends CustomPainter {
   HoldPainter({required this.hold, required this.radius})
     : super(repaint: hold);

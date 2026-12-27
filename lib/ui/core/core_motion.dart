@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'collapse.dart';
 import 'infall.dart';
 
 /// Penggerak animasi "Inti". Semua gerak memakai waktu nyata. Lama sedotan
@@ -35,6 +36,11 @@ class CoreMotion {
     vsync: _vsync,
     duration: const Duration(milliseconds: 350),
   );
+  late final _burst = AnimationController(
+    vsync: _vsync,
+    duration: const Duration(milliseconds: 900),
+  );
+  final _press = ValueNotifier<double>(0);
   final _time = ValueNotifier<double>(0);
   final _step = ValueNotifier<int>(0);
   late final Ticker _clock;
@@ -65,6 +71,41 @@ class CoreMotion {
   double get scan => _scan.value;
   double scanned = 0;
 
+  /// Kemajuan menahan Inti, 0 sampai 1.
+  double get press => _press.value;
+
+  /// Ledakan setelah ditahan penuh, sekali jalan dari 0 ke 1.
+  double get burst => _burst.value;
+  bool get _bursting => burst > 0 && burst < 1;
+
+  /// Seberapa runtuh cincinnya. Ledakan mulai dari 1, jadi tidak ada loncatan.
+  double get squeeze => _bursting
+      ? 1 - const ElasticOutCurve(0.6).transform(burst)
+      : Collapse.ease(0, 1, press);
+  double get ringScale => 1 - (1 - Collapse.smallest) * squeeze;
+  double get labelScale => 1 - 0.26 * squeeze;
+
+  /// Gelapnya pusat, dari menahan sampai pembersihan berjalan.
+  double get hole =>
+      math.max(work, _bursting ? 1 - burst : Collapse.ease(0, 1, press));
+
+  /// Partikel biasa menyingkir selama ditahan dan kembali setelah ledakan.
+  double get orbit =>
+      1 - 0.8 * (_bursting ? 1 - burst : Collapse.ease(0, 1, press));
+
+  /// Cincin sesaat berwarna lega setelah meledak.
+  double get glow => _bursting ? 1 - burst : 0;
+  double get shake => _reduced ? 0 : ((press - 0.75) / 0.25).clamp(0.0, 1.0);
+  late final Listenable pressing = Listenable.merge([_press, _burst]);
+
+  /// Tanpa animasi, kemajuannya digambar sebagai cincin biasa.
+  void setPress(double value) => _press.value = _reduced ? 0 : value;
+
+  /// Dipanggil sebelum kemajuannya kembali ke nol.
+  void explode() {
+    if (!_reduced) _burst.forward(from: 0.001);
+  }
+
   /// Sudut putar busur; bertambah lebih cepat selama menyedot.
   double get spin => _spin;
   int get particleCount => _particleSteps[_step.value];
@@ -76,6 +117,7 @@ class CoreMotion {
     _work,
     _scan,
     _step,
+    pressing,
   ]);
 
   void setReduced(bool value) {
@@ -160,7 +202,8 @@ class CoreMotion {
 
   void _tick(Duration elapsed) {
     final now = _base + elapsed.inMicroseconds / Duration.microsecondsPerSecond;
-    _spin += math.max(0, now - _time.value) * (1 + 2.5 * work);
+    _spin +=
+        math.max(0, now - _time.value) * (1 + 2.5 * work + 9 * press * press);
     field.advance(now);
     _time.value = now;
   }
@@ -190,9 +233,18 @@ class CoreMotion {
   void dispose() {
     SchedulerBinding.instance.removeTimingsCallback(_watchFrames);
     _clock.dispose();
-    for (final controller in [_relief, _junk, _wave, _hold, _work, _scan]) {
+    for (final controller in [
+      _relief,
+      _junk,
+      _wave,
+      _hold,
+      _work,
+      _scan,
+      _burst,
+    ]) {
       controller.dispose();
     }
+    _press.dispose();
     _time.dispose();
     _step.dispose();
   }

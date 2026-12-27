@@ -14,6 +14,8 @@ class HoldCore extends StatefulWidget {
     required this.radius,
     required this.enabled,
     required this.blocked,
+    required this.plain,
+    required this.onProgress,
     required this.onHeld,
     required this.onConfirm,
     required this.onRescan,
@@ -28,6 +30,10 @@ class HoldCore extends StatefulWidget {
 
   /// Alasan belum bisa membersihkan, atau null.
   final String? Function() blocked;
+
+  /// Menggambar cincin polos, bukan efek.
+  final bool plain;
+  final ValueChanged<double> onProgress;
   final VoidCallback onHeld;
 
   /// Pembaca layar dan papan ketik tidak bisa menahan, jadi ditanya dulu.
@@ -45,16 +51,19 @@ class HoldCore extends StatefulWidget {
 
 class _HoldCoreState extends State<HoldCore>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final _hold =
+  late final AnimationController _hold =
       AnimationController(
-        vsync: this,
-        duration: HoldCore.time,
-        reverseDuration: const Duration(milliseconds: 500),
-        // Tetap dua detik walau animasi Android dimatikan.
-        animationBehavior: AnimationBehavior.preserve,
-      )..addStatusListener((status) {
-        if (status == AnimationStatus.completed) _held();
-      });
+          vsync: this,
+          duration: HoldCore.time,
+          reverseDuration: const Duration(milliseconds: 500),
+          // Tetap dua detik walau animasi Android dimatikan.
+          animationBehavior: AnimationBehavior.preserve,
+        )
+        ..addListener(() => widget.onProgress(_hold.value))
+        ..addStatusListener((status) {
+          if (status == AnimationStatus.completed) _held();
+          if (mounted) setState(() {});
+        });
   Timer? _hiding;
   String? _answer;
   bool _focused = false;
@@ -106,8 +115,8 @@ class _HoldCoreState extends State<HoldCore>
 
   void _held() {
     HapticFeedback.heavyImpact();
-    _hold.reverse();
     widget.onHeld();
+    _hold.value = 0;
   }
 
   void _activate() {
@@ -133,13 +142,18 @@ class _HoldCoreState extends State<HoldCore>
     final answer = _answer;
     final label = widget.builder(
       context,
-      answer ?? (widget.blocked() == null ? 'Tahan untuk membersihkan' : ''),
+      answer ??
+          (widget.blocked() == null && _hold.isDismissed
+              ? 'Tahan untuk membersihkan'
+              : ''),
       answer != null,
     );
     if (!widget.enabled) return Center(child: label);
     final reach = widget.radius * 2.2;
     return CustomPaint(
-      foregroundPainter: HoldPainter(hold: _hold, radius: widget.radius),
+      foregroundPainter: widget.plain
+          ? HoldPainter(hold: _hold, radius: widget.radius)
+          : null,
       child: Center(
         child: OverflowBox(
           maxWidth: reach,

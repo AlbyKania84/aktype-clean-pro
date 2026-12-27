@@ -4,6 +4,7 @@ import 'dart:ui' show PointMode;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'collapse.dart';
 import 'core_motion.dart';
 import 'particle_mesh.dart';
 
@@ -18,6 +19,8 @@ class CorePainter extends CustomPainter {
   final Offset center;
   final double radius;
 
+  double get _ring => radius * motion.ringScale;
+
   static const _tickCount = 72;
   static final _mesh = ParticleMesh(270);
 
@@ -27,8 +30,16 @@ class CorePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final relief = motion.relief;
-    final accent = Color.lerp(Neon.magenta, Neon.cyan, relief)!;
-    final second = Color.lerp(Neon.orange, Neon.blue, relief)!;
+    final accent = Color.lerp(
+      Neon.magenta,
+      Neon.cyan,
+      math.max(relief, motion.glow),
+    )!;
+    final second = Color.lerp(
+      Neon.orange,
+      Neon.blue,
+      math.max(relief, motion.glow),
+    )!;
 
     _paintGlow(canvas, size, accent, relief);
     _paintHole(canvas, second);
@@ -39,12 +50,38 @@ class CorePainter extends CustomPainter {
       time: motion.time,
       center: center,
       radius: radius,
-      opacity: motion.junk,
+      opacity: motion.junk * motion.orbit,
     );
     _paintAmbient(canvas, relief * (1 - motion.junk));
+    final share = motion.particleCount / _mesh.capacity;
+    if (motion.press > 0) {
+      Collapse.paintFall(
+        canvas,
+        press: motion.press,
+        share: share,
+        relief: relief,
+        center: center,
+        radius: radius,
+      );
+    }
     _paintBeam(canvas);
+    final shake = 3.0 * motion.shake;
+    canvas
+      ..save()
+      ..translate(
+        shake * math.sin(motion.time * 97),
+        shake * math.cos(motion.time * 83),
+      );
     _paintTicks(canvas, accent, second);
     _paintArcs(canvas, accent, second);
+    canvas.restore();
+    Collapse.paintBurst(
+      canvas,
+      burst: motion.burst,
+      share: share,
+      center: center,
+      radius: radius,
+    );
     _paintWaves(canvas, size);
     _paintFlash(canvas, size);
   }
@@ -66,17 +103,17 @@ class CorePainter extends CustomPainter {
 
   /// Pusat gelap dan cincin cahaya tipis selama pembersihan berjalan.
   void _paintHole(Canvas canvas, Color second) {
-    if (motion.work == 0) return;
-    final rect = Rect.fromCircle(center: center, radius: radius * 1.02);
+    if (motion.hole == 0) return;
+    final rect = Rect.fromCircle(center: center, radius: _ring * 1.02);
     canvas
       ..drawCircle(
         center,
-        radius * 1.02,
+        _ring * 1.02,
         Paint()
           ..shader = RadialGradient(
             colors: [
-              Neon.ink.withValues(alpha: 0.95 * motion.work),
-              Neon.ink.withValues(alpha: 0.85 * motion.work),
+              Neon.ink.withValues(alpha: 0.95 * motion.hole),
+              Neon.ink.withValues(alpha: 0.85 * motion.hole),
               Neon.ink.withValues(alpha: 0),
             ],
             stops: const [0, 0.86, 1],
@@ -84,18 +121,18 @@ class CorePainter extends CustomPainter {
       )
       ..drawCircle(
         center,
-        radius * 1.02,
-        _stroke(second.withValues(alpha: 0.22 * motion.work), 9),
+        _ring * 1.02,
+        _stroke(second.withValues(alpha: 0.22 * motion.hole), 9),
       )
       ..drawCircle(
         center,
-        radius * 1.02,
+        _ring * 1.02,
         _stroke(
           Color.lerp(
             second,
             Neon.text,
             0.6,
-          )!.withValues(alpha: 0.9 * motion.work),
+          )!.withValues(alpha: 0.9 * motion.hole),
           1.6,
         ),
       );
@@ -132,14 +169,14 @@ class CorePainter extends CustomPainter {
           .pow((position * 2 - motion.time * 0.7) % 1, 2.5)
           .toDouble();
       final light = 1 - motion.work * (1 - chase);
-      final length = radius * (0.055 + (0.035 + 0.035 * pulse) * light);
+      final length = _ring * (0.055 + (0.035 + 0.035 * pulse) * light);
       final blend = 0.5 + 0.5 * math.sin(angle);
       final done = position < motion.scanned;
       final base = Color.lerp(accent, second, blend)!;
       final color = done ? Color.lerp(base, Neon.cyan, motion.scan)! : base;
       final dim = light * (done ? 1.0 : 1 - 0.7 * motion.scan);
-      final from = _polar(angle, radius);
-      final to = _polar(angle, radius - length);
+      final from = _polar(angle, _ring);
+      final to = _polar(angle, _ring - length);
       canvas
         ..drawLine(from, to, _stroke(color.withValues(alpha: 0.22 * dim), 7))
         ..drawLine(
@@ -181,8 +218,15 @@ class CorePainter extends CustomPainter {
 
   void _paintArcs(Canvas canvas, Color accent, Color second) {
     final spin = motion.spin;
-    _arc(canvas, radius * 1.075, spin * 0.7, 1.5, accent);
-    _arc(canvas, radius * 0.83, 2.4 - spin * 0.5, 1.0, second);
+    _arc(canvas, _ring * 1.075, spin * 0.7, 1.5, accent);
+    final squeeze = motion.squeeze.clamp(0.0, 1.0);
+    _arc(
+      canvas,
+      _ring * 0.83,
+      2.4 - spin * 0.5,
+      1 + 3.4 * squeeze,
+      Color.lerp(second, Neon.text, Collapse.ease(0.65, 0.98, squeeze))!,
+    );
   }
 
   void _arc(Canvas canvas, double r, double start, double sweep, Color color) {

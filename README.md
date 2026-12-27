@@ -51,6 +51,8 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
+Versi 1.14.1 (tahan Inti 2 detik, efek Runtuh ke dalam, tarik ke bawah untuk memindai, dan bilah navigasi transparan) belum diuji di emulator atau HP. Lama menahan, pembatalan, getaran, jalur pembaca layar, dan jarak isi dari bilah navigasi diperiksa lewat tes otomatis. Kelancaran efek dan bilah navigasi di MIUI belum terbukti.
+
 Versi 1.14.0 (Kunci aplikasi, Cegah menyala lagi, jalur baru Wi-Fi saja, dan Beranda tanpa bilah judul) belum diuji di emulator atau HP. Aturan pola, jeda salah, kunci lagi, dan pengecualiannya diperiksa lewat tes otomatis. Yang belum terbukti:
 
 - Wi-Fi saja lewat rantai firewall 11 di HP yang tidak lagi punya `updateMeteredNetworkDenyList`.
@@ -126,7 +128,7 @@ belum dicatat satu per satu untuk hal berikut:
 - `lib/ui/access` layar Izin aplikasi dan Aplikasi berjalan. `AppControl.kt` alur dan pilihan tersimpan, `AccessRules.kt` pengaman dan penghitungan beban, `PhoneShell.kt` pekerjaannya di proses shell, `StayStopped.kt` mencegah aplikasi menyala lagi.
 - Kunci aplikasi: `LockRules.kt` aturan pola, jeda, dan kunci lagi; `Locks.kt` penyimpanan dan izin; `LockService.kt` melihat aplikasi di depan; `LockPanel.kt` dan `LockActivity.kt` layarnya; `lib/ui/access/lock_tab.dart` pengaturannya.
 - `PhoneRoles.kt` aplikasi bawaan yang sedang dipakai HP (telepon, pesan, papan ketik, dan lainnya), dipakai Manajer aplikasi dan Mode Gaming.
-- `lib/ui/shell` Beranda: cincin, dua tombol, dan grid semua fitur (`feature_grid.dart`).
+- `lib/ui/shell` Beranda: cincin dan grid semua fitur (`feature_grid.dart`). `hold_core.dart` cara menahan Inti; efeknya di `lib/ui/core/collapse.dart`, dan `hold_painter.dart` untuk HP yang animasinya mati.
 - `SafeFileRules.kt` satu-satunya penentu file sampah; `StorageRules.kt` membatasi penghapusan dari penganalisis.
 
 ## Mode dan Riwayat
@@ -212,6 +214,11 @@ belum dicatat satu per satu untuk hal berikut:
 - FPS dihitung dari waktu tampil tiap frame di SurfaceFlinger. Layar yang diam tidak dihitung sebagai 0 FPS.
 - Angka FPS di pojok layar mati sejak awal, dan izinnya baru diminta saat dinyalakan.
 - Tampilan FPS diatur di satu halaman untuk semua game: ukuran, transparansi, isi, posisi, dan kunci. Posisi tegak dan mendatar disimpan terpisah. Kepekatannya paling tinggi 80%, karena di atas itu Android 12 ke atas menahan sentuhan ke game. Saat tidak dikunci, sentuhan tepat di angkanya dipakai untuk menggeser.
+
+## Membersihkan dari Beranda
+
+- Tahan lubang hitam 2 detik penuh. Melepas, menggeser, atau menggulir sebelum itu membatalkannya. Pembaca layar dan papan ketik mendapat pertanyaan konfirmasi sebagai gantinya.
+- Tarik Beranda ke bawah untuk memindai lagi. Ketuk Cache aplikasi untuk melihat rinciannya.
 
 ## Izin aplikasi
 
