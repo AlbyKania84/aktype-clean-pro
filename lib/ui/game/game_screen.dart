@@ -31,6 +31,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   GameStatus? _status;
   GameCheck? _check;
   String? _problem;
+  bool _routeFailed = false;
   String? _current;
   bool _starting = false;
   double _dragged = 0;
@@ -79,7 +80,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       }
     });
     if (next.phase != GamePhase.idle || before == GamePhase.idle) return;
-    setState(() => _problem = next.problem);
+    setState(() {
+      _problem = next.problem;
+      _routeFailed = next.routeFailed;
+    });
     _load();
     final report = next.report;
     if (report != null) _openReport(report);
@@ -129,6 +133,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     setState(() {
       _starting = true;
       _problem = null;
+      _routeFailed = false;
     });
     String? problem;
     try {
@@ -293,8 +298,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: 12),
               ],
-              if (_problem != null) ...[
-                Notice(text: _problem!),
+              if (_problem != null && _problem != overview.restoreProblem) ...[
+                Notice(
+                  text: _problem!,
+                  action: _routeFailed ? 'Atur jalur' : null,
+                  onTap: _routeFailed ? _openPermissions : null,
+                ),
                 const SizedBox(height: 12),
               ],
               _ring(game, status),
@@ -385,6 +394,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                               _starting
                                   ? 'Menyiapkan HP'
                                   : lastPlayedText(game.lastPlayedMs),
+                            GamePhase.connecting => 'Menyambungkan jalur',
                             GamePhase.ready => 'Siap dimainkan',
                             GamePhase.playing => 'Sedang dimainkan',
                             GamePhase.restoring => 'Mengembalikan setelan',
@@ -462,7 +472,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (status == null || phase == GamePhase.idle) {
       final apps = check?.backgroundApps;
       String? read(String? value) =>
-          check == null ? 'Membaca…' : value ?? 'Belum terbaca';
+          check == null ? 'Membaca…' : value ?? 'Dibaca saat disiapkan';
       return [
         InfoLine(
           label: 'Aplikasi di latar belakang',
@@ -486,12 +496,15 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       ];
     }
     final changed = status.withMode;
+    final waiting = phase == GamePhase.connecting;
     final closed = status.closedApps;
     return [
       InfoLine(
         label: 'Aplikasi di latar belakang',
         value: !changed || !game.settings.closeApps
             ? 'Tidak diubah'
+            : waiting
+            ? 'Menunggu'
             : closed != null
             ? '$closed ditutup'
             : phase == GamePhase.closing
@@ -500,7 +513,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       ),
       InfoLine(
         label: 'Mode game Android',
-        value: phase == GamePhase.closing
+        value: changed && (waiting || phase == GamePhase.closing)
             ? 'Menunggu'
             : phase == GamePhase.setting
             ? 'Mengatur…'
@@ -512,6 +525,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             ? 'Mengukur…'
             : !changed
             ? 'Tidak diubah'
+            : waiting
+            ? 'Menunggu'
             : ramChange(status.ramBefore, status.ramAfter),
       ),
       const InfoLine(label: 'Notifikasi', value: 'Tetap masuk'),
@@ -544,6 +559,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     return NeonButton(
       label: phase == GamePhase.restoring
           ? 'Mengembalikan…'
+          : phase == GamePhase.connecting
+          ? 'Menyambungkan…'
           : _busy
           ? 'Menyiapkan…'
           : 'Siapkan dan main',

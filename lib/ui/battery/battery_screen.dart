@@ -28,6 +28,8 @@ class _BatteryScreenState extends State<BatteryScreen>
   BatteryLive? _now;
   BatteryHealth? _health;
   LearnedBattery? _learned;
+  String? _learnedProblem;
+  bool _asking = false;
   final _amps = <int?>[];
   Timer? _timer;
   bool _reading = false;
@@ -74,6 +76,28 @@ class _BatteryScreenState extends State<BatteryScreen>
     } on CleanerException {
       // Barisnya tidak ditampilkan.
     }
+  }
+
+  /// Diketuk pengguna, jadi jalurnya boleh dinyalakan sebentar.
+  Future<void> _askLearned() async {
+    if (_asking) return;
+    setState(() {
+      _asking = true;
+      _learnedProblem = null;
+    });
+    LearnedBattery? found;
+    String? problem;
+    try {
+      found = await _repository.learnedCapacity(startedByUser: true);
+    } on CleanerException catch (e) {
+      problem = e.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      _learnedProblem = problem;
+      if (problem == null) _learned = found ?? LearnedBattery(asleep: false);
+    });
   }
 
   Future<void> _read() async {
@@ -277,12 +301,25 @@ class _BatteryScreenState extends State<BatteryScreen>
               : '$design mAh${health.designChosen ? ', diisi sendiri' : ''}',
         ),
       ),
-      if (learned?.last != null)
+      if (learned != null && learned.asleep) ...[
+        InkWell(
+          onTap: _asking ? null : _askLearned,
+          child: InfoLine(
+            label: 'Menurut Android',
+            value: _asking ? 'Membaca…' : 'Ketuk untuk membaca',
+          ),
+        ),
+        if (_learnedProblem != null) ...[
+          Notice(text: _learnedProblem!),
+          const SizedBox(height: 12),
+        ],
+      ] else if (learned != null)
         InfoLine(
           label: 'Menurut Android',
-          value:
-              '${learned!.last} mAh'
-              '${learned.min == null || learned.max == null || learned.min == learned.max ? '' : ' (${learned.min} sampai ${learned.max})'}',
+          value: learned.last == null
+              ? null
+              : '${learned.last} mAh'
+                    '${learned.min == null || learned.max == null || learned.min == learned.max ? '' : ' (${learned.min} sampai ${learned.max})'}',
         ),
       InfoLine(
         label: 'Jumlah siklus isi ulang',

@@ -207,7 +207,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
         leading: _check(files),
         title: title,
         detail: !measured
-            ? 'Belum terukur, izinnya belum aktif'
+            ? model.orphansWaiting && scan.filesMeasured
+                  ? 'Belum terukur, jalur pembersih belum tersambung'
+                  : 'Belum terukur, izinnya belum aktif'
             : (files.isEmpty ? 'Tidak ada' : detail),
         value: !measured
             ? '–'

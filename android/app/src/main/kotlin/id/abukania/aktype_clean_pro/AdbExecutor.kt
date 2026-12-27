@@ -54,7 +54,9 @@ class AdbExecutor(
         if (!door.wifiConnected) throw IOException("Wi-Fi mati. Jalur ADB membutuhkan Wi-Fi yang tersambung.")
         if (!door.wirelessDebugging) {
             if (!memory.autoConnect || !door.canToggle) {
-                throw IOException("Debugging nirkabel mati. Nyalakan di Opsi pengembang.")
+                throw IOException(
+                    "Debugging nirkabel mati. Nyalakan di Opsi pengembang, atau aktifkan Sambung otomatis di halaman Izin.",
+                )
             }
             if (!mayEnable) throw IOException("Debugging nirkabel sedang mati")
             memory.turnedOn = true

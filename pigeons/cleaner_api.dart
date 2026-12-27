@@ -986,18 +986,17 @@ class BatteryHealth {
 
 /// Catatan Android sendiri, dibaca lewat jalur pembersih.
 class LearnedBattery {
-  LearnedBattery({this.last, this.min, this.max});
+  LearnedBattery({this.last, this.min, this.max, this.asleep = false});
+
+  /// Jalurnya siap tetapi sedang padam, jadi baru dibaca bila pengguna meminta.
+  bool asleep;
   int? last;
   int? min;
   int? max;
 }
 
 class DisplayLive {
-  DisplayLive({
-    required this.refreshRate,
-    this.brightness,
-    this.brightnessMax,
-  });
+  DisplayLive({required this.refreshRate, this.brightness, this.brightnessMax});
   double refreshRate;
   int? brightness;
   int? brightnessMax;
@@ -1015,7 +1014,18 @@ class SensorLive {
 enum GameCategory { moba, shooter, racing, sport, none }
 
 /// Langkah nyata satu sesi. Tidak pernah maju karena waktu animasi.
-enum GamePhase { idle, closing, setting, measuring, ready, playing, restoring }
+enum GamePhase {
+  idle,
+
+  /// Menyambungkan jalur pembersih.
+  connecting,
+  closing,
+  setting,
+  measuring,
+  ready,
+  playing,
+  restoring,
+}
 
 /// [unsupported] dipastikan dengan membaca ulang dari Android.
 enum GameModeResult { off, applied, unsupported }
@@ -1115,6 +1125,7 @@ class GameStatus {
     this.ramAfter,
     this.fps,
     this.problem,
+    this.routeFailed = false,
     this.report,
   });
   GamePhase phase;
@@ -1131,6 +1142,9 @@ class GameStatus {
   int? ramAfter;
   double? fps;
   String? problem;
+
+  /// Masalahnya jalur pembersih yang tidak tersambung.
+  bool routeFailed;
 
   /// Paket yang laporannya baru selesai.
   String? report;
@@ -1343,7 +1357,7 @@ abstract class CleanerHostApi {
 
   /// Null bila tidak ada jalur, atau Android tidak mencatatnya.
   @async
-  LearnedBattery? learnedCapacity();
+  LearnedBattery? learnedCapacity(bool startedByUser);
   int uptimeMs();
 
   @async

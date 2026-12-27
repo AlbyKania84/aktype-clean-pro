@@ -249,15 +249,16 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     override fun clearCharges(): BatteryHealth = charging.clear()
 
-    override suspend fun learnedCapacity(): LearnedBattery? {
+    override suspend fun learnedCapacity(startedByUser: Boolean): LearnedBattery? {
         if (!paths.access.isConfigured) return null
         val rows = try {
-            paths.access.use(mayEnable = false) { it.learnedCapacity() }
-        } catch (_: IOException) {
-            return null
+            paths.access.use(mayEnable = startedByUser) { it.learnedCapacity() }
+        } catch (e: IOException) {
+            if (startedByUser) throw FlutterError("jalur", e.message ?: "Sambungan gagal")
+            return LearnedBattery(asleep = true)
         }
         val sizes = rows.associate { it.substringBefore('\t') to it.substringAfter('\t').toLongOrNull() }
-        return if (sizes.isEmpty()) null else LearnedBattery(sizes["Last"], sizes["Min"], sizes["Max"])
+        return if (sizes.isEmpty()) null else LearnedBattery(last = sizes["Last"], min = sizes["Min"], max = sizes["Max"], asleep = false)
     }
 
     override fun uptimeMs(): Long = SystemClock.elapsedRealtime()

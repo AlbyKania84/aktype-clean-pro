@@ -272,7 +272,8 @@ class PathsTest {
     fun `tanpa Sambung otomatis pengaturan tidak pernah diubah`() {
         val door = FakeDoor().apply { wireless = false; canToggle = true }
         val adb = AdbExecutor(door, FakeMemory(autoConnect = false), scope)
-        assertTrue(message { adb.connect(true) }!!.startsWith("Debugging nirkabel mati"))
+        val problem = message { adb.connect(true) }!!
+        assertTrue(problem.startsWith("Debugging nirkabel mati") && "Sambung otomatis" in problem)
         assertTrue(door.toggles.isEmpty())
     }
 

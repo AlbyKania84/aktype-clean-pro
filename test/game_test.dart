@@ -208,8 +208,42 @@ void main() {
   testWidgets('yang tidak terbaca tidak diganti angka', (tester) async {
     final fake = _games()..check = GameCheck(freeRam: 1900000000);
     await _open(tester, fake);
-    expect(_row('Aplikasi di latar belakang', 'Belum terbaca'), findsOneWidget);
-    expect(_row('Mode game Android', 'Belum terbaca'), findsOneWidget);
+    expect(
+      _row('Aplikasi di latar belakang', 'Dibaca saat disiapkan'),
+      findsOneWidget,
+    );
+    expect(_row('Mode game Android', 'Dibaca saat disiapkan'), findsOneWidget);
+  });
+
+  testWidgets('menyambungkan terlihat, dan kegagalannya membuka izin jalur', (
+    tester,
+  ) async {
+    final fake = await _open(tester);
+    await tester.tap(find.text('Siapkan dan main'));
+    await run(tester, 100);
+    fake.emitGame(_status(GamePhase.connecting, before: null));
+    await run(tester, 300);
+    expect(find.text('Menyambungkan jalur'), findsOneWidget);
+    expect(find.text('Menyambungkan…'), findsOneWidget);
+    expect(_row('Aplikasi di latar belakang', 'Menunggu'), findsOneWidget);
+    expect(_row('Mode game Android', 'Menunggu'), findsOneWidget);
+    fake.emitGame(
+      _status(GamePhase.idle, before: null, problem: 'Wi-Fi mati.')
+        ..routeFailed = true,
+    );
+    await run(tester, 300);
+    expect(find.text('Wi-Fi mati.'), findsOneWidget);
+    await tester.tap(find.text('Atur jalur'));
+    await run(tester, 800);
+    expect(find.text('Jalur pembersih'), findsOneWidget);
+  });
+
+  testWidgets('mengukur tanpa mode tidak menulis Menunggu', (tester) async {
+    final fake = await _open(tester);
+    fake.emitGame(_status(GamePhase.connecting, withMode: false, before: null));
+    await run(tester, 300);
+    expect(_row('Mode game Android', 'Tidak diubah'), findsOneWidget);
+    expect(_row('RAM kosong', 'Tidak diubah'), findsOneWidget);
   });
 
   testWidgets('izin yang kurang dan masalah ditampilkan', (tester) async {

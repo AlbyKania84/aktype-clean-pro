@@ -251,6 +251,9 @@ class FakeRepository implements CleanerRepository {
     runs: [],
   );
   LearnedBattery? learned;
+  LearnedBattery? learnedAwake;
+  String? learnedProblem;
+  bool? learnedByUser;
   String? chargeProblem;
 
   @override
@@ -283,7 +286,14 @@ class FakeRepository implements CleanerRepository {
     ..capacityMah = null;
 
   @override
-  Future<LearnedBattery?> learnedCapacity() async => learned;
+  Future<LearnedBattery?> learnedCapacity({bool startedByUser = false}) async {
+    learnedByUser = startedByUser;
+    if (startedByUser && learnedProblem != null) {
+      throw CleanerException(learnedProblem!);
+    }
+    if (startedByUser && learned?.asleep == true) return learnedAwake;
+    return learned;
+  }
 
   @override
   Future<DisplayLive> displayLive() async =>

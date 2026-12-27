@@ -39,7 +39,7 @@ class GameSession(
     private val store: GameStore,
     private val onStatus: (GameStatus) -> Unit,
 ) {
-    @Volatile var status = GameStatus(GamePhase.IDLE, withMode = true)
+    @Volatile var status = GameStatus(GamePhase.IDLE, withMode = true, routeFailed = false)
         private set
     @Volatile private var ending = false
 
@@ -59,12 +59,21 @@ class GameSession(
     /** Selesai setelah sesinya berakhir dan setelan HP dikembalikan. */
     suspend fun run(packageName: String, settings: GameSettings, withMode: Boolean) {
         ending = false
-        show(GameStatus(GamePhase.CLOSING, packageName, withMode))
+        show(GameStatus(GamePhase.CONNECTING, packageName, withMode, routeFailed = false))
         var problem: String? = null
+        var routeFailed = false
         var finished: GameReport? = null
         try {
             recover(mayEnable = true)?.let { throw IOException(it) }
-            if (withMode) prepare(packageName, settings)
+            // Mengukur tanpa mode pun butuh jalur untuk FPS, dan hanya di sini jalurnya boleh dinyalakan.
+            shell.prepare(mayEnable = true)?.let {
+                routeFailed = true
+                throw IOException(it)
+            }
+            if (withMode) {
+                show(status.copy(phase = GamePhase.CLOSING))
+                prepare(packageName, settings)
+            }
             show(status.copy(phase = GamePhase.READY))
             finished = play(packageName, withMode)
         } catch (e: CancellationException) {
@@ -78,7 +87,8 @@ class GameSession(
                 finished?.let(store::saveReport)
                 show(
                     GameStatus(
-                        GamePhase.IDLE, packageName, withMode, problem = problem ?: left, report = finished?.packageName,
+                        GamePhase.IDLE, packageName, withMode, problem = problem ?: left, routeFailed = routeFailed,
+                        report = finished?.packageName,
                     ),
                 )
             }

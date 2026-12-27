@@ -137,7 +137,16 @@ class _CoreShellState extends State<CoreShell>
     if (mounted) await _clean();
   }
 
-  Future<void> _openFiles() => _model.filesOnly(() async {
+  /// Pemindaian otomatis tidak boleh menyalakan ADB, jadi sisa aplikasi bisa belum terbaca.
+  Future<void> _openFiles() async {
+    if (_model.orphansWaiting) {
+      await _toTop();
+      if (!await _model.scanForReview() || !mounted) return;
+    }
+    await _reviewFiles();
+  }
+
+  Future<void> _reviewFiles() => _model.filesOnly(() async {
     final approved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DetailsScreen(model: _model, filesOnly: true),

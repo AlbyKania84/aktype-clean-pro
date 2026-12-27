@@ -18,17 +18,23 @@ class GameSessionTest {
     private val phone = Phone()
     private val shell = Shell()
     private var reachable = true
+
+    /** Jalurnya padam dan hanya menyala bila pengguna yang memulai. */
+    private var cold = false
     private val access = ShellAccess(
         mapOf(
             ShellPath.SHIZUKU to object : ShellExecutor {
                 override val isConfigured = true
                 override suspend fun connect(mayEnable: Boolean): ShellOperations {
                     if (!reachable) throw IOException("Shizuku tidak berjalan")
+                    if (cold && !mayEnable) throw IOException("Debugging nirkabel sedang mati")
+                    cold = false
                     return shell
                 }
             },
         ),
     ) { PathChoice.AUTO }
+    private var dropped = false
     private var session = GameSession(phone, access, store) { seen += it }
 
     /** Waktu maju hanya lewat [pause], jadi sesi panjang selesai seketika. */
@@ -122,7 +128,7 @@ class GameSessionTest {
             shell.calls,
         )
         assertEquals(
-            listOf(GamePhase.CLOSING, GamePhase.SETTING, GamePhase.MEASURING, GamePhase.READY, GamePhase.PLAYING, GamePhase.RESTORING, GamePhase.IDLE),
+            listOf(GamePhase.CONNECTING, GamePhase.CLOSING, GamePhase.SETTING, GamePhase.MEASURING, GamePhase.READY, GamePhase.PLAYING, GamePhase.RESTORING, GamePhase.IDLE),
             seen.map { it.phase }.distinct(),
         )
         assertTrue(phone.saver)
@@ -136,6 +142,51 @@ class GameSessionTest {
         assertEquals(2L, report.notifications)
         assertFalse(report.interrupted)
         assertEquals(GAME, seen.last().report)
+    }
+
+    @Test
+    fun `mengukur tanpa mode dari jalur padam tetap membaca FPS`() {
+        cold = true
+        play(withMode = false)
+        assertEquals(50.0, report(false).averageFps!!, 0.5)
+    }
+
+    @Test
+    fun `menyiapkan tanpa perubahan apa pun tetap menyambungkan jalur`() {
+        cold = true
+        play(settings = store.settings(GAME).copy(closeApps = false, performance = false, saverOff = false))
+        assertEquals(50.0, report().averageFps!!, 0.5)
+    }
+
+    @Test
+    fun `memeriksa keadaan tidak pernah menyalakan jalur`() {
+        cold = true
+        val check = runBlocking { session.check(GAME) }
+        assertTrue(cold)
+        assertNull(check.backgroundApps)
+        assertNull(check.performance)
+    }
+
+    @Test
+    fun `jalur yang gagal tersambung menghentikan persiapan dengan alasannya`() {
+        reachable = false
+        play()
+        assertEquals("Shizuku tidak berjalan", seen.last().problem)
+        assertTrue(seen.last().routeFailed)
+        assertTrue(seen.none { it.phase == GamePhase.READY })
+        assertEquals(emptyList<String>(), shell.calls)
+        reachable = true
+        play()
+        assertFalse(seen.last().routeFailed)
+    }
+
+    @Test
+    fun `setelan kembali walau jalur padam di akhir sesi`() {
+        phone.onTick = { if (it > 40_000 && store.snapshot() != null && !dropped) { dropped = true; cold = true } }
+        play()
+        assertTrue(dropped)
+        assertNull(store.snapshot())
+        assertNull(seen.last().problem)
     }
 
     @Test

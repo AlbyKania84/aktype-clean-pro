@@ -362,7 +362,18 @@ enum ChargeMethod { counter, current }
 enum GameCategory { moba, shooter, racing, sport, none }
 
 /// Langkah nyata satu sesi. Tidak pernah maju karena waktu animasi.
-enum GamePhase { idle, closing, setting, measuring, ready, playing, restoring }
+enum GamePhase {
+  idle,
+
+  /// Menyambungkan jalur pembersih.
+  connecting,
+  closing,
+  setting,
+  measuring,
+  ready,
+  playing,
+  restoring,
+}
 
 /// [unsupported] dipastikan dengan membaca ulang dari Android.
 enum GameModeResult { off, applied, unsupported }
@@ -3861,7 +3872,10 @@ class BatteryHealth {
 
 /// Catatan Android sendiri, dibaca lewat jalur pembersih.
 class LearnedBattery {
-  LearnedBattery({this.last, this.min, this.max});
+  LearnedBattery({this.asleep = false, this.last, this.min, this.max});
+
+  /// Jalurnya siap tetapi sedang padam, jadi baru dibaca bila pengguna meminta.
+  bool asleep;
 
   int? last;
 
@@ -3870,7 +3884,7 @@ class LearnedBattery {
   int? max;
 
   List<Object?> _toList() {
-    return <Object?>[last, min, max];
+    return <Object?>[asleep, last, min, max];
   }
 
   Object encode() {
@@ -3880,9 +3894,10 @@ class LearnedBattery {
   static LearnedBattery decode(Object result) {
     result as List<Object?>;
     return LearnedBattery(
-      last: result[0] as int?,
-      min: result[1] as int?,
-      max: result[2] as int?,
+      asleep: result[0]! as bool,
+      last: result[1] as int?,
+      min: result[2] as int?,
+      max: result[3] as int?,
     );
   }
 
@@ -3895,7 +3910,8 @@ class LearnedBattery {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(last, other.last) &&
+    return _deepEquals(asleep, other.asleep) &&
+        _deepEquals(last, other.last) &&
         _deepEquals(min, other.min) &&
         _deepEquals(max, other.max);
   }
@@ -3906,7 +3922,7 @@ class LearnedBattery {
 
   @override
   String toString() {
-    return 'LearnedBattery(last: $last, min: $min, max: $max)';
+    return 'LearnedBattery(asleep: $asleep, last: $last, min: $min, max: $max)';
   }
 }
 
@@ -4364,6 +4380,7 @@ class GameStatus {
     this.ramAfter,
     this.fps,
     this.problem,
+    this.routeFailed = false,
     this.report,
   });
 
@@ -4389,6 +4406,9 @@ class GameStatus {
 
   String? problem;
 
+  /// Masalahnya jalur pembersih yang tidak tersambung.
+  bool routeFailed;
+
   /// Paket yang laporannya baru selesai.
   String? report;
 
@@ -4404,6 +4424,7 @@ class GameStatus {
       ramAfter,
       fps,
       problem,
+      routeFailed,
       report,
     ];
   }
@@ -4425,7 +4446,8 @@ class GameStatus {
       ramAfter: result[7] as int?,
       fps: result[8] as double?,
       problem: result[9] as String?,
-      report: result[10] as String?,
+      routeFailed: result[10]! as bool,
+      report: result[11] as String?,
     );
   }
 
@@ -4448,6 +4470,7 @@ class GameStatus {
         _deepEquals(ramAfter, other.ramAfter) &&
         _deepEquals(fps, other.fps) &&
         _deepEquals(problem, other.problem) &&
+        _deepEquals(routeFailed, other.routeFailed) &&
         _deepEquals(report, other.report);
   }
 
@@ -4457,7 +4480,7 @@ class GameStatus {
 
   @override
   String toString() {
-    return 'GameStatus(phase: $phase, packageName: $packageName, withMode: $withMode, closedApps: $closedApps, mode: $mode, scale: $scale, ramBefore: $ramBefore, ramAfter: $ramAfter, fps: $fps, problem: $problem, report: $report)';
+    return 'GameStatus(phase: $phase, packageName: $packageName, withMode: $withMode, closedApps: $closedApps, mode: $mode, scale: $scale, ramBefore: $ramBefore, ramAfter: $ramAfter, fps: $fps, problem: $problem, routeFailed: $routeFailed, report: $report)';
   }
 }
 
@@ -6144,7 +6167,7 @@ class CleanerHostApi {
   }
 
   /// Null bila tidak ada jalur, atau Android tidak mencatatnya.
-  Future<LearnedBattery?> learnedCapacity() async {
+  Future<LearnedBattery?> learnedCapacity(bool startedByUser) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.learnedCapacity$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -6152,7 +6175,9 @@ class CleanerHostApi {
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[startedByUser],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
       pigeonVar_replyList,

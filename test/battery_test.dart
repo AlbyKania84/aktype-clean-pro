@@ -173,6 +173,29 @@ void main() {
     await shot(tester, '124_kesehatan_bawah');
   });
 
+  testWidgets('catatan Android dari jalur padam dibaca setelah diketuk', (
+    tester,
+  ) async {
+    final repository = FakeRepository(reviewed: true)
+      ..learned = LearnedBattery(asleep: true)
+      ..learnedAwake = LearnedBattery(last: 3000, asleep: false)
+      ..learnedProblem = 'Wi-Fi mati.';
+    await _open(tester, repository);
+    await _health(tester);
+    final ask = _row('Menurut Android', 'Ketuk untuk membaca');
+    await _see(tester, ask);
+    expect(repository.learnedByUser, isFalse);
+    await tester.tap(ask);
+    await run(tester, 300);
+    expect(repository.learnedByUser, isTrue);
+    expect(find.textContaining('Wi-Fi mati.'), findsOneWidget);
+    repository.learnedProblem = null;
+    await tester.tap(ask);
+    await run(tester, 300);
+    await _see(tester, _row('Menurut Android', '3000 mAh'));
+    expect(find.textContaining('Wi-Fi mati.'), findsNothing);
+  });
+
   testWidgets('di atas 100% tidak dipotong, dan dua sel dijelaskan', (
     tester,
   ) async {

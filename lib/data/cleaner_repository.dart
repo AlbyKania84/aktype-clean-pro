@@ -80,7 +80,7 @@ abstract interface class CleanerRepository {
   Future<String?> startCharge();
   Future<void> stopCharge();
   Future<BatteryHealth> clearCharges();
-  Future<LearnedBattery?> learnedCapacity();
+  Future<LearnedBattery?> learnedCapacity({bool startedByUser = false});
   Future<DisplayLive> displayLive();
   Future<int> uptimeMs();
 
@@ -266,7 +266,8 @@ class AndroidCleanerRepository implements CleanerRepository {
   @override
   Future<BatteryHealth> clearCharges() => _guard(_api.clearCharges);
   @override
-  Future<LearnedBattery?> learnedCapacity() => _guard(_api.learnedCapacity);
+  Future<LearnedBattery?> learnedCapacity({bool startedByUser = false}) =>
+      _guard(() => _api.learnedCapacity(startedByUser));
   @override
   Future<DisplayLive> displayLive() => _guard(_api.displayLive);
   @override

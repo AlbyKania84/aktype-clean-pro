@@ -126,6 +126,39 @@ void main() {
     expect(locks, findsNothing);
   });
 
+  testWidgets('File sisa: sisa yang belum terbaca dipindai setelah diketuk', (
+    tester,
+  ) async {
+    final repository = FakeRepository(
+      scan: _leftovers()..orphansMeasured = false,
+    );
+    await openApp(tester, repository);
+    expect(repository.lastScanByUser, isFalse);
+    repository.nextScan = _leftovers();
+    final before = repository.scans;
+    await openFeature(tester, 'File sisa');
+    await run(tester, 800);
+    expect(repository.scans, before + 1);
+    expect(repository.lastScanByUser, isTrue);
+    expect(find.text('Sisa aplikasi yang dicopot'), findsOneWidget);
+    expect(find.textContaining('Belum terukur'), findsNothing);
+  });
+
+  testWidgets('File sisa: jalur yang gagal disebut, bukan izinnya', (
+    tester,
+  ) async {
+    final repository = FakeRepository(
+      scan: _leftovers()..orphansMeasured = false,
+    );
+    await openApp(tester, repository);
+    await openFeature(tester, 'File sisa');
+    await run(tester, 800);
+    expect(
+      find.text('Belum terukur, jalur pembersih belum tersambung'),
+      findsWidgets,
+    );
+  });
+
   testWidgets('File sisa: tidak ada yang tercentang, cache tidak ikut', (
     tester,
   ) async {

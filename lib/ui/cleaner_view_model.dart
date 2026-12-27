@@ -123,6 +123,10 @@ class CleanerViewModel extends ChangeNotifier {
     return error == null;
   }
 
+  /// Sisa aplikasi belum terbaca padahal jalurnya sudah disiapkan.
+  bool get orphansWaiting =>
+      !(scan?.orphansMeasured ?? true) && (permissions?.shellReady ?? false);
+
   Future<void> rescan() async {
     if (scanning || stage != Stage.home) return;
     await _scan();

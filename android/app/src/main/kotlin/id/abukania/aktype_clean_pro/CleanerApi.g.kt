@@ -776,12 +776,14 @@ enum class GameCategory(val raw: Int) {
 /** Langkah nyata satu sesi. Tidak pernah maju karena waktu animasi. */
 enum class GamePhase(val raw: Int) {
   IDLE(0),
-  CLOSING(1),
-  SETTING(2),
-  MEASURING(3),
-  READY(4),
-  PLAYING(5),
-  RESTORING(6);
+  /** Menyambungkan jalur pembersih. */
+  CONNECTING(1),
+  CLOSING(2),
+  SETTING(3),
+  MEASURING(4),
+  READY(5),
+  PLAYING(6),
+  RESTORING(7);
 
   companion object {
     private val pigeonValues = values()
@@ -3601,6 +3603,8 @@ data class BatteryHealth (
  * Generated class from Pigeon that represents data sent in messages.
  */
 data class LearnedBattery (
+  /** Jalurnya siap tetapi sedang padam, jadi baru dibaca bila pengguna meminta. */
+  val asleep: Boolean,
   val last: Long? = null,
   val min: Long? = null,
   val max: Long? = null
@@ -3608,14 +3612,16 @@ data class LearnedBattery (
  {
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): LearnedBattery {
-      val last = pigeonVar_list[0] as Long?
-      val min = pigeonVar_list[1] as Long?
-      val max = pigeonVar_list[2] as Long?
-      return LearnedBattery(last, min, max)
+      val asleep = pigeonVar_list[0] as Boolean
+      val last = pigeonVar_list[1] as Long?
+      val min = pigeonVar_list[2] as Long?
+      val max = pigeonVar_list[3] as Long?
+      return LearnedBattery(asleep, last, min, max)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
+      asleep,
       last,
       min,
       max,
@@ -3629,18 +3635,19 @@ data class LearnedBattery (
       return true
     }
     val other = other as LearnedBattery
-    return CleanerApiPigeonUtils.deepEquals(this.last, other.last) && CleanerApiPigeonUtils.deepEquals(this.min, other.min) && CleanerApiPigeonUtils.deepEquals(this.max, other.max)
+    return CleanerApiPigeonUtils.deepEquals(this.asleep, other.asleep) && CleanerApiPigeonUtils.deepEquals(this.last, other.last) && CleanerApiPigeonUtils.deepEquals(this.min, other.min) && CleanerApiPigeonUtils.deepEquals(this.max, other.max)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.asleep)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.last)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.min)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.max)
     return result
   }
   override fun toString(): String {
-    return "LearnedBattery(last=$last, min=$min, max=$max)"
+    return "LearnedBattery(asleep=$asleep, last=$last, min=$min, max=$max)"
   }
 }
 
@@ -4030,6 +4037,8 @@ data class GameStatus (
   val ramAfter: Long? = null,
   val fps: Double? = null,
   val problem: String? = null,
+  /** Masalahnya jalur pembersih yang tidak tersambung. */
+  val routeFailed: Boolean,
   /** Paket yang laporannya baru selesai. */
   val report: String? = null
 )
@@ -4046,8 +4055,9 @@ data class GameStatus (
       val ramAfter = pigeonVar_list[7] as Long?
       val fps = pigeonVar_list[8] as Double?
       val problem = pigeonVar_list[9] as String?
-      val report = pigeonVar_list[10] as String?
-      return GameStatus(phase, packageName, withMode, closedApps, mode, scale, ramBefore, ramAfter, fps, problem, report)
+      val routeFailed = pigeonVar_list[10] as Boolean
+      val report = pigeonVar_list[11] as String?
+      return GameStatus(phase, packageName, withMode, closedApps, mode, scale, ramBefore, ramAfter, fps, problem, routeFailed, report)
     }
   }
   fun toList(): List<Any?> {
@@ -4062,6 +4072,7 @@ data class GameStatus (
       ramAfter,
       fps,
       problem,
+      routeFailed,
       report,
     )
   }
@@ -4073,7 +4084,7 @@ data class GameStatus (
       return true
     }
     val other = other as GameStatus
-    return CleanerApiPigeonUtils.deepEquals(this.phase, other.phase) && CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.withMode, other.withMode) && CleanerApiPigeonUtils.deepEquals(this.closedApps, other.closedApps) && CleanerApiPigeonUtils.deepEquals(this.mode, other.mode) && CleanerApiPigeonUtils.deepEquals(this.scale, other.scale) && CleanerApiPigeonUtils.deepEquals(this.ramBefore, other.ramBefore) && CleanerApiPigeonUtils.deepEquals(this.ramAfter, other.ramAfter) && CleanerApiPigeonUtils.deepEquals(this.fps, other.fps) && CleanerApiPigeonUtils.deepEquals(this.problem, other.problem) && CleanerApiPigeonUtils.deepEquals(this.report, other.report)
+    return CleanerApiPigeonUtils.deepEquals(this.phase, other.phase) && CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.withMode, other.withMode) && CleanerApiPigeonUtils.deepEquals(this.closedApps, other.closedApps) && CleanerApiPigeonUtils.deepEquals(this.mode, other.mode) && CleanerApiPigeonUtils.deepEquals(this.scale, other.scale) && CleanerApiPigeonUtils.deepEquals(this.ramBefore, other.ramBefore) && CleanerApiPigeonUtils.deepEquals(this.ramAfter, other.ramAfter) && CleanerApiPigeonUtils.deepEquals(this.fps, other.fps) && CleanerApiPigeonUtils.deepEquals(this.problem, other.problem) && CleanerApiPigeonUtils.deepEquals(this.routeFailed, other.routeFailed) && CleanerApiPigeonUtils.deepEquals(this.report, other.report)
   }
 
   override fun hashCode(): Int {
@@ -4088,11 +4099,12 @@ data class GameStatus (
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.ramAfter)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.fps)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.problem)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.routeFailed)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.report)
     return result
   }
   override fun toString(): String {
-    return "GameStatus(phase=$phase, packageName=$packageName, withMode=$withMode, closedApps=$closedApps, mode=$mode, scale=$scale, ramBefore=$ramBefore, ramAfter=$ramAfter, fps=$fps, problem=$problem, report=$report)"
+    return "GameStatus(phase=$phase, packageName=$packageName, withMode=$withMode, closedApps=$closedApps, mode=$mode, scale=$scale, ramBefore=$ramBefore, ramAfter=$ramAfter, fps=$fps, problem=$problem, routeFailed=$routeFailed, report=$report)"
   }
 }
 
@@ -5007,7 +5019,7 @@ interface CleanerHostApi {
   fun stopCharge()
   fun clearCharges(): BatteryHealth
   /** Null bila tidak ada jalur, atau Android tidak mencatatnya. */
-  suspend fun learnedCapacity(): LearnedBattery?
+  suspend fun learnedCapacity(startedByUser: Boolean): LearnedBattery?
   fun uptimeMs(): Long
   suspend fun gameOverview(): GameOverview
   /** Semua aplikasi yang bisa dibuka, game lebih dulu. */
@@ -6002,10 +6014,12 @@ interface CleanerHostApi {
       run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.learnedCapacity$separatedMessageChannelSuffix", codec)
         if (api != null) {
-          channel.setMessageHandler { _, reply ->
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val startedByUserArg = args[0] as Boolean
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.learnedCapacity())
+                listOf(api.learnedCapacity(startedByUserArg))
               } catch (exception: Throwable) {
                 CleanerApiPigeonUtils.wrapError(exception)
               }
