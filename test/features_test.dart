@@ -14,6 +14,8 @@ const _features = [
   'Manajer aplikasi',
   'File duplikat',
   'Analisis penyimpanan',
+  'Izin aplikasi',
+  'Aplikasi berjalan',
   'Info HP',
   'Info baterai',
   'Mode Gaming',

@@ -828,6 +828,85 @@ class FakeRepository implements CleanerRepository {
   @override
   Future<void> openAppInfo(String packageName) async {}
 
+  AccessOverview access = sampleAccess();
+  final accessAsks = <bool>[];
+  final accessChanges = <String>[];
+  String? accessProblem;
+
+  AppAccess _app(String name) =>
+      access.apps.firstWhere((app) => app.packageName == name);
+
+  String? _change(String what, void Function() apply) {
+    accessChanges.add(what);
+    if (accessProblem == null) apply();
+    return accessProblem;
+  }
+
+  @override
+  Future<AccessOverview> appAccess({bool startedByUser = false}) async {
+    accessAsks.add(startedByUser);
+    if (startedByUser) access.asleep = false;
+    return access;
+  }
+
+  @override
+  Future<String?> setAppStart(String packageName, bool allowed) async =>
+      _change(
+        'start $packageName $allowed',
+        () => _app(packageName).startAllowed = allowed,
+      );
+
+  @override
+  Future<String?> setAppNetwork(String packageName, NetworkMode mode) async =>
+      _change('network $packageName ${mode.name}', () {
+        _app(packageName)
+          ..network = mode
+          ..wantedNetwork = mode;
+      });
+
+  @override
+  Future<String?> reapplyNetwork() async =>
+      _change('reapply', () => access.lostNetwork = 0);
+
+  void _hide(String packageName, bool hidden) => _app(packageName)
+    ..enabled = !hidden
+    ..hiddenHere = hidden;
+
+  @override
+  Future<String?> setAppHidden(String packageName, bool hidden) async =>
+      _change('hidden $packageName $hidden', () => _hide(packageName, hidden));
+
+  @override
+  Future<String?> showAllHidden() async => _change('show all', () {
+    for (final app in access.apps) {
+      if (app.hiddenHere) _hide(app.packageName, false);
+    }
+  });
+
+  @override
+  Future<String?> openHiddenApp(String packageName) async =>
+      _change('open $packageName', () => _hide(packageName, false));
+
+  @override
+  Future<bool> openStartPage() async => false;
+
+  LoadOverview load = sampleLoads();
+  final loadAsks = <bool>[];
+  final stopped = <String>[];
+  StopReport stopReport = StopReport(outcome: StopOutcome.stopped);
+
+  @override
+  Future<LoadOverview> appLoads({bool startedByUser = false}) async {
+    loadAsks.add(startedByUser);
+    return load;
+  }
+
+  @override
+  Future<StopReport> stopApp(String packageName) async {
+    stopped.add(packageName);
+    return stopReport;
+  }
+
   List<ManagedApp> managed = sampleManaged();
   int listSize = 5417;
   CleanerException? managedError;
@@ -1213,6 +1292,101 @@ ManagedApp managedApp(
   sizeBytes: installed && !sizeUnread ? 48000000 : null,
   dataBytes: installed && !sizeUnread ? 12000000 : null,
 );
+
+AccessOverview sampleAccess() {
+  AppAccess app(
+    String label,
+    String name, {
+    bool enabled = true,
+    bool allowed = false,
+    String? warning,
+    String? locked,
+  }) => AppAccess(
+    packageName: name,
+    label: label,
+    system: false,
+    launchable: true,
+    enabled: enabled,
+    hiddenHere: false,
+    startAllowed: allowed,
+    startLocked: locked,
+    warning: warning,
+    network: NetworkMode.free,
+    networkLocked: locked,
+    hideLocked: locked,
+  );
+  return AccessOverview(
+    apps: [
+      app(
+        'Aktype Clean Pro',
+        'id.abukania.aktype_clean_pro',
+        locked: 'Aplikasi ini sendiri',
+      ),
+      app('Game', 'com.contoh.game', allowed: true),
+      app('Lama', 'com.contoh.lama', enabled: false),
+      app('Musik', 'com.contoh.musik'),
+      app(
+        'Pesan',
+        'com.contoh.pesan',
+        allowed: true,
+        warning: 'Pesan bisa terlambat masuk',
+      ),
+    ],
+    startKind: StartKind.maker,
+    asleep: false,
+    lostNetwork: 0,
+    reapplied: 0,
+  );
+}
+
+LoadOverview sampleLoads() {
+  AppLoad app(
+    String label,
+    String name,
+    int megabytes,
+    double cpu, {
+    List<ServiceLoad>? services = const [],
+    String? locked,
+  }) => AppLoad(
+    packageName: name,
+    label: label,
+    system: locked != null,
+    ownBytes: megabytes * 1000000,
+    processes: 2,
+    services: services,
+    cpuPercent: cpu,
+    stopLocked: locked,
+  );
+  return LoadOverview(
+    totalBytes: 6000000000,
+    freeBytes: 2400000000,
+    asleep: false,
+    apps: [
+      app('Game', 'com.contoh.game', 700, 12.5),
+      app(
+        'Musik',
+        'com.contoh.musik',
+        200,
+        1.2,
+        services: [
+          ServiceLoad(
+            name: 'com.contoh.musik.Pemutar',
+            foreground: true,
+            runningMs: 7260000,
+          ),
+        ],
+      ),
+      app(
+        'Sistem Android',
+        'android',
+        1100,
+        3.4,
+        services: null,
+        locked: 'Bagian inti Android',
+      ),
+    ],
+  );
+}
 
 List<ManagedApp> sampleManaged() => [
   managedApp(

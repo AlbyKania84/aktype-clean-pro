@@ -3,7 +3,7 @@
 Pembersih cache dan file sisa untuk HP pribadi (Android 11 ke atas). Cache semua
 aplikasi dihapus sekali tekan lewat Shizuku, ADB bawaan, atau root. Ada juga Manajer
 aplikasi untuk menghapus dan memulihkan aplikasi bawaan, Info HP yang menampilkan keadaan HP
-yang terukur, Info baterai, dan Mode Gaming. Tidak untuk Play Store.
+yang terukur, Info baterai, Mode Gaming, Izin aplikasi, dan Aplikasi berjalan. Tidak untuk Play Store.
 
 APK ada di [halaman rilis](https://github.com/AlbyKania84/aktype-clean-pro/releases). Pilih
 `arm64-v8a` untuk kebanyakan HP sekarang, dan pasang di atas versi lama tanpa mencopotnya.
@@ -50,6 +50,12 @@ tidak bisa dipasang sebagai pembaruan; aplikasi lama harus dicopot dulu, dan izi
 Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
+
+Versi 1.13.0 (Izin aplikasi dan Aplikasi berjalan) belum diuji di emulator atau HP. Yang sudah diperiksa hanya aturan dan layarnya lewat tes otomatis, serta bentuk perintahnya dari kode sumber Android 13, 14, dan 15. Yang belum terbukti:
+
+- Sakelar autostart Xiaomi (app-op 10008) dan alamat halaman autostart tiap pembuat HP.
+- Pembatasan jaringan di HP sungguhan. Aplikasi membaca daftar aturan Android setelah setiap perubahan dan melaporkan bila tidak berlaku.
+- Menyembunyikan, menghentikan, dan angka beban di HP sungguhan, termasuk beban aplikasi ini sendiri selama membacanya.
 
 Versi 1.12.0 (hasil main langsung tampil, geser tab, Pilih semua, hapus semua salinan, dan animasi hapus) diperiksa lewat tes otomatis. Hasil main yang langsung tampil dan geser tab juga sempat dicoba di emulator Android 17. Pilih semua, hapus semua salinan, dan animasi hapus belum diuji di emulator atau HP.
 
@@ -111,6 +117,7 @@ belum dicatat satu per satu untuk hal berikut:
 - `lib/ui/battery` layar Info baterai; `BatteryInfo.kt` membaca nilainya, `BatteryRules.kt` aturan mengukur, `Charging.kt` layanan dan penyimpanan sesi.
 - `lib/ui/game` layar Mode Gaming. `GameSession.kt` alur satu sesi, `GameService.kt` layanan dan angka FPS selama main, `FpsOverlay.kt` dan `FpsRules.kt` tampilan FPS di atas game, `GameStore.kt` setelan, keadaan awal HP, dan laporan.
 - `GameRules.kt` kategori, setelan awal, dan aplikasi yang boleh ditutup; `GameShell.kt` dan `FrameReading.kt` pekerjaannya di proses shell.
+- `lib/ui/access` layar Izin aplikasi dan Aplikasi berjalan. `AppControl.kt` alur dan pilihan tersimpan, `AccessRules.kt` pengaman dan penghitungan beban, `PhoneShell.kt` pekerjaannya di proses shell.
 - `PhoneRoles.kt` aplikasi bawaan yang sedang dipakai HP (telepon, pesan, papan ketik, dan lainnya), dipakai Manajer aplikasi dan Mode Gaming.
 - `lib/ui/shell` Beranda: cincin, dua tombol, dan grid semua fitur (`feature_grid.dart`).
 - `SafeFileRules.kt` satu-satunya penentu file sampah; `StorageRules.kt` membatasi penghapusan dari penganalisis.
@@ -198,6 +205,17 @@ belum dicatat satu per satu untuk hal berikut:
 - FPS dihitung dari waktu tampil tiap frame di SurfaceFlinger. Layar yang diam tidak dihitung sebagai 0 FPS.
 - Angka FPS di pojok layar mati sejak awal, dan izinnya baru diminta saat dinyalakan.
 - Tampilan FPS diatur di satu halaman untuk semua game: ukuran, transparansi, isi, posisi, dan kunci. Posisi tegak dan mendatar disimpan terpisah. Kepekatannya paling tinggi 80%, karena di atas itu Android 12 ke atas menahan sentuhan ke game. Saat tidak dikunci, sentuhan tepat di angkanya dipakai untuk menggeser.
+
+## Izin aplikasi
+
+- **Autostart** hanya ada di HP Xiaomi, Redmi, dan POCO yang membuka sakelarnya. Di HP lain yang tersedia adalah Batasi latar belakang milik Android.
+- **Jaringan** butuh Android 13. Diblokir menutup semua jaringan; Wi-Fi saja menutup jaringan berbayar, yaitu data seluler dan Wi-Fi yang ditandai berbayar. Android menghapus aturan ini setiap HP dinyalakan ulang. Pilihannya disimpan, dipasang lagi bila jalurnya sudah tersambung, atau lewat tombol Pasang lagi.
+- **Sembunyikan** menonaktifkan aplikasi (`pm disable-user`), jadi aplikasinya berhenti total tanpa notifikasi. Datanya tetap ada. Tampilkan semua lagi sebelum mencopot Aktype Clean Pro. Bila terlanjur: `adb shell pm enable --user 0 nama.paket`.
+- Aplikasi ini, Shizuku, komponen jaringan, dan aplikasi beridentitas sistem tidak bisa dibatasi. Yang berbagi identitas dengan aplikasi lain tidak bisa dibatasi jaringannya.
+
+## Aplikasi berjalan
+
+Dibaca tiap 3 detik hanya selama layarnya terlihat. RAM tiap aplikasi adalah RSS dikurangi bagian bersama, jadi memori bersama tidak terhitung dua kali. CPU adalah bagian dari seluruh inti. Hentikan aplikasi memakai penghentian paksa, hanya lewat ketukan di halaman itu, dan melaporkan bila aplikasinya menyala lagi.
 
 ## Dukung pengembang
 

@@ -49,6 +49,17 @@ class AppManager(
         info(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)?.loadLabel(packages)
     }
 
+    /** Alasan sebuah aplikasi tidak boleh dimatikan. Peran bawaannya dibaca sekali untuk semua. */
+    fun guard(): (ApplicationInfo) -> String? {
+        val roles = inUse.read()
+        val installed = packages.getInstalledApplications(0).mapTo(HashSet()) { it.packageName }
+        return { app ->
+            AccessRules.always(app.packageName, app.uid)
+                ?: AppRules.locked(facts(app, true, roles), list) { it in installed }
+                ?: "Peran aplikasi di HP ini tidak terbaca lengkap".takeIf { app.isSystem && roles.incomplete }
+        }
+    }
+
     suspend fun remove(packages: List<String>, consented: List<String>) = changer.remove(packages, consented.toSet())
 
     suspend fun restore(packages: List<String>) = changer.restore(packages)

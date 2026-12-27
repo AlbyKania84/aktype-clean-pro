@@ -10,4 +10,11 @@ internal abstract class NoGames : ShellOperations {
     override fun frameTimes(packageName: String) = emptyList<String>()
     override fun runningApps() = emptyList<String>()
     override fun learnedCapacity() = emptyList<String>()
+    override fun networkRules() = emptyList<String>()
+    override fun setNetwork(user: Int, packageName: String, uid: Int, mode: Int) = ""
+    override fun startStates(user: Int, apps: List<String>) = emptyList<String>()
+    override fun setStart(user: Int, packageName: String, uid: Int, maker: Boolean, allowed: Boolean) = ""
+    override fun setAppEnabled(user: Int, packageName: String, uid: Int, enabled: Boolean) = ""
+    override fun stopApp(user: Int, packageName: String, uid: Int) = ""
+    override fun systemLoad() = emptyList<String>()
 }

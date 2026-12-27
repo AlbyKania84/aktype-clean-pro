@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../access/access_screen.dart';
+import '../access/running_screen.dart';
 import '../../data/cleaner_repository.dart';
 import '../../util/format.dart';
 import '../about_screen.dart';
@@ -268,6 +270,18 @@ class _CoreShellState extends State<CoreShell>
     _gamesOpen = false;
   }
 
+  Future<void> _openAccess() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => AccessScreen(repository: _model.repository),
+    ),
+  );
+
+  Future<void> _openRunning() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => RunningScreen(repository: _model.repository),
+    ),
+  );
+
   Future<void> _openBattery() => Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => BatteryScreen(repository: _model.repository),
@@ -527,6 +541,20 @@ class _CoreShellState extends State<CoreShell>
         detail: 'Telusuri isi memori dan kartu SD',
         onTap: _openAnalyzer,
         locked: _model.cacheOnly,
+      ),
+      Feature(
+        icon: Icons.tune,
+        color: Neon.magenta,
+        title: 'Izin aplikasi',
+        detail: 'Autostart, jaringan, sembunyikan',
+        onTap: _openAccess,
+      ),
+      Feature(
+        icon: Icons.monitor_heart_outlined,
+        color: Neon.orange,
+        title: 'Aplikasi berjalan',
+        detail: 'RAM, CPU, dan layanan',
+        onTap: _openRunning,
       ),
       Feature(
         icon: Icons.memory,

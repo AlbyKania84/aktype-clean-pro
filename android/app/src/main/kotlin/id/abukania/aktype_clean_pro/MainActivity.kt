@@ -42,6 +42,7 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private val appManager by lazy {
         AppManager(applicationContext, paths, safety, { engine.hasUsageAccess }) { analyzeSink?.success(it) }
     }
+    private val control by lazy { AppControl(applicationContext, paths) { appManager.guard() } }
     @Volatile private var volumeSink: CleanerApiPigeonEventSink<Boolean>? = null
     private val volumes by lazy { Volumes(applicationContext) { volumeSink?.success(true) } }
     private val outside = OutsideOpener(this) { volumes.list() }
@@ -243,6 +244,30 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
         return AutoCloseable { if (deleteSink === sink) deleteSink = null }
     }
 
+    override suspend fun appAccess(startedByUser: Boolean): AccessOverview = control.overview(startedByUser)
+
+    override suspend fun setAppStart(packageName: String, allowed: Boolean): String? =
+        shellAction { control.setStart(packageName, allowed) }
+
+    override suspend fun setAppNetwork(packageName: String, mode: NetworkMode): String? =
+        shellAction { control.setNetwork(packageName, mode) }
+
+    override suspend fun reapplyNetwork(): String? = shellAction { control.reapply() }
+
+    override suspend fun setAppHidden(packageName: String, hidden: Boolean): String? =
+        shellAction { control.setHidden(packageName, hidden) }
+
+    override suspend fun showAllHidden(): String? = shellAction { control.showAll() }
+
+    override suspend fun openHiddenApp(packageName: String): String? =
+        shellAction { control.openHidden(this, packageName) }
+
+    override fun openStartPage(): Boolean = control.openStartPage(this)
+
+    override suspend fun appLoads(startedByUser: Boolean): LoadOverview = control.loads(startedByUser)
+
+    override suspend fun stopApp(packageName: String): StopReport = shellAction { control.stop(packageName) }
+
     override suspend fun deviceDetails(): DeviceDetails = withContext(Dispatchers.IO) { device.details() }
 
     override suspend fun cpuLive(): CpuLive = withContext(Dispatchers.IO) { device.cpu() }
@@ -334,7 +359,7 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     override suspend fun restoreApps(packages: List<String>): AppActionReport =
         shellAction { appManager.restore(packages) }
 
-    private suspend fun shellAction(action: suspend () -> AppActionReport): AppActionReport = try {
+    private suspend fun <T> shellAction(action: suspend () -> T): T = try {
         action()
     } catch (e: IOException) {
         throw FlutterError("jalur", e.message ?: "Sambungan gagal")

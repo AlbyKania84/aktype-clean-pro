@@ -26,6 +26,17 @@ class ShellCleaner : IShellCleaner.Stub() {
     override fun frameTimes(packageName: String): Array<String> = work.frameTimes(packageName).toTypedArray()
     override fun runningApps(): Array<String> = work.runningApps().toTypedArray()
     override fun learnedCapacity(): Array<String> = work.learnedCapacity().toTypedArray()
+    override fun networkRules(): Array<String> = work.networkRules().toTypedArray()
+    override fun setNetwork(user: Int, packageName: String, uid: Int, mode: Int): String =
+        work.setNetwork(user, packageName, uid, mode)
+    override fun setStart(user: Int, packageName: String, uid: Int, maker: Boolean, allowed: Boolean): String =
+        work.setStart(user, packageName, uid, maker, allowed)
+    override fun setAppEnabled(user: Int, packageName: String, uid: Int, enabled: Boolean): String =
+        work.setAppEnabled(user, packageName, uid, enabled)
+    override fun stopApp(user: Int, packageName: String, uid: Int): String = work.stopApp(user, packageName, uid)
+    override fun systemLoad(): Array<String> = work.systemLoad().toTypedArray()
+    override fun startStates(user: Int, apps: Array<String>): Array<String> =
+        work.startStates(user, apps.toList()).toTypedArray()
 
     override fun closeApps(user: Int, packages: Array<String>): Array<String> =
         work.closeApps(user, packages.toList()).toTypedArray()
@@ -54,6 +65,16 @@ class ShizukuOperations(private val service: IShellCleaner) : ShellOperations {
     override fun frameTimes(packageName: String) = service.frameTimes(packageName).toList()
     override fun runningApps() = service.runningApps().toList()
     override fun learnedCapacity() = service.learnedCapacity().toList()
+    override fun networkRules() = service.networkRules().toList()
+    override fun setNetwork(user: Int, packageName: String, uid: Int, mode: Int): String =
+        service.setNetwork(user, packageName, uid, mode)
+    override fun setStart(user: Int, packageName: String, uid: Int, maker: Boolean, allowed: Boolean): String =
+        service.setStart(user, packageName, uid, maker, allowed)
+    override fun setAppEnabled(user: Int, packageName: String, uid: Int, enabled: Boolean): String =
+        service.setAppEnabled(user, packageName, uid, enabled)
+    override fun stopApp(user: Int, packageName: String, uid: Int): String = service.stopApp(user, packageName, uid)
+    override fun systemLoad() = service.systemLoad().toList()
+    override fun startStates(user: Int, apps: List<String>) = service.startStates(user, apps.toTypedArray()).toList()
 
     override fun closeApps(user: Int, packages: List<String>) =
         service.closeApps(user, packages.toTypedArray()).toList()

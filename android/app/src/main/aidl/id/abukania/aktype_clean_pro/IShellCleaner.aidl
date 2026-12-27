@@ -22,4 +22,11 @@ interface IShellCleaner {
     String[] frameTimes(String packageName) = 14;
     String[] runningApps() = 15;
     String[] learnedCapacity() = 16;
+    String[] networkRules() = 17;
+    String setNetwork(int user, String packageName, int uid, int mode) = 18;
+    String[] startStates(int user, in String[] apps) = 19;
+    String setStart(int user, String packageName, int uid, boolean maker, boolean allowed) = 20;
+    String setAppEnabled(int user, String packageName, int uid, boolean enabled) = 21;
+    String stopApp(int user, String packageName, int uid) = 22;
+    String[] systemLoad() = 23;
 }

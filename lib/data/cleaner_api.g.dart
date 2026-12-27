@@ -350,6 +350,19 @@ enum AnalyzePhase { apps, files, delete, sample, compare, verify, manage }
 
 enum VolumeKind { internal, sdCard, usb, other }
 
+enum NetworkMode { free, wifiOnly, blocked }
+
+/// Sakelar yang tersedia di HP ini.
+enum StartKind {
+  /// Autostart buatan pembuat HP.
+  maker,
+
+  /// Pembatasan latar belakang milik Android.
+  background,
+}
+
+enum StopOutcome { stopped, restarted, failed }
+
 /// Tempat yang medianya masih dipakai aplikasi lain.
 enum CopyPlace { normal, whatsapp, appFolder }
 
@@ -1910,6 +1923,470 @@ class StorageItem {
   @override
   String toString() {
     return 'StorageItem(path: $path, name: $name, isFolder: $isFolder, bytes: $bytes, fileCount: $fileCount, modifiedMs: $modifiedMs, selectable: $selectable, readable: $readable)';
+  }
+}
+
+class AppAccess {
+  AppAccess({
+    required this.packageName,
+    required this.label,
+    required this.system,
+    required this.launchable,
+    required this.enabled,
+    required this.hiddenHere,
+    this.startAllowed,
+    this.startLocked,
+    this.warning,
+    this.network,
+    this.wantedNetwork,
+    this.networkLocked,
+    this.hideLocked,
+  });
+
+  String packageName;
+
+  String label;
+
+  bool system;
+
+  bool launchable;
+
+  bool enabled;
+
+  /// Disembunyikan dari aplikasi ini, bukan dinonaktifkan di tempat lain.
+  bool hiddenHere;
+
+  /// Null bila tidak terbaca.
+  bool? startAllowed;
+
+  String? startLocked;
+
+  /// Akibat membatasi aplikasi ini, misalnya pesan terlambat.
+  String? warning;
+
+  /// Yang berlaku menurut Android, atau null bila tidak terbaca.
+  NetworkMode? network;
+
+  /// Pilihan pengguna yang tersimpan.
+  NetworkMode? wantedNetwork;
+
+  String? networkLocked;
+
+  String? hideLocked;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      packageName,
+      label,
+      system,
+      launchable,
+      enabled,
+      hiddenHere,
+      startAllowed,
+      startLocked,
+      warning,
+      network,
+      wantedNetwork,
+      networkLocked,
+      hideLocked,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AppAccess decode(Object result) {
+    result as List<Object?>;
+    return AppAccess(
+      packageName: result[0]! as String,
+      label: result[1]! as String,
+      system: result[2]! as bool,
+      launchable: result[3]! as bool,
+      enabled: result[4]! as bool,
+      hiddenHere: result[5]! as bool,
+      startAllowed: result[6] as bool?,
+      startLocked: result[7] as String?,
+      warning: result[8] as String?,
+      network: result[9] as NetworkMode?,
+      wantedNetwork: result[10] as NetworkMode?,
+      networkLocked: result[11] as String?,
+      hideLocked: result[12] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AppAccess || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(system, other.system) &&
+        _deepEquals(launchable, other.launchable) &&
+        _deepEquals(enabled, other.enabled) &&
+        _deepEquals(hiddenHere, other.hiddenHere) &&
+        _deepEquals(startAllowed, other.startAllowed) &&
+        _deepEquals(startLocked, other.startLocked) &&
+        _deepEquals(warning, other.warning) &&
+        _deepEquals(network, other.network) &&
+        _deepEquals(wantedNetwork, other.wantedNetwork) &&
+        _deepEquals(networkLocked, other.networkLocked) &&
+        _deepEquals(hideLocked, other.hideLocked);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AppAccess(packageName: $packageName, label: $label, system: $system, launchable: $launchable, enabled: $enabled, hiddenHere: $hiddenHere, startAllowed: $startAllowed, startLocked: $startLocked, warning: $warning, network: $network, wantedNetwork: $wantedNetwork, networkLocked: $networkLocked, hideLocked: $hideLocked)';
+  }
+}
+
+class AccessOverview {
+  AccessOverview({
+    required this.apps,
+    required this.startKind,
+    required this.asleep,
+    required this.lostNetwork,
+    required this.reapplied,
+    this.networkProblem,
+    this.problem,
+  });
+
+  List<AppAccess> apps;
+
+  StartKind startKind;
+
+  /// Jalurnya belum tersambung, jadi keadaannya belum dibaca.
+  bool asleep;
+
+  /// Jumlah pilihan jaringan yang tersimpan tetapi tidak berlaku lagi.
+  int lostNetwork;
+
+  /// Jumlah yang baru saja dipasang lagi karena jalurnya sudah tersambung.
+  int reapplied;
+
+  /// Alasan pembatasan jaringan tidak tersedia di HP ini.
+  String? networkProblem;
+
+  String? problem;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      apps,
+      startKind,
+      asleep,
+      lostNetwork,
+      reapplied,
+      networkProblem,
+      problem,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AccessOverview decode(Object result) {
+    result as List<Object?>;
+    return AccessOverview(
+      apps: (result[0]! as List<Object?>).cast<AppAccess>(),
+      startKind: result[1]! as StartKind,
+      asleep: result[2]! as bool,
+      lostNetwork: result[3]! as int,
+      reapplied: result[4]! as int,
+      networkProblem: result[5] as String?,
+      problem: result[6] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AccessOverview || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(apps, other.apps) &&
+        _deepEquals(startKind, other.startKind) &&
+        _deepEquals(asleep, other.asleep) &&
+        _deepEquals(lostNetwork, other.lostNetwork) &&
+        _deepEquals(reapplied, other.reapplied) &&
+        _deepEquals(networkProblem, other.networkProblem) &&
+        _deepEquals(problem, other.problem);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AccessOverview(apps: $apps, startKind: $startKind, asleep: $asleep, lostNetwork: $lostNetwork, reapplied: $reapplied, networkProblem: $networkProblem, problem: $problem)';
+  }
+}
+
+class ServiceLoad {
+  ServiceLoad({
+    required this.name,
+    required this.foreground,
+    required this.runningMs,
+  });
+
+  String name;
+
+  bool foreground;
+
+  int runningMs;
+
+  List<Object?> _toList() {
+    return <Object?>[name, foreground, runningMs];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static ServiceLoad decode(Object result) {
+    result as List<Object?>;
+    return ServiceLoad(
+      name: result[0]! as String,
+      foreground: result[1]! as bool,
+      runningMs: result[2]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! ServiceLoad || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(name, other.name) &&
+        _deepEquals(foreground, other.foreground) &&
+        _deepEquals(runningMs, other.runningMs);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'ServiceLoad(name: $name, foreground: $foreground, runningMs: $runningMs)';
+  }
+}
+
+class AppLoad {
+  AppLoad({
+    required this.packageName,
+    required this.label,
+    required this.system,
+    required this.ownBytes,
+    required this.processes,
+    this.services,
+    this.cpuPercent,
+    this.stopLocked,
+  });
+
+  String packageName;
+
+  String label;
+
+  bool system;
+
+  /// Memori milik aplikasi sendiri, tanpa bagian yang dipakai bersama.
+  int ownBytes;
+
+  int processes;
+
+  /// Null bila tidak terbaca, dan untuk bagian inti Android.
+  List<ServiceLoad>? services;
+
+  /// Bagian dari seluruh CPU, atau null pada pembacaan pertama.
+  double? cpuPercent;
+
+  String? stopLocked;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      packageName,
+      label,
+      system,
+      ownBytes,
+      processes,
+      services,
+      cpuPercent,
+      stopLocked,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static AppLoad decode(Object result) {
+    result as List<Object?>;
+    return AppLoad(
+      packageName: result[0]! as String,
+      label: result[1]! as String,
+      system: result[2]! as bool,
+      ownBytes: result[3]! as int,
+      processes: result[4]! as int,
+      services: (result[5] as List<Object?>?)?.cast<ServiceLoad>(),
+      cpuPercent: result[6] as double?,
+      stopLocked: result[7] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! AppLoad || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(system, other.system) &&
+        _deepEquals(ownBytes, other.ownBytes) &&
+        _deepEquals(processes, other.processes) &&
+        _deepEquals(services, other.services) &&
+        _deepEquals(cpuPercent, other.cpuPercent) &&
+        _deepEquals(stopLocked, other.stopLocked);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'AppLoad(packageName: $packageName, label: $label, system: $system, ownBytes: $ownBytes, processes: $processes, services: $services, cpuPercent: $cpuPercent, stopLocked: $stopLocked)';
+  }
+}
+
+class LoadOverview {
+  LoadOverview({
+    required this.totalBytes,
+    required this.freeBytes,
+    required this.apps,
+    required this.asleep,
+    this.problem,
+  });
+
+  int totalBytes;
+
+  int freeBytes;
+
+  List<AppLoad> apps;
+
+  bool asleep;
+
+  String? problem;
+
+  List<Object?> _toList() {
+    return <Object?>[totalBytes, freeBytes, apps, asleep, problem];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static LoadOverview decode(Object result) {
+    result as List<Object?>;
+    return LoadOverview(
+      totalBytes: result[0]! as int,
+      freeBytes: result[1]! as int,
+      apps: (result[2]! as List<Object?>).cast<AppLoad>(),
+      asleep: result[3]! as bool,
+      problem: result[4] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! LoadOverview || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(totalBytes, other.totalBytes) &&
+        _deepEquals(freeBytes, other.freeBytes) &&
+        _deepEquals(apps, other.apps) &&
+        _deepEquals(asleep, other.asleep) &&
+        _deepEquals(problem, other.problem);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'LoadOverview(totalBytes: $totalBytes, freeBytes: $freeBytes, apps: $apps, asleep: $asleep, problem: $problem)';
+  }
+}
+
+class StopReport {
+  StopReport({required this.outcome, this.reason});
+
+  StopOutcome outcome;
+
+  String? reason;
+
+  List<Object?> _toList() {
+    return <Object?>[outcome, reason];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static StopReport decode(Object result) {
+    result as List<Object?>;
+    return StopReport(
+      outcome: result[0]! as StopOutcome,
+      reason: result[1] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! StopReport || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(outcome, other.outcome) &&
+        _deepEquals(reason, other.reason);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'StopReport(outcome: $outcome, reason: $reason)';
   }
 }
 
@@ -5004,209 +5481,236 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is VolumeKind) {
       buffer.putUint8(139);
       writeValue(buffer, value.index);
-    } else if (value is CopyPlace) {
+    } else if (value is NetworkMode) {
       buffer.putUint8(140);
       writeValue(buffer, value.index);
-    } else if (value is PowerSource) {
+    } else if (value is StartKind) {
       buffer.putUint8(141);
       writeValue(buffer, value.index);
-    } else if (value is ChargeMethod) {
+    } else if (value is StopOutcome) {
       buffer.putUint8(142);
       writeValue(buffer, value.index);
-    } else if (value is GameCategory) {
+    } else if (value is CopyPlace) {
       buffer.putUint8(143);
       writeValue(buffer, value.index);
-    } else if (value is GamePhase) {
+    } else if (value is PowerSource) {
       buffer.putUint8(144);
       writeValue(buffer, value.index);
-    } else if (value is GameModeResult) {
+    } else if (value is ChargeMethod) {
       buffer.putUint8(145);
       writeValue(buffer, value.index);
-    } else if (value is FpsSpot) {
+    } else if (value is GameCategory) {
       buffer.putUint8(146);
       writeValue(buffer, value.index);
-    } else if (value is StorageInfo) {
+    } else if (value is GamePhase) {
       buffer.putUint8(147);
-      writeValue(buffer, value.encode());
-    } else if (value is FolderSize) {
+      writeValue(buffer, value.index);
+    } else if (value is GameModeResult) {
       buffer.putUint8(148);
-      writeValue(buffer, value.encode());
-    } else if (value is AppCache) {
+      writeValue(buffer, value.index);
+    } else if (value is FpsSpot) {
       buffer.putUint8(149);
-      writeValue(buffer, value.encode());
-    } else if (value is JunkFile) {
+      writeValue(buffer, value.index);
+    } else if (value is StorageInfo) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    } else if (value is PermissionStatus) {
+    } else if (value is FolderSize) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    } else if (value is ScanResult) {
+    } else if (value is AppCache) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    } else if (value is CleanRequest) {
+    } else if (value is JunkFile) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    } else if (value is FailedItem) {
+    } else if (value is PermissionStatus) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    } else if (value is FolderChange) {
+    } else if (value is ScanResult) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    } else if (value is AppChange) {
+    } else if (value is CleanRequest) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    } else if (value is KindChange) {
+    } else if (value is FailedItem) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    } else if (value is CleanResult) {
+    } else if (value is FolderChange) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    } else if (value is ConnectionTest) {
+    } else if (value is AppChange) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    } else if (value is WorkProgress) {
+    } else if (value is KindChange) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    } else if (value is AnalyzeProgress) {
+    } else if (value is CleanResult) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    } else if (value is CategoryTotal) {
+    } else if (value is ConnectionTest) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    } else if (value is StorageVolumeInfo) {
+    } else if (value is WorkProgress) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    } else if (value is SpaceChange) {
+    } else if (value is AnalyzeProgress) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    } else if (value is StorageOverview) {
+    } else if (value is CategoryTotal) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    } else if (value is AppUsage) {
+    } else if (value is StorageVolumeInfo) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    } else if (value is StorageItem) {
+    } else if (value is SpaceChange) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    } else if (value is DeletePlan) {
+    } else if (value is StorageOverview) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    } else if (value is PlannedFile) {
+    } else if (value is AppUsage) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    } else if (value is FileResult) {
+    } else if (value is StorageItem) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    } else if (value is DeleteProgress) {
+    } else if (value is AppAccess) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    } else if (value is DeleteReport) {
+    } else if (value is AccessOverview) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateCopy) {
+    } else if (value is ServiceLoad) {
       buffer.putUint8(173);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateGroup) {
+    } else if (value is AppLoad) {
       buffer.putUint8(174);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateResult) {
+    } else if (value is LoadOverview) {
       buffer.putUint8(175);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlanItem) {
+    } else if (value is StopReport) {
       buffer.putUint8(176);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlan) {
+    } else if (value is DeletePlan) {
       buffer.putUint8(177);
       writeValue(buffer, value.encode());
-    } else if (value is ManagedApp) {
+    } else if (value is PlannedFile) {
       buffer.putUint8(178);
       writeValue(buffer, value.encode());
-    } else if (value is ManagedApps) {
+    } else if (value is FileResult) {
       buffer.putUint8(179);
       writeValue(buffer, value.encode());
-    } else if (value is AppActionItem) {
+    } else if (value is DeleteProgress) {
       buffer.putUint8(180);
       writeValue(buffer, value.encode());
-    } else if (value is AppActionReport) {
+    } else if (value is DeleteReport) {
       buffer.putUint8(181);
       writeValue(buffer, value.encode());
-    } else if (value is HistorySummary) {
+    } else if (value is DuplicateCopy) {
       buffer.putUint8(182);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryApp) {
+    } else if (value is DuplicateGroup) {
       buffer.putUint8(183);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryFile) {
+    } else if (value is DuplicateResult) {
       buffer.putUint8(184);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryEntry) {
+    } else if (value is DuplicatePlanItem) {
       buffer.putUint8(185);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryList) {
+    } else if (value is DuplicatePlan) {
       buffer.putUint8(186);
       writeValue(buffer, value.encode());
-    } else if (value is CpuCoreInfo) {
+    } else if (value is ManagedApp) {
       buffer.putUint8(187);
       writeValue(buffer, value.encode());
-    } else if (value is CameraInfo) {
+    } else if (value is ManagedApps) {
       buffer.putUint8(188);
       writeValue(buffer, value.encode());
-    } else if (value is DeviceDetails) {
+    } else if (value is AppActionItem) {
       buffer.putUint8(189);
       writeValue(buffer, value.encode());
-    } else if (value is CpuLive) {
+    } else if (value is AppActionReport) {
       buffer.putUint8(190);
       writeValue(buffer, value.encode());
-    } else if (value is MemoryLive) {
+    } else if (value is HistorySummary) {
       buffer.putUint8(191);
       writeValue(buffer, value.encode());
-    } else if (value is BatteryLive) {
+    } else if (value is HistoryApp) {
       buffer.putUint8(192);
       writeValue(buffer, value.encode());
-    } else if (value is ChargeRun) {
+    } else if (value is HistoryFile) {
       buffer.putUint8(193);
       writeValue(buffer, value.encode());
-    } else if (value is ChargeRunning) {
+    } else if (value is HistoryEntry) {
       buffer.putUint8(194);
       writeValue(buffer, value.encode());
-    } else if (value is BatteryHealth) {
+    } else if (value is HistoryList) {
       buffer.putUint8(195);
       writeValue(buffer, value.encode());
-    } else if (value is LearnedBattery) {
+    } else if (value is CpuCoreInfo) {
       buffer.putUint8(196);
       writeValue(buffer, value.encode());
-    } else if (value is DisplayLive) {
+    } else if (value is CameraInfo) {
       buffer.putUint8(197);
       writeValue(buffer, value.encode());
-    } else if (value is SensorLive) {
+    } else if (value is DeviceDetails) {
       buffer.putUint8(198);
       writeValue(buffer, value.encode());
-    } else if (value is GameSettings) {
+    } else if (value is CpuLive) {
       buffer.putUint8(199);
       writeValue(buffer, value.encode());
-    } else if (value is GameEntry) {
+    } else if (value is MemoryLive) {
       buffer.putUint8(200);
       writeValue(buffer, value.encode());
-    } else if (value is GameApp) {
+    } else if (value is BatteryLive) {
       buffer.putUint8(201);
       writeValue(buffer, value.encode());
-    } else if (value is GameOverview) {
+    } else if (value is ChargeRun) {
       buffer.putUint8(202);
       writeValue(buffer, value.encode());
-    } else if (value is FpsLook) {
+    } else if (value is ChargeRunning) {
       buffer.putUint8(203);
       writeValue(buffer, value.encode());
-    } else if (value is GameCheck) {
+    } else if (value is BatteryHealth) {
       buffer.putUint8(204);
       writeValue(buffer, value.encode());
-    } else if (value is GameStatus) {
+    } else if (value is LearnedBattery) {
       buffer.putUint8(205);
       writeValue(buffer, value.encode());
-    } else if (value is GameReport) {
+    } else if (value is DisplayLive) {
       buffer.putUint8(206);
       writeValue(buffer, value.encode());
-    } else if (value is GameReports) {
+    } else if (value is SensorLive) {
       buffer.putUint8(207);
+      writeValue(buffer, value.encode());
+    } else if (value is GameSettings) {
+      buffer.putUint8(208);
+      writeValue(buffer, value.encode());
+    } else if (value is GameEntry) {
+      buffer.putUint8(209);
+      writeValue(buffer, value.encode());
+    } else if (value is GameApp) {
+      buffer.putUint8(210);
+      writeValue(buffer, value.encode());
+    } else if (value is GameOverview) {
+      buffer.putUint8(211);
+      writeValue(buffer, value.encode());
+    } else if (value is FpsLook) {
+      buffer.putUint8(212);
+      writeValue(buffer, value.encode());
+    } else if (value is GameCheck) {
+      buffer.putUint8(213);
+      writeValue(buffer, value.encode());
+    } else if (value is GameStatus) {
+      buffer.putUint8(214);
+      writeValue(buffer, value.encode());
+    } else if (value is GameReport) {
+      buffer.putUint8(215);
+      writeValue(buffer, value.encode());
+    } else if (value is GameReports) {
+      buffer.putUint8(216);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -5251,146 +5755,167 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : VolumeKind.values[value];
       case 140:
         final value = readValue(buffer) as int?;
-        return value == null ? null : CopyPlace.values[value];
+        return value == null ? null : NetworkMode.values[value];
       case 141:
         final value = readValue(buffer) as int?;
-        return value == null ? null : PowerSource.values[value];
+        return value == null ? null : StartKind.values[value];
       case 142:
         final value = readValue(buffer) as int?;
-        return value == null ? null : ChargeMethod.values[value];
+        return value == null ? null : StopOutcome.values[value];
       case 143:
         final value = readValue(buffer) as int?;
-        return value == null ? null : GameCategory.values[value];
+        return value == null ? null : CopyPlace.values[value];
       case 144:
         final value = readValue(buffer) as int?;
-        return value == null ? null : GamePhase.values[value];
+        return value == null ? null : PowerSource.values[value];
       case 145:
         final value = readValue(buffer) as int?;
-        return value == null ? null : GameModeResult.values[value];
+        return value == null ? null : ChargeMethod.values[value];
       case 146:
         final value = readValue(buffer) as int?;
-        return value == null ? null : FpsSpot.values[value];
+        return value == null ? null : GameCategory.values[value];
       case 147:
-        return StorageInfo.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : GamePhase.values[value];
       case 148:
-        return FolderSize.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : GameModeResult.values[value];
       case 149:
-        return AppCache.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : FpsSpot.values[value];
       case 150:
-        return JunkFile.decode(readValue(buffer)!);
+        return StorageInfo.decode(readValue(buffer)!);
       case 151:
-        return PermissionStatus.decode(readValue(buffer)!);
+        return FolderSize.decode(readValue(buffer)!);
       case 152:
-        return ScanResult.decode(readValue(buffer)!);
+        return AppCache.decode(readValue(buffer)!);
       case 153:
-        return CleanRequest.decode(readValue(buffer)!);
+        return JunkFile.decode(readValue(buffer)!);
       case 154:
-        return FailedItem.decode(readValue(buffer)!);
+        return PermissionStatus.decode(readValue(buffer)!);
       case 155:
-        return FolderChange.decode(readValue(buffer)!);
+        return ScanResult.decode(readValue(buffer)!);
       case 156:
-        return AppChange.decode(readValue(buffer)!);
+        return CleanRequest.decode(readValue(buffer)!);
       case 157:
-        return KindChange.decode(readValue(buffer)!);
+        return FailedItem.decode(readValue(buffer)!);
       case 158:
-        return CleanResult.decode(readValue(buffer)!);
+        return FolderChange.decode(readValue(buffer)!);
       case 159:
-        return ConnectionTest.decode(readValue(buffer)!);
+        return AppChange.decode(readValue(buffer)!);
       case 160:
-        return WorkProgress.decode(readValue(buffer)!);
+        return KindChange.decode(readValue(buffer)!);
       case 161:
-        return AnalyzeProgress.decode(readValue(buffer)!);
+        return CleanResult.decode(readValue(buffer)!);
       case 162:
-        return CategoryTotal.decode(readValue(buffer)!);
+        return ConnectionTest.decode(readValue(buffer)!);
       case 163:
-        return StorageVolumeInfo.decode(readValue(buffer)!);
+        return WorkProgress.decode(readValue(buffer)!);
       case 164:
-        return SpaceChange.decode(readValue(buffer)!);
+        return AnalyzeProgress.decode(readValue(buffer)!);
       case 165:
-        return StorageOverview.decode(readValue(buffer)!);
+        return CategoryTotal.decode(readValue(buffer)!);
       case 166:
-        return AppUsage.decode(readValue(buffer)!);
+        return StorageVolumeInfo.decode(readValue(buffer)!);
       case 167:
-        return StorageItem.decode(readValue(buffer)!);
+        return SpaceChange.decode(readValue(buffer)!);
       case 168:
-        return DeletePlan.decode(readValue(buffer)!);
+        return StorageOverview.decode(readValue(buffer)!);
       case 169:
-        return PlannedFile.decode(readValue(buffer)!);
+        return AppUsage.decode(readValue(buffer)!);
       case 170:
-        return FileResult.decode(readValue(buffer)!);
+        return StorageItem.decode(readValue(buffer)!);
       case 171:
-        return DeleteProgress.decode(readValue(buffer)!);
+        return AppAccess.decode(readValue(buffer)!);
       case 172:
-        return DeleteReport.decode(readValue(buffer)!);
+        return AccessOverview.decode(readValue(buffer)!);
       case 173:
-        return DuplicateCopy.decode(readValue(buffer)!);
+        return ServiceLoad.decode(readValue(buffer)!);
       case 174:
-        return DuplicateGroup.decode(readValue(buffer)!);
+        return AppLoad.decode(readValue(buffer)!);
       case 175:
-        return DuplicateResult.decode(readValue(buffer)!);
+        return LoadOverview.decode(readValue(buffer)!);
       case 176:
-        return DuplicatePlanItem.decode(readValue(buffer)!);
+        return StopReport.decode(readValue(buffer)!);
       case 177:
-        return DuplicatePlan.decode(readValue(buffer)!);
+        return DeletePlan.decode(readValue(buffer)!);
       case 178:
-        return ManagedApp.decode(readValue(buffer)!);
+        return PlannedFile.decode(readValue(buffer)!);
       case 179:
-        return ManagedApps.decode(readValue(buffer)!);
+        return FileResult.decode(readValue(buffer)!);
       case 180:
-        return AppActionItem.decode(readValue(buffer)!);
+        return DeleteProgress.decode(readValue(buffer)!);
       case 181:
-        return AppActionReport.decode(readValue(buffer)!);
+        return DeleteReport.decode(readValue(buffer)!);
       case 182:
-        return HistorySummary.decode(readValue(buffer)!);
+        return DuplicateCopy.decode(readValue(buffer)!);
       case 183:
-        return HistoryApp.decode(readValue(buffer)!);
+        return DuplicateGroup.decode(readValue(buffer)!);
       case 184:
-        return HistoryFile.decode(readValue(buffer)!);
+        return DuplicateResult.decode(readValue(buffer)!);
       case 185:
-        return HistoryEntry.decode(readValue(buffer)!);
+        return DuplicatePlanItem.decode(readValue(buffer)!);
       case 186:
-        return HistoryList.decode(readValue(buffer)!);
+        return DuplicatePlan.decode(readValue(buffer)!);
       case 187:
-        return CpuCoreInfo.decode(readValue(buffer)!);
+        return ManagedApp.decode(readValue(buffer)!);
       case 188:
-        return CameraInfo.decode(readValue(buffer)!);
+        return ManagedApps.decode(readValue(buffer)!);
       case 189:
-        return DeviceDetails.decode(readValue(buffer)!);
+        return AppActionItem.decode(readValue(buffer)!);
       case 190:
-        return CpuLive.decode(readValue(buffer)!);
+        return AppActionReport.decode(readValue(buffer)!);
       case 191:
-        return MemoryLive.decode(readValue(buffer)!);
+        return HistorySummary.decode(readValue(buffer)!);
       case 192:
-        return BatteryLive.decode(readValue(buffer)!);
+        return HistoryApp.decode(readValue(buffer)!);
       case 193:
-        return ChargeRun.decode(readValue(buffer)!);
+        return HistoryFile.decode(readValue(buffer)!);
       case 194:
-        return ChargeRunning.decode(readValue(buffer)!);
+        return HistoryEntry.decode(readValue(buffer)!);
       case 195:
-        return BatteryHealth.decode(readValue(buffer)!);
+        return HistoryList.decode(readValue(buffer)!);
       case 196:
-        return LearnedBattery.decode(readValue(buffer)!);
+        return CpuCoreInfo.decode(readValue(buffer)!);
       case 197:
-        return DisplayLive.decode(readValue(buffer)!);
+        return CameraInfo.decode(readValue(buffer)!);
       case 198:
-        return SensorLive.decode(readValue(buffer)!);
+        return DeviceDetails.decode(readValue(buffer)!);
       case 199:
-        return GameSettings.decode(readValue(buffer)!);
+        return CpuLive.decode(readValue(buffer)!);
       case 200:
-        return GameEntry.decode(readValue(buffer)!);
+        return MemoryLive.decode(readValue(buffer)!);
       case 201:
-        return GameApp.decode(readValue(buffer)!);
+        return BatteryLive.decode(readValue(buffer)!);
       case 202:
-        return GameOverview.decode(readValue(buffer)!);
+        return ChargeRun.decode(readValue(buffer)!);
       case 203:
-        return FpsLook.decode(readValue(buffer)!);
+        return ChargeRunning.decode(readValue(buffer)!);
       case 204:
-        return GameCheck.decode(readValue(buffer)!);
+        return BatteryHealth.decode(readValue(buffer)!);
       case 205:
-        return GameStatus.decode(readValue(buffer)!);
+        return LearnedBattery.decode(readValue(buffer)!);
       case 206:
-        return GameReport.decode(readValue(buffer)!);
+        return DisplayLive.decode(readValue(buffer)!);
       case 207:
+        return SensorLive.decode(readValue(buffer)!);
+      case 208:
+        return GameSettings.decode(readValue(buffer)!);
+      case 209:
+        return GameEntry.decode(readValue(buffer)!);
+      case 210:
+        return GameApp.decode(readValue(buffer)!);
+      case 211:
+        return GameOverview.decode(readValue(buffer)!);
+      case 212:
+        return FpsLook.decode(readValue(buffer)!);
+      case 213:
+        return GameCheck.decode(readValue(buffer)!);
+      case 214:
+        return GameStatus.decode(readValue(buffer)!);
+      case 215:
+        return GameReport.decode(readValue(buffer)!);
+      case 216:
         return GameReports.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -6187,6 +6712,206 @@ class CleanerHostApi {
       isNullValid: true,
     );
     return pigeonVar_replyValue as Uint8List?;
+  }
+
+  /// Debugging nirkabel hanya boleh dinyalakan bila [startedByUser].
+  Future<AccessOverview> appAccess(bool startedByUser) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.appAccess$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[startedByUser],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as AccessOverview;
+  }
+
+  /// Semua perubahan izin: null bila terbukti berlaku, selain itu alasannya.
+  Future<String?> setAppStart(String packageName, bool allowed) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setAppStart$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName, allowed],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  Future<String?> setAppNetwork(String packageName, NetworkMode mode) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setAppNetwork$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName, mode],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  /// Memasang lagi pilihan jaringan yang hilang setelah HP dinyalakan ulang.
+  Future<String?> reapplyNetwork() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.reapplyNetwork$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  Future<String?> setAppHidden(String packageName, bool hidden) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setAppHidden$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName, hidden],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  /// Menampilkan lagi semua yang disembunyikan dari sini.
+  Future<String?> showAllHidden() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.showAllHidden$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  /// Menampilkan lagi lalu membuka aplikasinya.
+  Future<String?> openHiddenApp(String packageName) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openHiddenApp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  /// Salah bila HP ini tidak punya halaman autostart yang dikenal.
+  Future<bool> openStartPage() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openStartPage$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as bool;
+  }
+
+  Future<LoadOverview> appLoads(bool startedByUser) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.appLoads$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[startedByUser],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as LoadOverview;
+  }
+
+  Future<StopReport> stopApp(String packageName) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.stopApp$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as StopReport;
   }
 
   /// [consented] berisi paket berisiko yang disetujui satu per satu.

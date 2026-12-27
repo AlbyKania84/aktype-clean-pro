@@ -21,6 +21,7 @@ enum class ShellOp {
     REMOVE_APP, RESTORE_APP,
     CLOSE_APPS, SET_GAME_MODE, RESET_GAME_MODE, GAME_MODE_STATE, SET_BATTERY_SAVER, FRAME_TIMES, RUNNING_APPS,
     LEARNED_CAPACITY,
+    NETWORK_RULES, SET_NETWORK, START_STATES, SET_START, SET_APP_ENABLED, STOP_APP, SYSTEM_LOAD,
 }
 
 /**
@@ -89,6 +90,21 @@ object ShellLink {
                     ShellOp.FRAME_TIMES -> work.frameTimes(arguments.single())
                     ShellOp.RUNNING_APPS -> work.runningApps()
                     ShellOp.LEARNED_CAPACITY -> work.learnedCapacity()
+                    ShellOp.NETWORK_RULES -> work.networkRules()
+                    ShellOp.SET_NETWORK -> listOf(
+                        work.setNetwork(arguments[0].toInt(), arguments[1], arguments[2].toInt(), arguments[3].toInt()),
+                    )
+                    ShellOp.START_STATES -> work.startStates(arguments[0].toInt(), arguments.drop(1))
+                    ShellOp.SET_START -> listOf(
+                        work.setStart(
+                            arguments[0].toInt(), arguments[1], arguments[2].toInt(), arguments[3] == "1", arguments[4] == "1",
+                        ),
+                    )
+                    ShellOp.SET_APP_ENABLED -> listOf(
+                        work.setAppEnabled(arguments[0].toInt(), arguments[1], arguments[2].toInt(), arguments[3] == "1"),
+                    )
+                    ShellOp.STOP_APP -> listOf(work.stopApp(arguments[0].toInt(), arguments[1], arguments[2].toInt()))
+                    ShellOp.SYSTEM_LOAD -> work.systemLoad()
                 }
                 replies.writeByte(0)
                 replies.writeTexts(result)
@@ -177,6 +193,20 @@ class RemoteOperations(
         call(ShellOp.FRAME_TIMES, listOf(packageName), timeoutMs = 20_000)
     override fun runningApps() = call(ShellOp.RUNNING_APPS, timeoutMs = 20_000)
     override fun learnedCapacity() = call(ShellOp.LEARNED_CAPACITY, timeoutMs = 60_000)
+    override fun networkRules() = call(ShellOp.NETWORK_RULES, timeoutMs = 20_000)
+    override fun setNetwork(user: Int, packageName: String, uid: Int, mode: Int) =
+        call(ShellOp.SET_NETWORK, listOf("$user", packageName, "$uid", "$mode"), timeoutMs = 30_000).single()
+    override fun startStates(user: Int, apps: List<String>) =
+        call(ShellOp.START_STATES, listOf("$user") + apps, timeoutMs = 60_000)
+    override fun setStart(user: Int, packageName: String, uid: Int, maker: Boolean, allowed: Boolean) =
+        call(ShellOp.SET_START, listOf("$user", packageName, "$uid", flag(maker), flag(allowed)), timeoutMs = 30_000).single()
+    override fun setAppEnabled(user: Int, packageName: String, uid: Int, enabled: Boolean) =
+        call(ShellOp.SET_APP_ENABLED, listOf("$user", packageName, "$uid", flag(enabled)), timeoutMs = 60_000).single()
+    override fun stopApp(user: Int, packageName: String, uid: Int) =
+        call(ShellOp.STOP_APP, listOf("$user", packageName, "$uid"), timeoutMs = 30_000).single()
+    override fun systemLoad() = call(ShellOp.SYSTEM_LOAD, timeoutMs = 20_000)
+
+    private fun flag(on: Boolean) = if (on) "1" else "0"
 
     @Synchronized
     private fun call(op: ShellOp, arguments: List<String> = emptyList(), timeoutMs: Long = 120_000): List<String> {

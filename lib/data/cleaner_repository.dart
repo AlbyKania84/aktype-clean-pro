@@ -77,6 +77,18 @@ abstract interface class CleanerRepository {
   Future<void> openAllFilesAccess();
   Future<void> openShizuku();
   Future<void> openAppInfo(String packageName);
+
+  /// Perubahan izin mengembalikan null bila terbukti berlaku, selain itu alasannya.
+  Future<AccessOverview> appAccess({bool startedByUser = false});
+  Future<String?> setAppStart(String packageName, bool allowed);
+  Future<String?> setAppNetwork(String packageName, NetworkMode mode);
+  Future<String?> reapplyNetwork();
+  Future<String?> setAppHidden(String packageName, bool hidden);
+  Future<String?> showAllHidden();
+  Future<String?> openHiddenApp(String packageName);
+  Future<bool> openStartPage();
+  Future<LoadOverview> appLoads({bool startedByUser = false});
+  Future<StopReport> stopApp(String packageName);
   Future<DeviceDetails> deviceDetails();
   Future<CpuLive> cpuLive();
   Future<MemoryLive> memoryLive();
@@ -273,6 +285,34 @@ class AndroidCleanerRepository implements CleanerRepository {
   @override
   Future<void> openAppInfo(String packageName) =>
       _guard(() => _api.openAppInfo(packageName));
+
+  @override
+  Future<AccessOverview> appAccess({bool startedByUser = false}) =>
+      _guard(() => _api.appAccess(startedByUser));
+  @override
+  Future<String?> setAppStart(String packageName, bool allowed) =>
+      _guard(() => _api.setAppStart(packageName, allowed));
+  @override
+  Future<String?> setAppNetwork(String packageName, NetworkMode mode) =>
+      _guard(() => _api.setAppNetwork(packageName, mode));
+  @override
+  Future<String?> reapplyNetwork() => _guard(_api.reapplyNetwork);
+  @override
+  Future<String?> setAppHidden(String packageName, bool hidden) =>
+      _guard(() => _api.setAppHidden(packageName, hidden));
+  @override
+  Future<String?> showAllHidden() => _guard(_api.showAllHidden);
+  @override
+  Future<String?> openHiddenApp(String packageName) =>
+      _guard(() => _api.openHiddenApp(packageName));
+  @override
+  Future<bool> openStartPage() => _guard(_api.openStartPage);
+  @override
+  Future<LoadOverview> appLoads({bool startedByUser = false}) =>
+      _guard(() => _api.appLoads(startedByUser));
+  @override
+  Future<StopReport> stopApp(String packageName) =>
+      _guard(() => _api.stopApp(packageName));
 
   @override
   Future<DeviceDetails> deviceDetails() => _guard(_api.deviceDetails);

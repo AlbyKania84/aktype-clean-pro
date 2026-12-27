@@ -204,11 +204,15 @@ class GameShellTest {
     }
 
     @Test
-    fun `tidak ada penghentian paksa di seluruh kode`() {
+    fun `penghentian paksa hanya ada di satu tempat`() {
         val pattern = Regex("force-?stop|kill-all|killAll|forceStopPackage", RegexOption.IGNORE_CASE)
         val sources = File("src/main").walk().filter { it.extension in setOf("kt", "aidl", "xml") && it.name != "uad_lists.json" }
         val found = sources.filter { pattern.containsMatchIn(it.readText()) }.map { it.name }.toList()
-        assertEquals(emptyList<String>(), found)
+        assertEquals(listOf("PhoneShell.kt"), found)
+        val phone = File("src/main/kotlin/id/abukania/aktype_clean_pro/PhoneShell.kt").readText()
+        assertEquals("hanya untuk Hentikan aplikasi", 1, pattern.findAll(phone).count())
+        val callers = sources.filter { ".stopApp(user" in it.readText() }.map { it.name }.toSet()
+        assertEquals(setOf("AppControl.kt", "ShellCleaner.kt", "ShellOperations.kt"), callers)
     }
 
     // Penghemat baterai dan FPS

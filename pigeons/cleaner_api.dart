@@ -442,6 +442,146 @@ class StorageItem {
   bool readable;
 }
 
+enum NetworkMode { free, wifiOnly, blocked }
+
+/// Sakelar yang tersedia di HP ini.
+enum StartKind {
+  /// Autostart buatan pembuat HP.
+  maker,
+
+  /// Pembatasan latar belakang milik Android.
+  background,
+}
+
+class AppAccess {
+  AppAccess({
+    required this.packageName,
+    required this.label,
+    required this.system,
+    required this.launchable,
+    required this.enabled,
+    required this.hiddenHere,
+    this.startAllowed,
+    this.startLocked,
+    this.warning,
+    this.network,
+    this.wantedNetwork,
+    this.networkLocked,
+    this.hideLocked,
+  });
+  String packageName;
+  String label;
+  bool system;
+  bool launchable;
+  bool enabled;
+
+  /// Disembunyikan dari aplikasi ini, bukan dinonaktifkan di tempat lain.
+  bool hiddenHere;
+
+  /// Null bila tidak terbaca.
+  bool? startAllowed;
+  String? startLocked;
+
+  /// Akibat membatasi aplikasi ini, misalnya pesan terlambat.
+  String? warning;
+
+  /// Yang berlaku menurut Android, atau null bila tidak terbaca.
+  NetworkMode? network;
+
+  /// Pilihan pengguna yang tersimpan.
+  NetworkMode? wantedNetwork;
+  String? networkLocked;
+  String? hideLocked;
+}
+
+class AccessOverview {
+  AccessOverview({
+    required this.apps,
+    required this.startKind,
+    required this.asleep,
+    required this.lostNetwork,
+    required this.reapplied,
+    this.networkProblem,
+    this.problem,
+  });
+  List<AppAccess> apps;
+  StartKind startKind;
+
+  /// Jalurnya belum tersambung, jadi keadaannya belum dibaca.
+  bool asleep;
+
+  /// Jumlah pilihan jaringan yang tersimpan tetapi tidak berlaku lagi.
+  int lostNetwork;
+
+  /// Jumlah yang baru saja dipasang lagi karena jalurnya sudah tersambung.
+  int reapplied;
+
+  /// Alasan pembatasan jaringan tidak tersedia di HP ini.
+  String? networkProblem;
+  String? problem;
+}
+
+class ServiceLoad {
+  ServiceLoad({
+    required this.name,
+    required this.foreground,
+    required this.runningMs,
+  });
+  String name;
+  bool foreground;
+  int runningMs;
+}
+
+class AppLoad {
+  AppLoad({
+    required this.packageName,
+    required this.label,
+    required this.system,
+    required this.ownBytes,
+    required this.processes,
+    this.services,
+    this.cpuPercent,
+    this.stopLocked,
+  });
+  String packageName;
+  String label;
+  bool system;
+
+  /// Memori milik aplikasi sendiri, tanpa bagian yang dipakai bersama.
+  int ownBytes;
+  int processes;
+
+  /// Null bila tidak terbaca, dan untuk bagian inti Android.
+  List<ServiceLoad>? services;
+
+  /// Bagian dari seluruh CPU, atau null pada pembacaan pertama.
+  double? cpuPercent;
+  String? stopLocked;
+}
+
+class LoadOverview {
+  LoadOverview({
+    required this.totalBytes,
+    required this.freeBytes,
+    required this.apps,
+    required this.asleep,
+    this.problem,
+  });
+  int totalBytes;
+  int freeBytes;
+  List<AppLoad> apps;
+  bool asleep;
+  String? problem;
+}
+
+enum StopOutcome { stopped, restarted, failed }
+
+class StopReport {
+  StopReport({required this.outcome, this.reason});
+  StopOutcome outcome;
+  String? reason;
+}
+
 /// Isi persis yang akan dihapus, dihitung sebelum pengguna menyetujui.
 class DeletePlan {
   DeletePlan({
@@ -1401,6 +1541,38 @@ abstract class CleanerHostApi {
   /// PNG kecil, atau null.
   @async
   Uint8List? appIcon(String packageName);
+
+  /// Debugging nirkabel hanya boleh dinyalakan bila [startedByUser].
+  @async
+  AccessOverview appAccess(bool startedByUser);
+
+  /// Semua perubahan izin: null bila terbukti berlaku, selain itu alasannya.
+  @async
+  String? setAppStart(String packageName, bool allowed);
+  @async
+  String? setAppNetwork(String packageName, NetworkMode mode);
+
+  /// Memasang lagi pilihan jaringan yang hilang setelah HP dinyalakan ulang.
+  @async
+  String? reapplyNetwork();
+  @async
+  String? setAppHidden(String packageName, bool hidden);
+
+  /// Menampilkan lagi semua yang disembunyikan dari sini.
+  @async
+  String? showAllHidden();
+
+  /// Menampilkan lagi lalu membuka aplikasinya.
+  @async
+  String? openHiddenApp(String packageName);
+
+  /// Salah bila HP ini tidak punya halaman autostart yang dikenal.
+  bool openStartPage();
+
+  @async
+  LoadOverview appLoads(bool startedByUser);
+  @async
+  StopReport stopApp(String packageName);
 
   /// [consented] berisi paket berisiko yang disetujui satu per satu.
   @async

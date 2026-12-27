@@ -62,6 +62,27 @@ interface ShellOperations {
 
     /** Hanya membaca. Baris berbentuk "Last<TAB>mAh" dari catatan baterai Android. */
     fun learnedCapacity(): List<String>
+
+    /** Aturan jaringan yang berlaku, berbentuk [NetRules]. Kosong bila tidak dibuka HP. */
+    fun networkRules(): List<String>
+
+    /** [mode] mengikuti urutan [NetworkMode]. Kosong bila terbukti berlaku. */
+    fun setNetwork(user: Int, packageName: String, uid: Int, mode: Int): String
+
+    /** Hanya membaca. Lihat [PhoneShell.startStates]. */
+    fun startStates(user: Int, apps: List<String>): List<String>
+
+    /** Autostart buatan Xiaomi bila [maker], selain itu pembatasan latar belakang Android. */
+    fun setStart(user: Int, packageName: String, uid: Int, maker: Boolean, allowed: Boolean): String
+
+    /** Kosong bila perintahnya diterima. */
+    fun setAppEnabled(user: Int, packageName: String, uid: Int, enabled: Boolean): String
+
+    /** Kosong bila terbukti berhenti, [PhoneShell.RESTARTED] bila menyala lagi. */
+    fun stopApp(user: Int, packageName: String, uid: Int): String
+
+    /** Hanya membaca. Baris berbentuk [LoadSample]. */
+    fun systemLoad(): List<String>
 }
 
 /** Dijalankan di proses shell atau root, bukan di proses aplikasi. */
@@ -95,7 +116,20 @@ class ShellWork : ShellOperations {
         }
     }
 
-    private val games = GameShell(AndroidGameSystem { run(*it) })
+    private val gameSystem = AndroidGameSystem { run(*it) }
+    private val games = GameShell(gameSystem)
+    private val phone = PhoneShell(AndroidPhoneSystem(gameSystem))
+
+    override fun networkRules() = phone.networkRules()
+    override fun setNetwork(user: Int, packageName: String, uid: Int, mode: Int) =
+        phone.setNetwork(user, packageName, uid, mode)
+    override fun startStates(user: Int, apps: List<String>) = phone.startStates(user, apps)
+    override fun setStart(user: Int, packageName: String, uid: Int, maker: Boolean, allowed: Boolean) =
+        phone.setStart(user, packageName, uid, maker, allowed)
+    override fun setAppEnabled(user: Int, packageName: String, uid: Int, enabled: Boolean) =
+        phone.setAppEnabled(user, packageName, uid, enabled)
+    override fun stopApp(user: Int, packageName: String, uid: Int) = phone.stopApp(user, packageName, uid)
+    override fun systemLoad() = phone.load()
 
     override fun closeApps(user: Int, packages: List<String>) = games.closeApps(user, packages)
     override fun setGameMode(user: Int, packageName: String, scale: Int) = games.setGameMode(user, packageName, scale)
