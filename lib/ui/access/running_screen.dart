@@ -435,7 +435,7 @@ class _RunningAppScreenState extends State<RunningAppScreen> {
               for (final service in now.services ?? const <ServiceLoad>[])
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     border: Border(top: BorderSide(color: Neon.line)),
                   ),
                   child: Column(

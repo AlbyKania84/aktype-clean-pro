@@ -87,11 +87,13 @@ class _RingPainter extends CustomPainter {
     final center = size.center(Offset.zero);
     final unit = size.shortestSide / 292;
     final accent = done ? Neon.cyan : Neon.violet;
-    canvas.drawCircle(
-      center,
-      104 * unit,
-      Paint()..color = accent.withValues(alpha: done ? 0.09 : 0.12),
-    );
+    if (!Neon.amoled) {
+      canvas.drawCircle(
+        center,
+        104 * unit,
+        Paint()..color = accent.withValues(alpha: done ? 0.09 : 0.12),
+      );
+    }
     final line = Paint()
       ..strokeWidth = 2.6 * unit
       ..strokeCap = StrokeCap.round;
@@ -101,8 +103,7 @@ class _RingPainter extends CustomPainter {
       canvas.drawLine(
         center + way * (122 * unit),
         center + way * (136 * unit),
-        line
-          ..color = i / _ticks < progress ? Neon.cyan : const Color(0xFF3C4E78),
+        line..color = i / _ticks < progress ? Neon.cyan : Neon.idle,
       );
     }
     final arc = Paint()

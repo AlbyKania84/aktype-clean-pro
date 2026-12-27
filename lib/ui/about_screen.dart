@@ -18,8 +18,6 @@ class AboutScreen extends StatelessWidget {
   final VoidCallback onSupport;
   final CleanerRepository repository;
 
-  static const _logo = 'assets/images/aktype_studio.png';
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -27,13 +25,7 @@ class AboutScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32).aboveNav(context),
         children: [
-          Center(
-            child: Image.asset(
-              _logo,
-              width: 220,
-              semanticLabel: 'Aktype Studio',
-            ),
-          ),
+          Center(child: StudioLogo(width: 220)),
           const SizedBox(height: 28),
           Text(
             'Aktype Clean Pro',

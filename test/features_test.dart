@@ -91,9 +91,10 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await run(tester, 400);
     final items = find.byWidgetPredicate((w) => w is PopupMenuItem);
-    expect(items, findsNWidgets(4));
+    expect(items, findsNWidgets(5));
     for (final name in [
       'Izin',
+      'Tampilan',
       'Yang dihapus dan tidak disentuh',
       'Dukung pengembang',
       'Tentang aplikasi',

@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ink">#04060C</color>
+    <color name="amoled">#000000</color>
+    <color name="paper">#F4F7FC</color>
+    <color name="follow">#F4F7FC</color>
+    <color name="follow_amoled">#F4F7FC</color>
+    <bool name="follow_light">true</bool>
 </resources>

@@ -295,7 +295,7 @@ class _AccessScreenState extends State<AccessScreen> {
   Widget _lock(String reason) => Tooltip(
     message: reason,
     triggerMode: TooltipTriggerMode.tap,
-    child: const Padding(
+    child: Padding(
       padding: EdgeInsets.all(12),
       child: Icon(Icons.lock_outline, color: Neon.textSoft),
     ),
@@ -462,7 +462,7 @@ class _AccessScreenState extends State<AccessScreen> {
               () => _repository.setAppHidden(app.packageName, false),
               done: '${app.label} ditampilkan lagi',
             ),
-            icon: const Icon(Icons.visibility_outlined, color: Neon.cyan),
+            icon: Icon(Icons.visibility_outlined, color: Neon.cyan),
           ),
         ),
       if (here.isNotEmpty) ...[
@@ -500,7 +500,7 @@ class _AccessScreenState extends State<AccessScreen> {
             packageName: app.packageName,
             label: app.label,
             detail: 'Atur lewat halaman info aplikasinya',
-            trailing: const Icon(Icons.chevron_right, color: Neon.textSoft),
+            trailing: Icon(Icons.chevron_right, color: Neon.textSoft),
             onTap: () => _repository.openAppInfo(app.packageName),
           ),
       ],

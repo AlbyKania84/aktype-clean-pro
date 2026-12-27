@@ -19,7 +19,6 @@ class ParticleMesh {
   static const _corners = 12;
   static const _perParticle = _samples * 3 + _corners + 1;
   static const _indicesPerParticle = (_samples - 1) * 12 + _corners * 3;
-  static const _palette = [Neon.magenta, Neon.orange, Neon.violet];
 
   final int capacity;
   final Float32List _positions;
@@ -106,7 +105,8 @@ class ParticleMesh {
     // Makin dekat ke tepi makin panas, lalu meredup dan menyatu dengan cincin.
     final heat = p.falling ? 0.65 * (1 - _smooth(1.05, 1.7, _r[0])) : 0.0;
     final rgb =
-        Color.lerp(_palette[p.color], Neon.text, heat)!.toARGB32() & 0x00FFFFFF;
+        Color.lerp(Neon.particles[p.color], Neon.hot, heat)!.toARGB32() &
+        0x00FFFFFF;
     int shade(double alpha) =>
         ((alpha.clamp(0.0, 1.0) * 255).round() << 24) | rgb;
 

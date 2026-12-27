@@ -9,6 +9,8 @@ import '../access/running_screen.dart';
 import '../../data/cleaner_repository.dart';
 import '../../util/format.dart';
 import '../about_screen.dart';
+import '../appearance.dart';
+import '../appearance_screen.dart';
 import '../analyzer/duplicates_screen.dart';
 import '../analyzer/overview_screen.dart';
 import '../apps/apps_manager_screen.dart';
@@ -35,8 +37,9 @@ import 'ring_label.dart';
 
 /// Beranda, Proses, dan Hasil berbagi satu cincin agar animasinya menyambung.
 class CoreShell extends StatefulWidget {
-  const CoreShell({required this.model, super.key});
+  const CoreShell({required this.model, required this.appearance, super.key});
   final CleanerViewModel model;
+  final Appearance appearance;
 
   @override
   State<CoreShell> createState() => _CoreShellState();
@@ -46,6 +49,7 @@ class _CoreShellState extends State<CoreShell>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late final CoreMotion _motion = CoreMotion(this);
   final _scroll = ScrollController();
+  late final _changes = Listenable.merge([_model, widget.appearance]);
   double _coreHeight = 0;
   bool _showingAfter = true;
   bool _replayed = false;
@@ -343,6 +347,12 @@ class _CoreShellState extends State<CoreShell>
     ),
   );
 
+  Future<void> _openAppearance() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => AppearanceScreen(appearance: widget.appearance),
+    ),
+  );
+
   Future<void> _openPermissions() => Navigator.of(context).push<void>(
     MaterialPageRoute(builder: (_) => PermissionsScreen(model: _model)),
   );
@@ -385,7 +395,7 @@ class _CoreShellState extends State<CoreShell>
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _model,
+      listenable: _changes,
       builder: (context, _) => PopScope(
         canPop: _model.stage == Stage.home,
         onPopInvokedWithResult: (didPop, _) {
@@ -425,6 +435,7 @@ class _CoreShellState extends State<CoreShell>
     double barHeight,
     Offset scale,
   ) {
+    _motion.effect = widget.appearance.effect;
     final viewport = box.maxHeight - safe.vertical - barHeight;
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final room = viewport - HomePanel.reservedHeight(_model, textScale);
@@ -489,7 +500,7 @@ class _CoreShellState extends State<CoreShell>
                               radius: radius,
                               enabled: home,
                               blocked: _blocked,
-                              plain: MediaQuery.disableAnimationsOf(context),
+                              plain: _motion.plain,
                               onProgress: _motion.setPress,
                               onHeld: () {
                                 _motion.explode();
@@ -706,12 +717,13 @@ class _CoreShellState extends State<CoreShell>
           incomplete ? 'Izin (belum lengkap)' : 'Izin',
           _openPermissions,
         ),
+        _menuItem(Icons.palette_outlined, 'Tampilan', _openAppearance),
         _menuItem(Icons.rule, 'Yang dihapus dan tidak disentuh', _openWelcome),
         _menuItem(Icons.favorite_border, 'Dukung pengembang', _openSupport),
         _menuItem(Icons.info_outline, 'Tentang aplikasi', _openAbout),
       ],
     );
-    // Alas gelap menjaga titik tiganya terbaca di atas kartu.
+    // Alasnya menjaga titik tiganya terbaca di atas kartu.
     return Material(
       color: Neon.ink.withValues(alpha: 0.72),
       shape: const CircleBorder(),

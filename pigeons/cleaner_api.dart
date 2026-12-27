@@ -20,6 +20,25 @@ enum PathChoice { auto, shizuku, adb, root }
 /// Disimpan dan ditegakkan di sisi Android, bukan hanya di layar.
 enum CleanMode { cacheOnly, full }
 
+/// Urutannya disimpan lewat nama, jadi boleh ditambah.
+enum AppTheme { dark, amoled, light, phone }
+
+/// Efek saat Inti ditahan.
+enum HoldEffect { collapse, ring, waves, plain }
+
+class Look {
+  Look({
+    required this.theme,
+    required this.amoledAtNight,
+    required this.effect,
+  });
+  final AppTheme theme;
+
+  /// Hanya dipakai bila temanya mengikuti HP.
+  final bool amoledAtNight;
+  final HoldEffect effect;
+}
+
 enum HistorySource { clean, analyzer, duplicates, appsRemoved, appsRestored }
 
 enum FileOutcome { pending, deleted, trashed, failed, skipped, restored }
@@ -1515,6 +1534,9 @@ abstract class CleanerHostApi {
 
   bool isReviewApproved();
   void setReviewApproved();
+
+  Look look();
+  void saveLook(Look look);
 
   bool isWelcomeSeen();
   void setWelcomeSeen();

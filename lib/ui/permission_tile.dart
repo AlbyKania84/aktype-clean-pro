@@ -34,7 +34,7 @@ class PermissionTile extends StatelessWidget {
         color: Neon.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: granted ? Neon.cyan.withValues(alpha: 0.6) : Neon.line,
+          color: granted ? Neon.cyan.withValues(alpha: 0.6) : Neon.edge,
         ),
       ),
       child: Column(
@@ -61,7 +61,7 @@ class PermissionTile extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(0, 48),
                 foregroundColor: Neon.text,
-                side: const BorderSide(color: Neon.magenta),
+                side: BorderSide(color: Neon.magenta),
               ),
               child: Text(action!),
             ),

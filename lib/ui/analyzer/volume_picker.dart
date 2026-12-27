@@ -45,7 +45,7 @@ class VolumePicker extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
-            color: chosen ? Neon.cyan : Neon.line,
+            color: chosen ? Neon.cyan : Neon.edge,
             width: chosen ? 2 : 1,
           ),
         ),

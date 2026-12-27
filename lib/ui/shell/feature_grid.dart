@@ -79,7 +79,7 @@ class _Tile extends StatelessWidget {
         color: Neon.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Neon.line),
+          side: BorderSide(color: Neon.line),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -98,7 +98,7 @@ class _Tile extends StatelessWidget {
                       color: enabled ? feature.color : Neon.textSoft,
                     ),
                     if (feature.locked)
-                      const Tooltip(
+                      Tooltip(
                         message: 'Menghapus perlu mode Lengkap',
                         child: Icon(
                           Icons.lock_outline,

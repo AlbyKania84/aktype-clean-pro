@@ -318,6 +318,12 @@ enum PathChoice { auto, shizuku, adb, root }
 /// Disimpan dan ditegakkan di sisi Android, bukan hanya di layar.
 enum CleanMode { cacheOnly, full }
 
+/// Urutannya disimpan lewat nama, jadi boleh ditambah.
+enum AppTheme { dark, amoled, light, phone }
+
+/// Efek saat Inti ditahan.
+enum HoldEffect { collapse, ring, waves, plain }
+
 enum HistorySource { clean, analyzer, duplicates, appsRemoved, appsRestored }
 
 enum FileOutcome { pending, deleted, trashed, failed, skipped, restored }
@@ -398,6 +404,61 @@ enum GamePhase {
 enum GameModeResult { off, applied, unsupported }
 
 enum FpsSpot { topLeft, topCenter, topRight, bottomLeft, bottomRight, dragged }
+
+class Look {
+  Look({
+    required this.theme,
+    required this.amoledAtNight,
+    required this.effect,
+  });
+
+  AppTheme theme;
+
+  /// Hanya dipakai bila temanya mengikuti HP.
+  bool amoledAtNight;
+
+  HoldEffect effect;
+
+  List<Object?> _toList() {
+    return <Object?>[theme, amoledAtNight, effect];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static Look decode(Object result) {
+    result as List<Object?>;
+    return Look(
+      theme: result[0]! as AppTheme,
+      amoledAtNight: result[1]! as bool,
+      effect: result[2]! as HoldEffect,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! Look || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(theme, other.theme) &&
+        _deepEquals(amoledAtNight, other.amoledAtNight) &&
+        _deepEquals(effect, other.effect);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'Look(theme: $theme, amoledAtNight: $amoledAtNight, effect: $effect)';
+  }
+}
 
 class StorageInfo {
   StorageInfo({required this.totalBytes, required this.freeBytes});
@@ -5736,278 +5797,287 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is CleanMode) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    } else if (value is HistorySource) {
+    } else if (value is AppTheme) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    } else if (value is FileOutcome) {
+    } else if (value is HoldEffect) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    } else if (value is AppRisk) {
+    } else if (value is HistorySource) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    } else if (value is WorkPhase) {
+    } else if (value is FileOutcome) {
       buffer.putUint8(136);
       writeValue(buffer, value.index);
-    } else if (value is StorageCategory) {
+    } else if (value is AppRisk) {
       buffer.putUint8(137);
       writeValue(buffer, value.index);
-    } else if (value is AnalyzePhase) {
+    } else if (value is WorkPhase) {
       buffer.putUint8(138);
       writeValue(buffer, value.index);
-    } else if (value is VolumeKind) {
+    } else if (value is StorageCategory) {
       buffer.putUint8(139);
       writeValue(buffer, value.index);
-    } else if (value is NetworkMode) {
+    } else if (value is AnalyzePhase) {
       buffer.putUint8(140);
       writeValue(buffer, value.index);
-    } else if (value is StartKind) {
+    } else if (value is VolumeKind) {
       buffer.putUint8(141);
       writeValue(buffer, value.index);
-    } else if (value is StopOutcome) {
+    } else if (value is NetworkMode) {
       buffer.putUint8(142);
       writeValue(buffer, value.index);
-    } else if (value is LockAsk) {
+    } else if (value is StartKind) {
       buffer.putUint8(143);
       writeValue(buffer, value.index);
-    } else if (value is LockDelay) {
+    } else if (value is StopOutcome) {
       buffer.putUint8(144);
       writeValue(buffer, value.index);
-    } else if (value is LockNeed) {
+    } else if (value is LockAsk) {
       buffer.putUint8(145);
       writeValue(buffer, value.index);
-    } else if (value is CopyPlace) {
+    } else if (value is LockDelay) {
       buffer.putUint8(146);
       writeValue(buffer, value.index);
-    } else if (value is PowerSource) {
+    } else if (value is LockNeed) {
       buffer.putUint8(147);
       writeValue(buffer, value.index);
-    } else if (value is ChargeMethod) {
+    } else if (value is CopyPlace) {
       buffer.putUint8(148);
       writeValue(buffer, value.index);
-    } else if (value is GameCategory) {
+    } else if (value is PowerSource) {
       buffer.putUint8(149);
       writeValue(buffer, value.index);
-    } else if (value is GamePhase) {
+    } else if (value is ChargeMethod) {
       buffer.putUint8(150);
       writeValue(buffer, value.index);
-    } else if (value is GameModeResult) {
+    } else if (value is GameCategory) {
       buffer.putUint8(151);
       writeValue(buffer, value.index);
-    } else if (value is FpsSpot) {
+    } else if (value is GamePhase) {
       buffer.putUint8(152);
       writeValue(buffer, value.index);
-    } else if (value is StorageInfo) {
+    } else if (value is GameModeResult) {
       buffer.putUint8(153);
-      writeValue(buffer, value.encode());
-    } else if (value is FolderSize) {
+      writeValue(buffer, value.index);
+    } else if (value is FpsSpot) {
       buffer.putUint8(154);
-      writeValue(buffer, value.encode());
-    } else if (value is AppCache) {
+      writeValue(buffer, value.index);
+    } else if (value is Look) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    } else if (value is JunkFile) {
+    } else if (value is StorageInfo) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    } else if (value is PermissionStatus) {
+    } else if (value is FolderSize) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    } else if (value is ScanResult) {
+    } else if (value is AppCache) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    } else if (value is CleanRequest) {
+    } else if (value is JunkFile) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    } else if (value is FailedItem) {
+    } else if (value is PermissionStatus) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    } else if (value is FolderChange) {
+    } else if (value is ScanResult) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    } else if (value is AppChange) {
+    } else if (value is CleanRequest) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    } else if (value is KindChange) {
+    } else if (value is FailedItem) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    } else if (value is CleanResult) {
+    } else if (value is FolderChange) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    } else if (value is ConnectionTest) {
+    } else if (value is AppChange) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    } else if (value is WorkProgress) {
+    } else if (value is KindChange) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    } else if (value is AnalyzeProgress) {
+    } else if (value is CleanResult) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    } else if (value is CategoryTotal) {
+    } else if (value is ConnectionTest) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    } else if (value is StorageVolumeInfo) {
+    } else if (value is WorkProgress) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    } else if (value is SpaceChange) {
+    } else if (value is AnalyzeProgress) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    } else if (value is StorageOverview) {
+    } else if (value is CategoryTotal) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    } else if (value is AppUsage) {
+    } else if (value is StorageVolumeInfo) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    } else if (value is StorageItem) {
+    } else if (value is SpaceChange) {
       buffer.putUint8(173);
       writeValue(buffer, value.encode());
-    } else if (value is AppAccess) {
+    } else if (value is StorageOverview) {
       buffer.putUint8(174);
       writeValue(buffer, value.encode());
-    } else if (value is AccessOverview) {
+    } else if (value is AppUsage) {
       buffer.putUint8(175);
       writeValue(buffer, value.encode());
-    } else if (value is ServiceLoad) {
+    } else if (value is StorageItem) {
       buffer.putUint8(176);
       writeValue(buffer, value.encode());
-    } else if (value is AppLoad) {
+    } else if (value is AppAccess) {
       buffer.putUint8(177);
       writeValue(buffer, value.encode());
-    } else if (value is LoadOverview) {
+    } else if (value is AccessOverview) {
       buffer.putUint8(178);
       writeValue(buffer, value.encode());
-    } else if (value is StopReport) {
+    } else if (value is ServiceLoad) {
       buffer.putUint8(179);
       writeValue(buffer, value.encode());
-    } else if (value is LockStep) {
+    } else if (value is AppLoad) {
       buffer.putUint8(180);
       writeValue(buffer, value.encode());
-    } else if (value is LockApp) {
+    } else if (value is LoadOverview) {
       buffer.putUint8(181);
       writeValue(buffer, value.encode());
-    } else if (value is LockOverview) {
+    } else if (value is StopReport) {
       buffer.putUint8(182);
       writeValue(buffer, value.encode());
-    } else if (value is PreventedApp) {
+    } else if (value is LockStep) {
       buffer.putUint8(183);
       writeValue(buffer, value.encode());
-    } else if (value is DeletePlan) {
+    } else if (value is LockApp) {
       buffer.putUint8(184);
       writeValue(buffer, value.encode());
-    } else if (value is PlannedFile) {
+    } else if (value is LockOverview) {
       buffer.putUint8(185);
       writeValue(buffer, value.encode());
-    } else if (value is FileResult) {
+    } else if (value is PreventedApp) {
       buffer.putUint8(186);
       writeValue(buffer, value.encode());
-    } else if (value is DeleteProgress) {
+    } else if (value is DeletePlan) {
       buffer.putUint8(187);
       writeValue(buffer, value.encode());
-    } else if (value is DeleteReport) {
+    } else if (value is PlannedFile) {
       buffer.putUint8(188);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateCopy) {
+    } else if (value is FileResult) {
       buffer.putUint8(189);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateGroup) {
+    } else if (value is DeleteProgress) {
       buffer.putUint8(190);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateResult) {
+    } else if (value is DeleteReport) {
       buffer.putUint8(191);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlanItem) {
+    } else if (value is DuplicateCopy) {
       buffer.putUint8(192);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlan) {
+    } else if (value is DuplicateGroup) {
       buffer.putUint8(193);
       writeValue(buffer, value.encode());
-    } else if (value is ManagedApp) {
+    } else if (value is DuplicateResult) {
       buffer.putUint8(194);
       writeValue(buffer, value.encode());
-    } else if (value is ManagedApps) {
+    } else if (value is DuplicatePlanItem) {
       buffer.putUint8(195);
       writeValue(buffer, value.encode());
-    } else if (value is AppActionItem) {
+    } else if (value is DuplicatePlan) {
       buffer.putUint8(196);
       writeValue(buffer, value.encode());
-    } else if (value is AppActionReport) {
+    } else if (value is ManagedApp) {
       buffer.putUint8(197);
       writeValue(buffer, value.encode());
-    } else if (value is HistorySummary) {
+    } else if (value is ManagedApps) {
       buffer.putUint8(198);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryApp) {
+    } else if (value is AppActionItem) {
       buffer.putUint8(199);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryFile) {
+    } else if (value is AppActionReport) {
       buffer.putUint8(200);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryEntry) {
+    } else if (value is HistorySummary) {
       buffer.putUint8(201);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryList) {
+    } else if (value is HistoryApp) {
       buffer.putUint8(202);
       writeValue(buffer, value.encode());
-    } else if (value is CpuCoreInfo) {
+    } else if (value is HistoryFile) {
       buffer.putUint8(203);
       writeValue(buffer, value.encode());
-    } else if (value is CameraInfo) {
+    } else if (value is HistoryEntry) {
       buffer.putUint8(204);
       writeValue(buffer, value.encode());
-    } else if (value is DeviceDetails) {
+    } else if (value is HistoryList) {
       buffer.putUint8(205);
       writeValue(buffer, value.encode());
-    } else if (value is CpuLive) {
+    } else if (value is CpuCoreInfo) {
       buffer.putUint8(206);
       writeValue(buffer, value.encode());
-    } else if (value is MemoryLive) {
+    } else if (value is CameraInfo) {
       buffer.putUint8(207);
       writeValue(buffer, value.encode());
-    } else if (value is BatteryLive) {
+    } else if (value is DeviceDetails) {
       buffer.putUint8(208);
       writeValue(buffer, value.encode());
-    } else if (value is ChargeRun) {
+    } else if (value is CpuLive) {
       buffer.putUint8(209);
       writeValue(buffer, value.encode());
-    } else if (value is ChargeRunning) {
+    } else if (value is MemoryLive) {
       buffer.putUint8(210);
       writeValue(buffer, value.encode());
-    } else if (value is BatteryHealth) {
+    } else if (value is BatteryLive) {
       buffer.putUint8(211);
       writeValue(buffer, value.encode());
-    } else if (value is LearnedBattery) {
+    } else if (value is ChargeRun) {
       buffer.putUint8(212);
       writeValue(buffer, value.encode());
-    } else if (value is DisplayLive) {
+    } else if (value is ChargeRunning) {
       buffer.putUint8(213);
       writeValue(buffer, value.encode());
-    } else if (value is SensorLive) {
+    } else if (value is BatteryHealth) {
       buffer.putUint8(214);
       writeValue(buffer, value.encode());
-    } else if (value is GameSettings) {
+    } else if (value is LearnedBattery) {
       buffer.putUint8(215);
       writeValue(buffer, value.encode());
-    } else if (value is GameEntry) {
+    } else if (value is DisplayLive) {
       buffer.putUint8(216);
       writeValue(buffer, value.encode());
-    } else if (value is GameApp) {
+    } else if (value is SensorLive) {
       buffer.putUint8(217);
       writeValue(buffer, value.encode());
-    } else if (value is GameOverview) {
+    } else if (value is GameSettings) {
       buffer.putUint8(218);
       writeValue(buffer, value.encode());
-    } else if (value is FpsLook) {
+    } else if (value is GameEntry) {
       buffer.putUint8(219);
       writeValue(buffer, value.encode());
-    } else if (value is GameCheck) {
+    } else if (value is GameApp) {
       buffer.putUint8(220);
       writeValue(buffer, value.encode());
-    } else if (value is GameStatus) {
+    } else if (value is GameOverview) {
       buffer.putUint8(221);
       writeValue(buffer, value.encode());
-    } else if (value is GameReport) {
+    } else if (value is FpsLook) {
       buffer.putUint8(222);
       writeValue(buffer, value.encode());
-    } else if (value is GameReports) {
+    } else if (value is GameCheck) {
       buffer.putUint8(223);
+      writeValue(buffer, value.encode());
+    } else if (value is GameStatus) {
+      buffer.putUint8(224);
+      writeValue(buffer, value.encode());
+    } else if (value is GameReport) {
+      buffer.putUint8(225);
+      writeValue(buffer, value.encode());
+    } else if (value is GameReports) {
+      buffer.putUint8(226);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -6031,205 +6101,213 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : CleanMode.values[value];
       case 133:
         final value = readValue(buffer) as int?;
-        return value == null ? null : HistorySource.values[value];
+        return value == null ? null : AppTheme.values[value];
       case 134:
         final value = readValue(buffer) as int?;
-        return value == null ? null : FileOutcome.values[value];
+        return value == null ? null : HoldEffect.values[value];
       case 135:
         final value = readValue(buffer) as int?;
-        return value == null ? null : AppRisk.values[value];
+        return value == null ? null : HistorySource.values[value];
       case 136:
         final value = readValue(buffer) as int?;
-        return value == null ? null : WorkPhase.values[value];
+        return value == null ? null : FileOutcome.values[value];
       case 137:
         final value = readValue(buffer) as int?;
-        return value == null ? null : StorageCategory.values[value];
+        return value == null ? null : AppRisk.values[value];
       case 138:
         final value = readValue(buffer) as int?;
-        return value == null ? null : AnalyzePhase.values[value];
+        return value == null ? null : WorkPhase.values[value];
       case 139:
         final value = readValue(buffer) as int?;
-        return value == null ? null : VolumeKind.values[value];
+        return value == null ? null : StorageCategory.values[value];
       case 140:
         final value = readValue(buffer) as int?;
-        return value == null ? null : NetworkMode.values[value];
+        return value == null ? null : AnalyzePhase.values[value];
       case 141:
         final value = readValue(buffer) as int?;
-        return value == null ? null : StartKind.values[value];
+        return value == null ? null : VolumeKind.values[value];
       case 142:
         final value = readValue(buffer) as int?;
-        return value == null ? null : StopOutcome.values[value];
+        return value == null ? null : NetworkMode.values[value];
       case 143:
         final value = readValue(buffer) as int?;
-        return value == null ? null : LockAsk.values[value];
+        return value == null ? null : StartKind.values[value];
       case 144:
         final value = readValue(buffer) as int?;
-        return value == null ? null : LockDelay.values[value];
+        return value == null ? null : StopOutcome.values[value];
       case 145:
         final value = readValue(buffer) as int?;
-        return value == null ? null : LockNeed.values[value];
+        return value == null ? null : LockAsk.values[value];
       case 146:
         final value = readValue(buffer) as int?;
-        return value == null ? null : CopyPlace.values[value];
+        return value == null ? null : LockDelay.values[value];
       case 147:
         final value = readValue(buffer) as int?;
-        return value == null ? null : PowerSource.values[value];
+        return value == null ? null : LockNeed.values[value];
       case 148:
         final value = readValue(buffer) as int?;
-        return value == null ? null : ChargeMethod.values[value];
+        return value == null ? null : CopyPlace.values[value];
       case 149:
         final value = readValue(buffer) as int?;
-        return value == null ? null : GameCategory.values[value];
+        return value == null ? null : PowerSource.values[value];
       case 150:
         final value = readValue(buffer) as int?;
-        return value == null ? null : GamePhase.values[value];
+        return value == null ? null : ChargeMethod.values[value];
       case 151:
         final value = readValue(buffer) as int?;
-        return value == null ? null : GameModeResult.values[value];
+        return value == null ? null : GameCategory.values[value];
       case 152:
         final value = readValue(buffer) as int?;
-        return value == null ? null : FpsSpot.values[value];
+        return value == null ? null : GamePhase.values[value];
       case 153:
-        return StorageInfo.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : GameModeResult.values[value];
       case 154:
-        return FolderSize.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : FpsSpot.values[value];
       case 155:
-        return AppCache.decode(readValue(buffer)!);
+        return Look.decode(readValue(buffer)!);
       case 156:
-        return JunkFile.decode(readValue(buffer)!);
+        return StorageInfo.decode(readValue(buffer)!);
       case 157:
-        return PermissionStatus.decode(readValue(buffer)!);
+        return FolderSize.decode(readValue(buffer)!);
       case 158:
-        return ScanResult.decode(readValue(buffer)!);
+        return AppCache.decode(readValue(buffer)!);
       case 159:
-        return CleanRequest.decode(readValue(buffer)!);
+        return JunkFile.decode(readValue(buffer)!);
       case 160:
-        return FailedItem.decode(readValue(buffer)!);
+        return PermissionStatus.decode(readValue(buffer)!);
       case 161:
-        return FolderChange.decode(readValue(buffer)!);
+        return ScanResult.decode(readValue(buffer)!);
       case 162:
-        return AppChange.decode(readValue(buffer)!);
+        return CleanRequest.decode(readValue(buffer)!);
       case 163:
-        return KindChange.decode(readValue(buffer)!);
+        return FailedItem.decode(readValue(buffer)!);
       case 164:
-        return CleanResult.decode(readValue(buffer)!);
+        return FolderChange.decode(readValue(buffer)!);
       case 165:
-        return ConnectionTest.decode(readValue(buffer)!);
+        return AppChange.decode(readValue(buffer)!);
       case 166:
-        return WorkProgress.decode(readValue(buffer)!);
+        return KindChange.decode(readValue(buffer)!);
       case 167:
-        return AnalyzeProgress.decode(readValue(buffer)!);
+        return CleanResult.decode(readValue(buffer)!);
       case 168:
-        return CategoryTotal.decode(readValue(buffer)!);
+        return ConnectionTest.decode(readValue(buffer)!);
       case 169:
-        return StorageVolumeInfo.decode(readValue(buffer)!);
+        return WorkProgress.decode(readValue(buffer)!);
       case 170:
-        return SpaceChange.decode(readValue(buffer)!);
+        return AnalyzeProgress.decode(readValue(buffer)!);
       case 171:
-        return StorageOverview.decode(readValue(buffer)!);
+        return CategoryTotal.decode(readValue(buffer)!);
       case 172:
-        return AppUsage.decode(readValue(buffer)!);
+        return StorageVolumeInfo.decode(readValue(buffer)!);
       case 173:
-        return StorageItem.decode(readValue(buffer)!);
+        return SpaceChange.decode(readValue(buffer)!);
       case 174:
-        return AppAccess.decode(readValue(buffer)!);
+        return StorageOverview.decode(readValue(buffer)!);
       case 175:
-        return AccessOverview.decode(readValue(buffer)!);
+        return AppUsage.decode(readValue(buffer)!);
       case 176:
-        return ServiceLoad.decode(readValue(buffer)!);
+        return StorageItem.decode(readValue(buffer)!);
       case 177:
-        return AppLoad.decode(readValue(buffer)!);
+        return AppAccess.decode(readValue(buffer)!);
       case 178:
-        return LoadOverview.decode(readValue(buffer)!);
+        return AccessOverview.decode(readValue(buffer)!);
       case 179:
-        return StopReport.decode(readValue(buffer)!);
+        return ServiceLoad.decode(readValue(buffer)!);
       case 180:
-        return LockStep.decode(readValue(buffer)!);
+        return AppLoad.decode(readValue(buffer)!);
       case 181:
-        return LockApp.decode(readValue(buffer)!);
+        return LoadOverview.decode(readValue(buffer)!);
       case 182:
-        return LockOverview.decode(readValue(buffer)!);
+        return StopReport.decode(readValue(buffer)!);
       case 183:
-        return PreventedApp.decode(readValue(buffer)!);
+        return LockStep.decode(readValue(buffer)!);
       case 184:
-        return DeletePlan.decode(readValue(buffer)!);
+        return LockApp.decode(readValue(buffer)!);
       case 185:
-        return PlannedFile.decode(readValue(buffer)!);
+        return LockOverview.decode(readValue(buffer)!);
       case 186:
-        return FileResult.decode(readValue(buffer)!);
+        return PreventedApp.decode(readValue(buffer)!);
       case 187:
-        return DeleteProgress.decode(readValue(buffer)!);
+        return DeletePlan.decode(readValue(buffer)!);
       case 188:
-        return DeleteReport.decode(readValue(buffer)!);
+        return PlannedFile.decode(readValue(buffer)!);
       case 189:
-        return DuplicateCopy.decode(readValue(buffer)!);
+        return FileResult.decode(readValue(buffer)!);
       case 190:
-        return DuplicateGroup.decode(readValue(buffer)!);
+        return DeleteProgress.decode(readValue(buffer)!);
       case 191:
-        return DuplicateResult.decode(readValue(buffer)!);
+        return DeleteReport.decode(readValue(buffer)!);
       case 192:
-        return DuplicatePlanItem.decode(readValue(buffer)!);
+        return DuplicateCopy.decode(readValue(buffer)!);
       case 193:
-        return DuplicatePlan.decode(readValue(buffer)!);
+        return DuplicateGroup.decode(readValue(buffer)!);
       case 194:
-        return ManagedApp.decode(readValue(buffer)!);
+        return DuplicateResult.decode(readValue(buffer)!);
       case 195:
-        return ManagedApps.decode(readValue(buffer)!);
+        return DuplicatePlanItem.decode(readValue(buffer)!);
       case 196:
-        return AppActionItem.decode(readValue(buffer)!);
+        return DuplicatePlan.decode(readValue(buffer)!);
       case 197:
-        return AppActionReport.decode(readValue(buffer)!);
+        return ManagedApp.decode(readValue(buffer)!);
       case 198:
-        return HistorySummary.decode(readValue(buffer)!);
+        return ManagedApps.decode(readValue(buffer)!);
       case 199:
-        return HistoryApp.decode(readValue(buffer)!);
+        return AppActionItem.decode(readValue(buffer)!);
       case 200:
-        return HistoryFile.decode(readValue(buffer)!);
+        return AppActionReport.decode(readValue(buffer)!);
       case 201:
-        return HistoryEntry.decode(readValue(buffer)!);
+        return HistorySummary.decode(readValue(buffer)!);
       case 202:
-        return HistoryList.decode(readValue(buffer)!);
+        return HistoryApp.decode(readValue(buffer)!);
       case 203:
-        return CpuCoreInfo.decode(readValue(buffer)!);
+        return HistoryFile.decode(readValue(buffer)!);
       case 204:
-        return CameraInfo.decode(readValue(buffer)!);
+        return HistoryEntry.decode(readValue(buffer)!);
       case 205:
-        return DeviceDetails.decode(readValue(buffer)!);
+        return HistoryList.decode(readValue(buffer)!);
       case 206:
-        return CpuLive.decode(readValue(buffer)!);
+        return CpuCoreInfo.decode(readValue(buffer)!);
       case 207:
-        return MemoryLive.decode(readValue(buffer)!);
+        return CameraInfo.decode(readValue(buffer)!);
       case 208:
-        return BatteryLive.decode(readValue(buffer)!);
+        return DeviceDetails.decode(readValue(buffer)!);
       case 209:
-        return ChargeRun.decode(readValue(buffer)!);
+        return CpuLive.decode(readValue(buffer)!);
       case 210:
-        return ChargeRunning.decode(readValue(buffer)!);
+        return MemoryLive.decode(readValue(buffer)!);
       case 211:
-        return BatteryHealth.decode(readValue(buffer)!);
+        return BatteryLive.decode(readValue(buffer)!);
       case 212:
-        return LearnedBattery.decode(readValue(buffer)!);
+        return ChargeRun.decode(readValue(buffer)!);
       case 213:
-        return DisplayLive.decode(readValue(buffer)!);
+        return ChargeRunning.decode(readValue(buffer)!);
       case 214:
-        return SensorLive.decode(readValue(buffer)!);
+        return BatteryHealth.decode(readValue(buffer)!);
       case 215:
-        return GameSettings.decode(readValue(buffer)!);
+        return LearnedBattery.decode(readValue(buffer)!);
       case 216:
-        return GameEntry.decode(readValue(buffer)!);
+        return DisplayLive.decode(readValue(buffer)!);
       case 217:
-        return GameApp.decode(readValue(buffer)!);
+        return SensorLive.decode(readValue(buffer)!);
       case 218:
-        return GameOverview.decode(readValue(buffer)!);
+        return GameSettings.decode(readValue(buffer)!);
       case 219:
-        return FpsLook.decode(readValue(buffer)!);
+        return GameEntry.decode(readValue(buffer)!);
       case 220:
-        return GameCheck.decode(readValue(buffer)!);
+        return GameApp.decode(readValue(buffer)!);
       case 221:
-        return GameStatus.decode(readValue(buffer)!);
+        return GameOverview.decode(readValue(buffer)!);
       case 222:
-        return GameReport.decode(readValue(buffer)!);
+        return FpsLook.decode(readValue(buffer)!);
       case 223:
+        return GameCheck.decode(readValue(buffer)!);
+      case 224:
+        return GameStatus.decode(readValue(buffer)!);
+      case 225:
+        return GameReport.decode(readValue(buffer)!);
+      case 226:
         return GameReports.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -6406,6 +6484,43 @@ class CleanerHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<Look> look() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.look$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as Look;
+  }
+
+  Future<void> saveLook(Look look) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.saveLook$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[look],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
       pigeonVar_replyList,

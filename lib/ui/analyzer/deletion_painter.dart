@@ -21,7 +21,6 @@ class DeletionRing extends CustomPainter {
   final ValueNotifier<double> time;
 
   static const _ticks = 60;
-  static const _idle = Color(0xFF3C4E78);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -33,7 +32,7 @@ class DeletionRing extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < _ticks; i++) {
       final way = Offset.fromDirection(i / _ticks * math.pi * 2 - math.pi / 2);
-      paint.color = i < lit ? Neon.cyan : _idle;
+      paint.color = i < lit ? Neon.cyan : Neon.idle;
       canvas.drawLine(
         center + way * (radius - 9),
         center + way * radius,

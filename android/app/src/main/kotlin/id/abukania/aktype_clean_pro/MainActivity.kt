@@ -51,6 +51,20 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private val charging by lazy { Charging.of(applicationContext) }
     private val preferences by lazy { getSharedPreferences("aktype", Context.MODE_PRIVATE) }
 
+    private val appearance by lazy { Appearance(this) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        appearance.applyTo(this)
+    }
+
+    override fun look(): Look = appearance.look
+
+    override fun saveLook(look: Look) {
+        appearance.look = look
+        appearance.applyTo(this)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         CleanerHostApi.setUp(flutterEngine.dartExecutor.binaryMessenger, this)

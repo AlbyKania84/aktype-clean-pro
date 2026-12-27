@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="follow">#04060C</color>
+    <color name="follow_amoled">#000000</color>
+    <bool name="follow_light">false</bool>
+</resources>

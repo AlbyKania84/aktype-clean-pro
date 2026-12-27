@@ -3,6 +3,7 @@ package id.abukania.aktype_clean_pro
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Bundle
@@ -34,6 +35,7 @@ open class LockActivity : Activity() {
         super.onCreate(saved)
         // LockPanel memberi jarak sendiri dari bilah HP.
         window.setDecorFitsSystemWindows(false)
+        window.setBackgroundDrawable(ColorDrawable(Appearance(this).shade.ink))
         build()
     }
 

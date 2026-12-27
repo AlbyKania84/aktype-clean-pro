@@ -155,7 +155,7 @@ class _GameReportScreenState extends State<GameReportScreen> {
                   value: modeResultText(now.mode, now.scale),
                 ),
               ],
-              const Divider(color: Neon.line, height: 1),
+              Divider(color: Neon.line, height: 1),
               const SizedBox(height: 14),
               if (both == null) ...[
                 Text('Belum ada pembanding', style: text.bodyLarge),
@@ -227,7 +227,7 @@ class _GameReportScreenState extends State<GameReportScreen> {
         ),
       );
       return TableRow(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: Neon.line)),
         ),
         children: [

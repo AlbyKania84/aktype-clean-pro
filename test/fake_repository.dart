@@ -503,6 +503,16 @@ class FakeRepository implements CleanerRepository {
   Future<bool> isReviewApproved() async => reviewed;
   @override
   Future<void> setReviewApproved() async => reviewed = true;
+  Look savedLook = Look(
+    theme: AppTheme.dark,
+    amoledAtNight: false,
+    effect: HoldEffect.collapse,
+  );
+
+  @override
+  Future<Look> appearance() async => savedLook;
+  @override
+  Future<void> saveAppearance(Look look) async => savedLook = look;
   @override
   Future<bool> isWelcomeSeen() async => welcomeSeen;
   @override

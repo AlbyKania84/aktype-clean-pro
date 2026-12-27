@@ -183,7 +183,7 @@ class _FolderScreenState extends State<FolderScreen> {
           children: [
             for (final (index, crumb) in trail.indexed) ...[
               if (index > 0)
-                const Icon(Icons.chevron_right, size: 18, color: Neon.textSoft),
+                Icon(Icons.chevron_right, size: 18, color: Neon.textSoft),
               TextButton(
                 onPressed: index == trail.length - 1 || _working
                     ? null
@@ -265,7 +265,7 @@ class _FolderScreenState extends State<FolderScreen> {
             ),
       bar: NeonBar(value: item.bytes, largest: largest, colors: [color, color]),
       trailing: item.isFolder
-          ? const Icon(Icons.chevron_right, color: Neon.textSoft)
+          ? Icon(Icons.chevron_right, color: Neon.textSoft)
           : const SizedBox(),
       onTap: !item.isFolder
           ? (item.selectable ? toggle : null)

@@ -74,7 +74,7 @@ class _DuplicateCardState extends State<DuplicateCard> {
               padding: const EdgeInsets.only(top: 4),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.warning_amber_rounded,
                     size: 20,
                     color: Neon.orange,
@@ -137,7 +137,7 @@ class _DuplicateCardState extends State<DuplicateCard> {
   Widget _copy(DuplicateCopy copy) {
     final text = Theme.of(context).textTheme;
     final chosen = widget.isChosen(copy);
-    final color = chosen ? Neon.magenta : Neon.line;
+    final color = chosen ? Neon.magenta : Neon.edge;
     final name = copy.path.split('/').last;
     final volume = _volume(copy);
     final preview = _Preview(
@@ -208,9 +208,7 @@ class _DuplicateCardState extends State<DuplicateCard> {
       ],
     );
     return Material(
-      color: chosen
-          ? Color.alphaBlend(Neon.magenta.withValues(alpha: 0.08), Neon.ink)
-          : Neon.ink,
+      color: chosen ? Neon.tint(Neon.magenta, 0.08) : Neon.ink,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: color),
@@ -318,7 +316,7 @@ class _PreviewState extends State<_Preview> {
                   errorBuilder: (_, _, _) => _icon(),
                 ),
                 if (widget.copy.kind == StorageCategory.videos)
-                  const Center(
+                  Center(
                     child: Icon(
                       Icons.play_circle_outline,
                       size: 34,

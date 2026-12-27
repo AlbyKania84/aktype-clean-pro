@@ -54,7 +54,7 @@ class AccessRow extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 60),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(top: BorderSide(color: Neon.line)),
         ),
         child: Row(

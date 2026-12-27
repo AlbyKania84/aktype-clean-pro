@@ -76,7 +76,7 @@ class SelectionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final busy = busyLabel != null;
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Neon.surface,
         border: Border(top: BorderSide(color: Neon.line)),
       ),

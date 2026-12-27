@@ -52,7 +52,7 @@ class HomePanel extends StatelessWidget {
           color: Neon.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Neon.line),
+            side: BorderSide(color: Neon.line),
           ),
           clipBehavior: Clip.antiAlias,
           child: Padding(
@@ -69,7 +69,7 @@ class HomePanel extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-            const ExcludeSemantics(
+            ExcludeSemantics(
               child: Icon(Icons.keyboard_arrow_down, color: Neon.textSoft),
             ),
           ],
@@ -85,10 +85,7 @@ class HomePanel extends StatelessWidget {
     final measured = scan?.cacheMeasured ?? false;
     final chosen = model.selectedPaths.length;
     return LinkRow(
-      leading: const Icon(
-        Icons.cleaning_services_outlined,
-        color: Neon.magenta,
-      ),
+      leading: Icon(Icons.cleaning_services_outlined, color: Neon.magenta),
       title: 'Cache aplikasi',
       detail: [
         measured ? '${scan!.apps.length} aplikasi' : 'Belum terukur',

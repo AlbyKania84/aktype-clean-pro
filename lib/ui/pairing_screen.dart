@@ -142,7 +142,7 @@ class _PairingScreenState extends State<PairingScreen> {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 48),
                       foregroundColor: Neon.text,
-                      side: const BorderSide(color: Neon.magenta),
+                      side: BorderSide(color: Neon.magenta),
                     ),
                     child: Text(
                       model.pathBusy ? 'Menyandingkan…' : 'Sandingkan',

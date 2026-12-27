@@ -128,7 +128,7 @@ class InfoLine extends StatelessWidget {
     child: Container(
       constraints: const BoxConstraints(minHeight: 46),
       padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: Neon.line)),
       ),
       child: Row(
@@ -138,7 +138,7 @@ class InfoLine extends StatelessWidget {
             fit: FlexFit.tight,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 15, color: Neon.textSoft),
+              style: TextStyle(fontSize: 15, color: Neon.textSoft),
             ),
           ),
           const SizedBox(width: 16),

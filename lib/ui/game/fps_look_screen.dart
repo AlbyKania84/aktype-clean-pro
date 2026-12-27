@@ -203,7 +203,7 @@ class _FpsLookScreenState extends State<FpsLookScreen>
           ),
           const SizedBox(height: 14),
         ],
-        const Divider(color: Neon.line, height: 1),
+        Divider(color: Neon.line, height: 1),
         const SizedBox(height: 14),
         Text(
           'Pengaturan di bawah ini berlaku untuk semua game.',
@@ -233,7 +233,7 @@ class _FpsLookScreenState extends State<FpsLookScreen>
           max: 70,
           divisions: 10,
           activeColor: Neon.cyan,
-          inactiveColor: Neon.line,
+          inactiveColor: Neon.edge,
           semanticFormatterCallback: (value) =>
               'Transparansi ${value.round()}%',
           onChanged: (value) =>
@@ -276,7 +276,7 @@ class _FpsLookScreenState extends State<FpsLookScreen>
           value: look.locked,
           onChanged: (on) => _save(_with(look, locked: on)),
         ),
-        const Divider(color: Neon.line, height: 1),
+        Divider(color: Neon.line, height: 1),
         const SizedBox(height: 8),
         TextButton(
           onPressed: () =>

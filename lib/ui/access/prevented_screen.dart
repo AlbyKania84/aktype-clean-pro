@@ -69,7 +69,7 @@ class _PreventedScreenState extends State<PreventedScreen> {
                 detail: '',
                 trailing: TextButton(
                   onPressed: _working ? null : () => _allow(app),
-                  child: const Text(
+                  child: Text(
                     'Izinkan lagi',
                     style: TextStyle(color: Neon.cyan),
                   ),

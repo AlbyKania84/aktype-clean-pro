@@ -17,9 +17,11 @@ class HoldCore extends StatefulWidget {
     required this.plain,
     required this.onProgress,
     required this.onHeld,
-    required this.onConfirm,
-    required this.onRescan,
     required this.builder,
+    this.onConfirm,
+    this.onRescan,
+    this.label = 'Bersihkan',
+    this.purpose = 'membersihkan',
     super.key,
   });
 
@@ -36,9 +38,14 @@ class HoldCore extends StatefulWidget {
   final ValueChanged<double> onProgress;
   final VoidCallback onHeld;
 
+  /// Nama tombolnya untuk pembaca layar, dan kelanjutan "Tahan untuk ...".
+  final String label;
+  final String purpose;
+
   /// Pembaca layar dan papan ketik tidak bisa menahan, jadi ditanya dulu.
-  final VoidCallback onConfirm;
-  final VoidCallback onRescan;
+  /// Tanpa ini efeknya berjalan sendiri sampai penuh.
+  final VoidCallback? onConfirm;
+  final VoidCallback? onRescan;
 
   /// Menerima petunjuk yang sedang tampil dan apakah itu jawaban atas ketukan.
   final Widget Function(BuildContext context, String hint, bool asked) builder;
@@ -110,7 +117,7 @@ class _HoldCoreState extends State<HoldCore>
     // Setelah penuh, jari yang baru dilepas bukan ketukan.
     if (blocked == null && _hold.status != AnimationStatus.forward) return;
     _cancel();
-    _say(blocked ?? 'Tahan 2 detik untuk membersihkan');
+    _say(blocked ?? 'Tahan 2 detik untuk ${widget.purpose}');
   }
 
   void _held() {
@@ -121,7 +128,9 @@ class _HoldCoreState extends State<HoldCore>
 
   void _activate() {
     final blocked = widget.blocked();
-    blocked == null ? widget.onConfirm() : _say(blocked);
+    if (blocked != null) return _say(blocked);
+    final confirm = widget.onConfirm;
+    confirm == null ? _hold.forward() : confirm();
   }
 
   void _say(String text) {
@@ -144,7 +153,7 @@ class _HoldCoreState extends State<HoldCore>
       context,
       answer ??
           (widget.blocked() == null && _hold.isDismissed
-              ? 'Tahan untuk membersihkan'
+              ? 'Tahan untuk ${widget.purpose}'
               : ''),
       answer != null,
     );
@@ -164,12 +173,14 @@ class _HoldCoreState extends State<HoldCore>
               container: true,
               explicitChildNodes: true,
               button: true,
-              label: 'Bersihkan',
-              onTapHint: 'membuka konfirmasi',
+              label: widget.label,
+              onTapHint: widget.onConfirm == null
+                  ? 'memutar efeknya'
+                  : 'membuka konfirmasi',
               onTap: _activate,
               customSemanticsActions: {
                 const CustomSemanticsAction(label: 'Pindai ulang'):
-                    widget.onRescan,
+                    ?widget.onRescan,
               },
               child: FocusableActionDetector(
                 onShowFocusHighlight: (on) => setState(() => _focused = on),

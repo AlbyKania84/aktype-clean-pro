@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/cleaner_repository.dart' show HoldEffect;
 import 'collapse.dart';
 import 'infall.dart';
 
@@ -71,6 +72,9 @@ class CoreMotion {
   double get scan => _scan.value;
   double scanned = 0;
 
+  HoldEffect effect = HoldEffect.collapse;
+  bool get _collapsing => effect == HoldEffect.collapse;
+
   /// Kemajuan menahan Inti, 0 sampai 1.
   double get press => _press.value;
 
@@ -79,31 +83,37 @@ class CoreMotion {
   bool get _bursting => burst > 0 && burst < 1;
 
   /// Seberapa runtuh cincinnya. Ledakan mulai dari 1, jadi tidak ada loncatan.
-  double get squeeze => _bursting
+  double get squeeze => !_collapsing
+      ? 0
+      : _bursting
       ? 1 - const ElasticOutCurve(0.6).transform(burst)
       : Collapse.ease(0, 1, press);
   double get ringScale => 1 - (1 - Collapse.smallest) * squeeze;
   double get labelScale => 1 - 0.26 * squeeze;
 
   /// Gelapnya pusat, dari menahan sampai pembersihan berjalan.
-  double get hole =>
-      math.max(work, _bursting ? 1 - burst : Collapse.ease(0, 1, press));
+  double get hole => math.max(work, _collapsing ? _held : 0);
 
   /// Partikel biasa menyingkir selama ditahan dan kembali setelah ledakan.
-  double get orbit =>
-      1 - 0.8 * (_bursting ? 1 - burst : Collapse.ease(0, 1, press));
+  double get orbit => 1 - (_collapsing ? 0.8 : 0.5) * _held;
+
+  /// Busur dalam memberi tempat bagi ruas yang terkunci.
+  double get innerArc => effect == HoldEffect.waves ? 1 - _held : 1;
+  double get _held => _bursting ? 1 - burst : Collapse.ease(0, 1, press);
 
   /// Cincin sesaat berwarna lega setelah meledak.
   double get glow => _bursting ? 1 - burst : 0;
-  double get shake => _reduced ? 0 : ((press - 0.75) / 0.25).clamp(0.0, 1.0);
+  double get shake =>
+      !_collapsing ? 0 : ((press - 0.75) / 0.25).clamp(0.0, 1.0);
   late final Listenable pressing = Listenable.merge([_press, _burst]);
 
-  /// Tanpa animasi, kemajuannya digambar sebagai cincin biasa.
-  void setPress(double value) => _press.value = _reduced ? 0 : value;
+  /// Kemajuannya digambar sebagai cincin biasa oleh HoldPainter.
+  bool get plain => _reduced || effect == HoldEffect.plain;
+  void setPress(double value) => _press.value = plain ? 0 : value;
 
   /// Dipanggil sebelum kemajuannya kembali ke nol.
   void explode() {
-    if (!_reduced) _burst.forward(from: 0.001);
+    if (!plain) _burst.forward(from: 0.001);
   }
 
   /// Sudut putar busur; bertambah lebih cepat selama menyedot.
@@ -203,7 +213,8 @@ class CoreMotion {
   void _tick(Duration elapsed) {
     final now = _base + elapsed.inMicroseconds / Duration.microsecondsPerSecond;
     _spin +=
-        math.max(0, now - _time.value) * (1 + 2.5 * work + 9 * press * press);
+        math.max(0, now - _time.value) *
+        (1 + 2.5 * work + (_collapsing ? 9 * press * press : 0));
     field.advance(now);
     _time.value = now;
   }

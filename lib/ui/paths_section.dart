@@ -48,7 +48,7 @@ class PathsSection extends StatelessWidget {
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   backgroundColor: Neon.surface,
                   selectedColor: Neon.cyan,
-                  side: const BorderSide(color: Neon.line),
+                  side: BorderSide(color: Neon.edge),
                   labelStyle: text.bodyMedium?.copyWith(
                     color: status.choice == choice ? Neon.ink : Neon.text,
                   ),

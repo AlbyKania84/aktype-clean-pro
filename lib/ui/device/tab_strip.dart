@@ -22,7 +22,7 @@ class TabStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       border: Border(bottom: BorderSide(color: Neon.line)),
     ),
     child: scrolls

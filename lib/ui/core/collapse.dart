@@ -18,7 +18,6 @@ class Collapse {
 
   static const _levels = 4;
   static const _tail = 7;
-  static const _palette = [Neon.magenta, Neon.orange, Neon.violet];
   static final _grains = [
     for (var i = 0; i < count; i++) _Grain(math.Random(i)),
   ];
@@ -58,7 +57,7 @@ class Collapse {
     }
     groups.forEach((key, points) {
       final slot = key ~/ (_levels + 1);
-      final color = _palette[slot ~/ _tail];
+      final color = Neon.particles[slot ~/ _tail];
       canvas.drawRawPoints(
         PointMode.points,
         Float32List.fromList(points),
@@ -99,11 +98,48 @@ class Collapse {
       Float32List.fromList(points),
       _dots(Neon.cyan.withValues(alpha: 0.9 * fade), 4),
     );
-    for (final (delay, color) in [(0.0, Neon.cyan), (0.14, Neon.blue)]) {
+    paintPulse(
+      canvas,
+      burst: burst,
+      colors: [Neon.cyan, Neon.blue],
+      from: smallest,
+      center: center,
+      radius: radius,
+    );
+    final flash = (Neon.light ? 0.4 : 0.75) * math.exp(-burst * burst / 0.02);
+    if (flash < 0.01) return;
+    final rect = Rect.fromCircle(center: center, radius: radius * 2);
+    canvas.drawCircle(
+      center,
+      radius * 2,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Neon.flash.withValues(alpha: flash),
+            Neon.cyan.withValues(alpha: flash * 0.4),
+            Neon.cyan.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.45, 1],
+        ).createShader(rect),
+    );
+  }
+
+  /// Gelombang yang melebar dari cincin dan memudar, satu untuk tiap warna.
+  static void paintPulse(
+    Canvas canvas, {
+    required double burst,
+    required List<Color> colors,
+    required double from,
+    required Offset center,
+    required double radius,
+  }) {
+    if (burst <= 0 || burst >= 1) return;
+    for (final (i, color) in colors.indexed) {
+      final delay = i * 0.14;
       final local = ((burst - delay) / (1 - delay)).clamp(0.0, 1.0);
       if (local == 0) continue;
       final reach =
-          radius * (smallest + 3.2 * (1 - math.pow(1 - local, 2).toDouble()));
+          radius * (from + 3.2 * (1 - math.pow(1 - local, 2).toDouble()));
       final left = 1 - local;
       canvas
         ..drawCircle(
@@ -117,22 +153,6 @@ class Collapse {
           _line(color.withValues(alpha: 0.9 * left), 2.5),
         );
     }
-    final flash = 0.75 * math.exp(-burst * burst / 0.02);
-    if (flash < 0.01) return;
-    final rect = Rect.fromCircle(center: center, radius: radius * 2);
-    canvas.drawCircle(
-      center,
-      radius * 2,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            Neon.text.withValues(alpha: flash),
-            Neon.cyan.withValues(alpha: flash * 0.4),
-            Neon.cyan.withValues(alpha: 0),
-          ],
-          stops: const [0, 0.45, 1],
-        ).createShader(rect),
-    );
   }
 
   static Paint _dots(Color color, double width) => Paint()

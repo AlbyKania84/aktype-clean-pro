@@ -25,7 +25,7 @@ class DetailsScreen extends StatefulWidget {
 
 class _DetailsScreenState extends State<DetailsScreen> {
   static const _previewCount = 6;
-  static const _fileColors = [Neon.violet, Neon.blue];
+  static List<Color> get _fileColors => [Neon.violet, Neon.blue];
 
   bool _showAllApps = false;
 
@@ -81,8 +81,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         if (scan.apps.length > _previewCount) () => _moreApps(scan.apps.length),
       ],
       if (scan.files.isNotEmpty && !model.cacheOnly) ...[
-        if (!widget.filesOnly)
-          () => const Divider(color: Neon.line, height: 24),
+        if (!widget.filesOnly) () => Divider(color: Neon.line, height: 24),
         () => _selectAll(scan.files),
       ],
       for (final kind in kinds)
@@ -220,7 +219,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final files = [for (final folder in folders) ...folder.files];
     final open = _open.contains(kind);
     return [
-      () => const Divider(color: Neon.line, height: 24),
+      () => Divider(color: Neon.line, height: 24),
       () => BreakdownRow(
         leading: _check(files),
         title: title,

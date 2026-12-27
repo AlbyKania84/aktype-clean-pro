@@ -8,6 +8,8 @@ import 'package:aktype_clean_pro/ui/analyzer/duplicates_screen.dart';
 import 'package:aktype_clean_pro/ui/analyzer/overview_screen.dart';
 import 'package:aktype_clean_pro/ui/apps/apps_manager_screen.dart';
 import 'package:aktype_clean_pro/ui/apps/trouble_screen.dart';
+import 'package:aktype_clean_pro/ui/appearance.dart';
+import 'package:aktype_clean_pro/ui/appearance_screen.dart';
 import 'package:aktype_clean_pro/ui/battery/battery_screen.dart';
 import 'package:aktype_clean_pro/ui/cleaner_view_model.dart';
 import 'package:aktype_clean_pro/ui/details_screen.dart';
@@ -45,7 +47,10 @@ typedef _Build = Widget Function(
 );
 
 final Map<String, _Build> _pages = {
-  'Beranda': (_, model) => CoreShell(model: model),
+  'Beranda': (repository, model) =>
+      CoreShell(model: model, appearance: Appearance.of(repository)),
+  'Tampilan': (repository, _) =>
+      AppearanceScreen(appearance: Appearance.of(repository)),
   'Selamat datang': (_, _) => const WelcomeScreen(mode: CleanMode.cacheOnly),
   'Mode': (_, model) => ModeScreen(model: model),
   'Izin': (_, model) => PermissionsScreen(model: model),
@@ -66,7 +71,7 @@ final Map<String, _Build> _pages = {
   'Riwayat': (_, model) => HistoryScreen(model: model),
   'Dukung': (repository, _) => SupportScreen(repository: repository),
   'Tentang': (repository, _) =>
-      AboutScreen(version: '1.14.1', onSupport: () {}, repository: repository),
+      AboutScreen(version: '1.15.0', onSupport: () {}, repository: repository),
   'Analisis': (repository, _) => OverviewScreen(
     repository: repository,
     onPermissions: () async {},
@@ -116,8 +121,18 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       tester.view.devicePixelRatio = 1;
-      for (final (size, top, bottom) in _screens) {
-        for (final scale in const [1.0, 1.3, 2.0]) {
+      addTearDown(() => Neon.use(Palette.dark));
+      // Tata letaknya sama di semua tema, jadi dua tema lain cukup satu ukuran.
+      for (final (palette, screens, scales) in [
+        (Palette.dark, _screens, const [1.0, 1.3, 2.0]),
+        (Palette.light, [_screens[1]], const [1.0, 2.0]),
+        (Palette.amoled, [_screens[1]], const [1.0, 2.0]),
+      ]) {
+        Neon.use(palette);
+        for (final (size, top, bottom, scale) in [
+          for (final (size, top, bottom) in screens)
+            for (final scale in scales) (size, top, bottom, scale),
+        ]) {
           tester.view.physicalSize = size;
           tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
           tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -138,8 +153,15 @@ void main() {
           );
           await run(tester, 800);
           final where =
-              '$name ${size.width.round()}x${size.height.round()} ×$scale';
+              '$name ${palette.brightness.name} ${size.width.round()}x${size.height.round()} ×$scale';
           expect(tester.takeException(), isNull, reason: where);
+          expectReadable(tester, where);
+          if (size.width == 360 && scale == 1) {
+            await shot(
+              tester,
+              'tema/${palette == Palette.amoled ? 'amoled' : palette.brightness.name}/$name',
+            );
+          }
           final lists = find.byWidgetPredicate(
             (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
           );

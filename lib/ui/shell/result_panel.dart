@@ -121,10 +121,7 @@ class ResultPanel extends StatelessWidget {
                     largest: largest,
                     showAfter: showingAfter,
                     onTap: onDetails,
-                    trailing: const Icon(
-                      Icons.chevron_right,
-                      color: Neon.textSoft,
-                    ),
+                    trailing: Icon(Icons.chevron_right, color: Neon.textSoft),
                   ),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -160,7 +157,7 @@ class ResultPanel extends StatelessWidget {
       selectedForegroundColor: Neon.text,
       selectedBackgroundColor: (showingAfter ? Neon.cyan : Neon.magenta)
           .withValues(alpha: 0.18),
-      side: const BorderSide(color: Neon.line),
+      side: BorderSide(color: Neon.edge),
     ),
     segments: const [
       ButtonSegment(value: false, label: Text('Sebelum')),

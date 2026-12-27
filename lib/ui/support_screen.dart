@@ -64,13 +64,7 @@ class SupportScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32).aboveNav(context),
         children: [
-          Center(
-            child: Image.asset(
-              'assets/images/aktype_studio.png',
-              width: 200,
-              semanticLabel: 'Aktype Studio',
-            ),
-          ),
+          Center(child: StudioLogo(width: 200)),
           const SizedBox(height: 28),
           Text(
             'Aplikasi ini gratis. Dukungan bersifat sukarela dan tidak membuka '

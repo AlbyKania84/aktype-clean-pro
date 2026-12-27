@@ -410,7 +410,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     bar: NeonBar(value: bytes, largest: largest, colors: [color, color]),
     trailing: onTap == null
         ? const SizedBox()
-        : const Icon(Icons.chevron_right, color: Neon.textSoft),
+        : Icon(Icons.chevron_right, color: Neon.textSoft),
     onTap: onTap,
   );
 }

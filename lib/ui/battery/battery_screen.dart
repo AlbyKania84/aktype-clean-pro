@@ -442,7 +442,7 @@ class _RunRow extends StatelessWidget {
     return MergeSemantics(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(top: BorderSide(color: Neon.line)),
         ),
         child: Column(
@@ -452,7 +452,7 @@ class _RunRow extends StatelessWidget {
             Text(
               '${run.fromPercent}% ke ${run.toPercent}%, '
               '${run.milliAmpHours} mAh',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: Neon.text,

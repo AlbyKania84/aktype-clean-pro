@@ -4,8 +4,8 @@ import '../../data/cleaner_repository.dart';
 import '../../util/format.dart';
 import '../theme.dart';
 
-const systemColor = Color(0xFF6F7FA3);
-const freeColor = Neon.line;
+Color get systemColor => Neon.system;
+Color get freeColor => Neon.line;
 
 extension CategoryStyle on StorageCategory {
   String get label => switch (this) {
@@ -24,8 +24,8 @@ extension CategoryStyle on StorageCategory {
     StorageCategory.videos => Neon.blue,
     StorageCategory.audio => Neon.orange,
     StorageCategory.documents => Neon.violet,
-    StorageCategory.downloads => const Color(0xFFD4F53C),
-    StorageCategory.other => const Color(0xFFF3C9DC),
+    StorageCategory.downloads => Neon.downloads,
+    StorageCategory.other => Neon.other,
   };
 }
 

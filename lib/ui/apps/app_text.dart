@@ -24,7 +24,7 @@ extension AppRiskStyle on AppRisk {
 
   Color get color => switch (this) {
     AppRisk.safe => Neon.cyan,
-    AppRisk.careful => const Color(0xFFFFD23F),
+    AppRisk.careful => Neon.careful,
     AppRisk.risky => Neon.orange,
     AppRisk.danger => Neon.magenta,
     AppRisk.unknown => Neon.textSoft,

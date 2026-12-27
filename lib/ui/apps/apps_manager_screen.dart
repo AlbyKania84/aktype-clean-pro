@@ -330,7 +330,7 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
   );
 
   static BorderSide _chipSide(bool selected) =>
-      BorderSide(color: selected ? Neon.cyan : Neon.line, width: 1.4);
+      BorderSide(color: selected ? Neon.cyan : Neon.edge, width: 1.4);
 
   Widget _header(int count) {
     final text = Theme.of(context).textTheme;
@@ -439,7 +439,7 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
     final progress = _progress;
     final blocked = !_shellReady || (_installed && widget.cacheOnly());
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Neon.surface,
         border: Border(top: BorderSide(color: Neon.line)),
       ),

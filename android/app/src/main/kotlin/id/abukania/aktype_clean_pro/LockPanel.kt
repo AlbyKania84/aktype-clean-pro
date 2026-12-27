@@ -18,6 +18,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -28,16 +29,9 @@ import kotlin.concurrent.thread
 import kotlin.math.ceil
 import kotlin.math.hypot
 
-private const val INK = 0xFF04060C.toInt()
-private const val TEXT = 0xFFF3F7FF.toInt()
-private const val SOFT = 0xFFC3CDE0.toInt()
-private const val LINE = 0xFF26304A.toInt()
-private const val CYAN = 0xFF1FF2D5.toInt()
-private const val ORANGE = 0xFFFF7A2F.toInt()
-
 /** Sembilan titik. Garisnya hanya terlihat selama digambar. */
 @SuppressLint("ViewConstructor")
-class PatternView(context: Context, private val onDrawn: (List<Int>) -> Unit) : View(context) {
+class PatternView(context: Context, private val shade: Shade, private val onDrawn: (List<Int>) -> Unit) : View(context) {
     private val density = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private var pattern = emptyList<Int>()
@@ -59,7 +53,7 @@ class PatternView(context: Context, private val onDrawn: (List<Int>) -> Unit) : 
     }
 
     override fun onDraw(canvas: Canvas) {
-        paint.color = CYAN
+        paint.color = shade.cyan
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 5 * density
         val path = Path()
@@ -69,7 +63,7 @@ class PatternView(context: Context, private val onDrawn: (List<Int>) -> Unit) : 
         paint.style = Paint.Style.FILL
         for (dot in 0..8) {
             val on = dot in pattern
-            paint.color = if (on) CYAN else if (isEnabled) SOFT else LINE
+            paint.color = if (on) shade.cyan else if (isEnabled) shade.soft else shade.idle
             canvas.drawCircle(x(dot), y(dot), (if (on) 11 else 7) * density, paint)
         }
     }
@@ -132,14 +126,15 @@ class LockPanel(
 ) : ScrollView(context) {
     private val density = resources.displayMetrics.density
     private val main = Handler(Looper.getMainLooper())
-    private val message = label("", 15f, SOFT)
-    private val dots = PatternView(context, ::drawn)
+    private val shade = Appearance(context).shade
+    private val message = label("", 15f, shade.soft)
+    private val dots = PatternView(context, shade, ::drawn)
     private var first: List<Int>? = null
     private var busy = false
     private var back: Any? = null
 
     init {
-        setBackgroundColor(INK)
+        setBackgroundColor(shade.ink)
         isFillViewport = true
         isFocusableInTouchMode = true
         val column = LinearLayout(context).apply {
@@ -152,12 +147,12 @@ class LockPanel(
             val size = (56 * density).toInt()
             column.addView(ImageView(context).apply { setImageDrawable(it) }, LinearLayout.LayoutParams(size, size))
         }
-        column.addView(label(title, 22f, TEXT, heading = true))
+        column.addView(label(title, 22f, shade.text, heading = true))
         column.addView(message)
         column.addView(dots, spaced(16))
-        onFingerprint?.let { column.addView(button("Sidik jari", CYAN, it), spaced(16)) }
-        forgot?.let { (text, act) -> column.addView(button(text, SOFT) { act(); noticeRefusal() }, spaced(8)) }
-        column.addView(button(if (creating) "Batal" else "Keluar", SOFT, ::leave), spaced(8))
+        onFingerprint?.let { column.addView(button("Sidik jari", shade.cyan, it), spaced(16)) }
+        forgot?.let { (text, act) -> column.addView(button(text, shade.soft) { act(); noticeRefusal() }, spaced(8)) }
+        column.addView(button(if (creating) "Batal" else "Keluar", shade.soft, ::leave), spaced(8))
         addView(column)
         say(if (creating) "Gambar pola baru, minimal 4 titik" else "Gambar pola Anda")
         if (!creating) countDown()
@@ -189,7 +184,7 @@ class LockPanel(
         setPadding(side, (10 * density).toInt(), side, (10 * density).toInt())
         background = GradientDrawable().apply {
             cornerRadius = 14 * density
-            setStroke((1.4f * density).toInt().coerceAtLeast(1), if (color == CYAN) CYAN else LINE)
+            setStroke((1.4f * density).toInt().coerceAtLeast(1), if (color == shade.cyan) color else shade.edge)
         }
         isClickable = true
         isFocusable = true
@@ -215,7 +210,7 @@ class LockPanel(
 
     fun say(text: String, wrong: Boolean = false) {
         message.text = text
-        message.setTextColor(if (wrong) ORANGE else SOFT)
+        message.setTextColor(if (wrong) shade.orange else shade.soft)
     }
 
     private fun drawn(pattern: List<Int>) {
@@ -291,6 +286,8 @@ class LockPanel(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        val dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        windowInsetsController?.setSystemBarsAppearance(if (shade.light) dark else 0, dark)
         requestFocus()
         if (!creating) countDown()
         if (Build.VERSION.SDK_INT >= 33) {

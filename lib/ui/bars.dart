@@ -9,14 +9,14 @@ class NeonBar extends StatelessWidget {
   const NeonBar({
     required this.value,
     required this.largest,
-    this.colors = const [Neon.magenta, Neon.orange],
+    this.colors,
     this.height = 6,
     super.key,
   });
 
   final int value;
   final int largest;
-  final List<Color> colors;
+  final List<Color>? colors;
   final double height;
 
   @override
@@ -25,8 +25,8 @@ class NeonBar extends StatelessWidget {
     painter: _BarPainter(
       fill: largest <= 0 ? 0 : (value / largest).clamp(0.0, 1.0),
       split: 1,
-      colors: colors,
-      rest: colors.last,
+      colors: colors ?? [Neon.magenta, Neon.orange],
+      rest: (colors ?? [Neon.orange]).last,
     ),
   );
 }
@@ -62,7 +62,7 @@ class ChangeBar extends StatelessWidget {
         painter: _BarPainter(
           fill: largest <= 0 ? 0 : (total / largest).clamp(0.0, 1.0),
           split: split,
-          colors: const [Neon.cyan, Neon.cyan],
+          colors: [Neon.cyan, Neon.cyan],
           rest: Neon.magenta,
         ),
       ),
@@ -211,7 +211,7 @@ class BreakdownRow extends StatelessWidget {
                         : AnimatedRotation(
                             turns: expanded! ? 0.5 : 0,
                             duration: const Duration(milliseconds: 180),
-                            child: const Icon(
+                            child: Icon(
                               Icons.expand_more,
                               color: Neon.textSoft,
                             ),

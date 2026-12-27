@@ -128,12 +128,10 @@ class GameChip extends StatelessWidget {
     selected: selected,
     enabled: onTap != null,
     child: Material(
-      color: selected
-          ? Color.alphaBlend(Neon.violet.withValues(alpha: 0.18), Neon.ink)
-          : Neon.surface,
+      color: selected ? Neon.tint(Neon.violet, 0.18) : Neon.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: selected ? Neon.violet : Neon.line, width: 1.5),
+        side: BorderSide(color: selected ? Neon.violet : Neon.edge, width: 1.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -176,7 +174,7 @@ class GameSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       border: Border(top: BorderSide(color: Neon.line)),
     ),
     child: SwitchListTile(
@@ -223,7 +221,7 @@ class FpsLookRow extends StatelessWidget {
                 : 'Menunggu izin',
           ),
         ),
-        const Icon(Icons.chevron_right, color: Neon.textSoft),
+        Icon(Icons.chevron_right, color: Neon.textSoft),
       ],
     ),
   );

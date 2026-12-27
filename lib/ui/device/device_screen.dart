@@ -197,7 +197,7 @@ class _DeviceScreenState extends State<DeviceScreen>
   List<Widget> _head(String title, String detail) => [
     Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         color: Neon.text,
         fontFamily: Neon.display,
         fontSize: 34,
@@ -509,14 +509,14 @@ class _CoreBars extends StatelessWidget {
                   ),
                   child: Text(
                     '${group.cores.length} ${group.name.toLowerCase()}',
-                    style: const TextStyle(fontSize: 13, color: Neon.textSoft),
+                    style: TextStyle(fontSize: 13, color: Neon.textSoft),
                   ),
                 ),
               ),
           ],
         ),
         const SizedBox(height: 4),
-        const Align(
+        Align(
           alignment: Alignment.centerLeft,
           child: Text(
             'Kecepatan sekarang dalam GHz. Tanda - berarti inti sedang mati '
@@ -572,7 +572,7 @@ class _CoreBars extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Text(
             speed == null ? '-' : decimal(speed / 1e6, 1),
-            style: const TextStyle(
+            style: TextStyle(
               color: Neon.text,
               fontFamily: Neon.display,
               fontSize: 14,
@@ -604,13 +604,13 @@ class _Bar extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(
-              color: const Color(0xFF1A2236),
+              color: Neon.track,
               borderRadius: BorderRadius.circular(6),
             ),
             child: FractionallySizedBox(
               widthFactor: fraction.clamp(0, 1),
               heightFactor: 1,
-              child: const DecoratedBox(
+              child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: Neon.cyan,
                   borderRadius: BorderRadius.horizontal(

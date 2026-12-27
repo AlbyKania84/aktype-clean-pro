@@ -106,7 +106,7 @@ class _ModeScreenState extends State<ModeScreen> {
         color: Neon.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: chosen ? color : Neon.line, width: 1.6),
+          side: BorderSide(color: chosen ? color : Neon.edge, width: 1.6),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

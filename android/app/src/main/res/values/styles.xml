@@ -10,4 +10,24 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:enforceNavigationBarContrast">false</item>
     </style>
+    <style name="LaunchAmoled" parent="LaunchTheme">
+        <item name="android:windowBackground">@color/amoled</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="LaunchLight" parent="LaunchTheme">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="LaunchPhone" parent="LaunchTheme">
+        <item name="android:windowBackground">@color/follow</item>
+        <item name="android:windowLightStatusBar">@bool/follow_light</item>
+        <item name="android:windowLightNavigationBar">@bool/follow_light</item>
+    </style>
+    <style name="LaunchPhoneAmoled" parent="LaunchTheme">
+        <item name="android:windowBackground">@color/follow_amoled</item>
+        <item name="android:windowLightStatusBar">@bool/follow_light</item>
+        <item name="android:windowLightNavigationBar">@bool/follow_light</item>
+    </style>
 </resources>

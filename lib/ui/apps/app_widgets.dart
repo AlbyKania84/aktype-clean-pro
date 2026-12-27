@@ -57,7 +57,7 @@ class _AppIconState extends State<AppIcon> {
       child: FutureBuilder(
         future: _image,
         builder: (context, found) => found.data == null
-            ? Icon(Icons.android, color: Neon.line, size: widget.size * 0.8)
+            ? Icon(Icons.android, color: Neon.edge, size: widget.size * 0.8)
             : Image.memory(found.data!, gaplessPlayback: true),
       ),
     ),
@@ -92,7 +92,7 @@ class AppRow extends StatelessWidget {
           width: 48,
           height: 48,
           child: app.locked != null && app.installed
-              ? const Tooltip(
+              ? Tooltip(
                   message: 'Tidak bisa dihapus',
                   child: Icon(Icons.lock_outline, color: Neon.textSoft),
                 )
@@ -132,7 +132,7 @@ class AppRow extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(formatBytes(size), style: text.bodyLarge),
                   ],
-                  const Icon(Icons.chevron_right, color: Neon.textSoft),
+                  Icon(Icons.chevron_right, color: Neon.textSoft),
                 ],
               ),
             ),

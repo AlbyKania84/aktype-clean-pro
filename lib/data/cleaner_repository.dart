@@ -18,6 +18,8 @@ abstract interface class CleanerRepository {
   Future<PermissionStatus> permissions();
   Future<bool> isReviewApproved();
   Future<void> setReviewApproved();
+  Future<Look> appearance();
+  Future<void> saveAppearance(Look look);
   Future<bool> isWelcomeSeen();
   Future<void> setWelcomeSeen();
   Future<CleanMode> cleanMode();
@@ -166,6 +168,10 @@ class AndroidCleanerRepository implements CleanerRepository {
   Future<bool> isReviewApproved() => _guard(_api.isReviewApproved);
   @override
   Future<void> setReviewApproved() => _guard(_api.setReviewApproved);
+  @override
+  Future<Look> appearance() => _guard(_api.look);
+  @override
+  Future<void> saveAppearance(Look look) => _guard(() => _api.saveLook(look));
   @override
   Future<bool> isWelcomeSeen() => _guard(_api.isWelcomeSeen);
   @override

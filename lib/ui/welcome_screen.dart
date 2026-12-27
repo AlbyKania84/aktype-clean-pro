@@ -31,9 +31,9 @@ class WelcomeScreen extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 28),
-                  Text('Tombol Bersihkan menghapus', style: text.titleMedium),
+                  Text('Pembersihan menghapus', style: text.titleMedium),
                   const SizedBox(height: 10),
-                  const _Point(
+                  _Point(
                     icon: Icons.cleaning_services_outlined,
                     color: Neon.magenta,
                     title: 'Cache aplikasi',
@@ -43,7 +43,7 @@ class WelcomeScreen extends StatelessWidget {
                         'lambat.',
                   ),
                   if (mode == CleanMode.full)
-                    const _Point(
+                    _Point(
                       icon: Icons.check_box_outlined,
                       color: Neon.magenta,
                       title: 'File sisa yang Anda centang',
@@ -53,10 +53,7 @@ class WelcomeScreen extends StatelessWidget {
                           'dicopot beserta seluruh isinya.',
                     ),
                   const SizedBox(height: 18),
-                  Text(
-                    'Tombol Bersihkan tidak menyentuh',
-                    style: text.titleMedium,
-                  ),
+                  Text('Pembersihan tidak menyentuh', style: text.titleMedium),
                   const SizedBox(height: 10),
                   for (final title in const [
                     'Foto, video, dan dokumen',

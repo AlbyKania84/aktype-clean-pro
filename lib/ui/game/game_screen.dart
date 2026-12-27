@@ -303,7 +303,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Widget _empty(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
     children: [
-      const Icon(Icons.sports_esports_outlined, size: 64, color: Neon.violet),
+      Icon(Icons.sports_esports_outlined, size: 64, color: Neon.violet),
       const SizedBox(height: 16),
       Text(
         'Belum ada game',
@@ -438,7 +438,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                           overflow: TextOverflow.ellipsis,
                           textScaler: MediaQuery.textScalerOf(context)
                               .clamp(maxScaleFactor: 1.2),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: Neon.display,
                             fontSize: 24,
                             fontWeight: FontWeight.w700,

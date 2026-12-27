@@ -9,16 +9,19 @@ class NeonButton extends StatelessWidget {
   const NeonButton({
     required this.label,
     required this.onPressed,
-    this.color = Neon.magenta,
+    this.color,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
-  final Color color;
+
+  /// Magenta bila tidak disebut.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? Neon.magenta;
     final enabled = onPressed != null;
     final shown = enabled ? color : Neon.line;
     return DecoratedBox(
@@ -26,7 +29,10 @@ class NeonButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           if (enabled)
-            BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 24),
+            BoxShadow(
+              color: color.withValues(alpha: Neon.light ? 0.16 : 0.35),
+              blurRadius: Neon.amoled ? 8 : 24,
+            ),
         ],
       ),
       child: OutlinedButton(
@@ -34,10 +40,7 @@ class NeonButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(58),
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          backgroundColor: Color.alphaBlend(
-            shown.withValues(alpha: 0.12),
-            Neon.ink,
-          ),
+          backgroundColor: Neon.tint(shown, 0.12),
           foregroundColor: Neon.text,
           disabledForegroundColor: Neon.textSoft,
           side: BorderSide(color: shown, width: 1.6),
@@ -95,7 +98,7 @@ class LinkRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Text(value, style: text.titleMedium),
-            const Icon(Icons.chevron_right, color: Neon.textSoft),
+            Icon(Icons.chevron_right, color: Neon.textSoft),
           ],
         ),
       ),
@@ -114,8 +117,11 @@ class Notice extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium;
     return Material(
-      color: Color.alphaBlend(Neon.orange.withValues(alpha: 0.10), Neon.ink),
-      borderRadius: BorderRadius.circular(12),
+      color: Neon.tint(Neon.orange, 0.10),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: Neon.amoled ? BorderSide(color: Neon.orange) : BorderSide.none,
+      ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
@@ -149,4 +155,27 @@ class Notice extends StatelessWidget {
 extension AboveNavigation on EdgeInsets {
   EdgeInsets aboveNav(BuildContext context) =>
       copyWith(bottom: bottom + MediaQuery.paddingOf(context).bottom);
+}
+
+/// Logo Aktype Studio. Tulisannya putih, jadi di tema Terang diberi alas gelap.
+class StudioLogo extends StatelessWidget {
+  const StudioLogo({required this.width, super.key});
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final logo = Image.asset(
+      'assets/images/aktype_studio.png',
+      width: width,
+      semanticLabel: 'Aktype Studio',
+    );
+    if (!Neon.light) return logo;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Palette.dark.ink,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(padding: const EdgeInsets.all(12), child: logo),
+    );
+  }
 }

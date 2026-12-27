@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:aktype_clean_pro/main.dart';
 import 'package:aktype_clean_pro/ui/shell/hold_core.dart';
+import 'package:aktype_clean_pro/ui/theme.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,4 +76,29 @@ Future<void> loadFonts() async {
   await load('Manrope', 'assets/fonts/Manrope.ttf');
   final icons = File('build/unit_test_assets/fonts/MaterialIcons-Regular.otf');
   if (icons.existsSync()) await load('MaterialIcons', icons.path);
+}
+
+double contrast(Color a, Color b) {
+  final first = a.computeLuminance() + 0.05;
+  final second = b.computeLuminance() + 0.05;
+  return math.max(first, second) / math.min(first, second);
+}
+
+/// Semua tulisan dan ikon yang tampil punya warna, dan terbaca di latar tema.
+/// Yang berwarna latar berada di atas tombol berwarna.
+void expectReadable(WidgetTester tester, String where) {
+  for (final label in tester.widgetList<RichText>(find.byType(RichText))) {
+    final words = label.text.toPlainText().trim();
+    if (words.isEmpty) continue;
+    final color = label.text.style?.color;
+    expect(color, isNotNull, reason: '$where: "$words" tanpa warna');
+    if (color == Neon.ink) continue;
+    // Gambar pengganti ikon aplikasi, sengaja redup di tema Gelap.
+    if (color == Palette.dark.edge) continue;
+    expect(
+      contrast(color!, Neon.ink),
+      greaterThanOrEqualTo(3),
+      reason: '$where: "$words" $color',
+    );
+  }
 }
