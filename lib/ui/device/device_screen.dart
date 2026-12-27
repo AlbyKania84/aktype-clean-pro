@@ -499,7 +499,9 @@ class _CoreBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = groups.map((g) => g.maxKhz ?? 0).fold(0, (a, b) => a > b ? a : b);
+    final top = groups
+        .map((g) => g.maxKhz ?? 0)
+        .fold(0, (a, b) => a > b ? a : b);
     return Column(
       children: [
         Row(

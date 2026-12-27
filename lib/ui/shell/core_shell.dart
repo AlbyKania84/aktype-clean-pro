@@ -13,6 +13,7 @@ import '../core/core_motion.dart';
 import '../core/core_painter.dart';
 import '../details_screen.dart';
 import '../device/device_screen.dart';
+import '../game/game_screen.dart';
 import '../history_screen.dart';
 import '../history_text.dart';
 import '../mode_screen.dart';
@@ -220,6 +221,15 @@ class _CoreShellState extends State<CoreShell>
     ).push<void>(MaterialPageRoute(builder: (_) => ModeScreen(model: _model)));
     _followScan();
   }
+
+  Future<void> _openGames() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => GameScreen(
+        repository: _model.repository,
+        onPermissions: _openPermissions,
+      ),
+    ),
+  );
 
   Future<void> _openDevice() => Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -478,6 +488,13 @@ class _CoreShellState extends State<CoreShell>
         title: 'Info HP',
         detail: 'CPU, RAM, baterai, dan layar',
         onTap: _openDevice,
+      ),
+      Feature(
+        icon: Icons.sports_esports_outlined,
+        color: Neon.violet,
+        title: 'Mode Gaming',
+        detail: 'Siapkan HP dan ukur FPS',
+        onTap: _openGames,
       ),
       Feature(
         icon: Icons.history,

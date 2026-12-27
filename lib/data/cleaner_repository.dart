@@ -78,6 +78,30 @@ abstract interface class CleanerRepository {
 
   /// Sensor menyala selama didengarkan.
   Stream<SensorLive> sensors();
+
+  Future<GameOverview> gameOverview();
+  Future<List<GameApp>> gameChoices();
+  Future<void> setGame(String packageName, bool selected);
+
+  /// Mengembalikan setelan yang berlaku setelah disimpan.
+  Future<GameSettings> saveGameSettings(
+    String packageName,
+    GameSettings settings,
+  );
+  Future<List<GameApp>> keptApps();
+  Future<void> setKept(String packageName, bool kept);
+  Future<GameCheck> gameCheck(String packageName);
+
+  /// Null bila mulai. [withMode] salah hanya mengukur, tanpa mengubah HP.
+  Future<String?> startGame(String packageName, {required bool withMode});
+  Future<bool> openGame();
+  Future<void> endGame();
+  Future<GameReports> gameReports(String packageName);
+  Future<void> openOverlaySettings();
+  Future<String?> retryGameRestore();
+
+  /// Keadaan sekarang dikirim segera setelah didengarkan.
+  Stream<GameStatus> gameStatus();
 }
 
 class AndroidCleanerRepository implements CleanerRepository {
@@ -228,6 +252,42 @@ class AndroidCleanerRepository implements CleanerRepository {
   Future<int> uptimeMs() => _guard(_api.uptimeMs);
   @override
   Stream<SensorLive> sensors() => _api.sensors();
+  @override
+  Future<GameOverview> gameOverview() => _guard(_api.gameOverview);
+  @override
+  Future<List<GameApp>> gameChoices() => _guard(_api.gameChoices);
+  @override
+  Future<void> setGame(String packageName, bool selected) =>
+      _guard(() => _api.setGame(packageName, selected));
+  @override
+  Future<GameSettings> saveGameSettings(
+    String packageName,
+    GameSettings settings,
+  ) => _guard(() => _api.saveGameSettings(packageName, settings));
+  @override
+  Future<List<GameApp>> keptApps() => _guard(_api.keptApps);
+  @override
+  Future<void> setKept(String packageName, bool kept) =>
+      _guard(() => _api.setKept(packageName, kept));
+  @override
+  Future<GameCheck> gameCheck(String packageName) =>
+      _guard(() => _api.gameCheck(packageName));
+  @override
+  Future<String?> startGame(String packageName, {required bool withMode}) =>
+      _guard(() => _api.startGame(packageName, withMode));
+  @override
+  Future<bool> openGame() => _guard(_api.openGame);
+  @override
+  Future<void> endGame() => _guard(_api.endGame);
+  @override
+  Future<GameReports> gameReports(String packageName) =>
+      _guard(() => _api.gameReports(packageName));
+  @override
+  Future<void> openOverlaySettings() => _guard(_api.openOverlaySettings);
+  @override
+  Future<String?> retryGameRestore() => _guard(_api.retryGameRestore);
+  @override
+  Stream<GameStatus> gameStatus() => _api.gameStatus();
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {

@@ -15,6 +15,7 @@ const _features = [
   'File duplikat',
   'Analisis penyimpanan',
   'Info HP',
+  'Mode Gaming',
   'Riwayat',
   'Mode pembersihan',
   'Hasil terakhir',

@@ -119,6 +119,50 @@ DeviceDetails pocoM5s() => DeviceDetails(
   rootDetected: false,
 );
 
+GameApp gameApp(
+  String label,
+  String packageName, {
+  bool isGame = false,
+  bool selected = false,
+  bool fixed = false,
+}) => GameApp(
+  packageName: packageName,
+  label: label,
+  isGame: isGame,
+  selected: selected || fixed,
+  fixed: fixed,
+);
+
+GameReport gameReport({
+  String packageName = 'g.Mobile Legends',
+  bool withMode = true,
+  double? average = 57,
+  List<double?>? fps,
+  bool interrupted = false,
+  int? notifications = 6,
+}) => GameReport(
+  packageName: packageName,
+  withMode: withMode,
+  startedMs: DateTime.now().millisecondsSinceEpoch,
+  playedMs: 42 * 60000,
+  interrupted: interrupted,
+  averageFps: average,
+  lowestFps: average == null ? null : 46,
+  fps:
+      fps ??
+      [for (var i = 0; i < 42; i++) i == 34 ? 46 : 55 + (i * 7 % 5).toDouble()],
+  pointMs: 60000,
+  startTenthsCelsius: 340,
+  endTenthsCelsius: 412,
+  batteryUsed: 11,
+  notifications: notifications,
+  closedApps: withMode ? 14 : null,
+  mode: withMode ? GameModeResult.applied : null,
+  scale: withMode ? 80 : null,
+  ramBefore: withMode ? 1900000000 : null,
+  ramAfter: withMode ? 2600000000 : null,
+);
+
 class FakeRepository implements CleanerRepository {
   FakeRepository({
     this.reviewed = false,
@@ -202,6 +246,129 @@ class FakeRepository implements CleanerRepository {
   @override
   Future<DisplayLive> displayLive() async =>
       DisplayLive(refreshRate: 60.0001, brightness: 118, brightnessMax: 255);
+  // Mode Gaming. Kategori awal ditentukan di sisi Android, jadi di sini apa adanya.
+  final gameSettings = <String, GameSettings>{};
+  final gameApps = <GameApp>[];
+  final kept = <GameApp>[
+    gameApp('Telepon', 'a.telepon', fixed: true),
+    gameApp('WhatsApp', 'com.whatsapp', selected: true),
+  ];
+  final reports = <String, GameReports>{};
+  final gameCalls = <String>[];
+  final gameEvents = StreamController<GameStatus>.broadcast(sync: true);
+  GameStatus gameNow = GameStatus(phase: GamePhase.idle, withMode: true);
+  GameCheck check = GameCheck(
+    backgroundApps: 14,
+    performance: false,
+    freeRam: 1900000000,
+  );
+  bool usageForGames = true;
+  bool overlayAllowed = false;
+  String? restoreProblem;
+  String? startProblem;
+
+  void addGame(String label, GameCategory category, {int scale = 100}) {
+    gameApps.add(gameApp(label, 'g.$label', isGame: true, selected: true));
+    gameSettings['g.$label'] = GameSettings(
+      category: category,
+      categoryChosen: false,
+      scale: scale,
+      scaleChosen: false,
+      closeApps: true,
+      performance: true,
+      saverOff: true,
+      overlay: false,
+    );
+  }
+
+  void emitGame(GameStatus status) {
+    gameNow = status;
+    gameEvents.add(status);
+  }
+
+  @override
+  Future<GameOverview> gameOverview() async => GameOverview(
+    games: [
+      for (final app in gameApps.where((a) => a.selected))
+        GameEntry(
+          packageName: app.packageName,
+          label: app.label,
+          settings: gameSettings[app.packageName]!,
+          lastPlayedMs:
+              (reports[app.packageName]?.withMode ??
+                      reports[app.packageName]?.withoutMode)
+                  ?.startedMs,
+        ),
+    ],
+    usageAccess: usageForGames,
+    shellReady: shizuku,
+    overlayAllowed: overlayAllowed,
+    restoreProblem: restoreProblem,
+  );
+  @override
+  Future<List<GameApp>> gameChoices() async => gameApps;
+  @override
+  Future<void> setGame(String packageName, bool selected) async {
+    gameApps.firstWhere((a) => a.packageName == packageName).selected =
+        selected;
+    gameSettings[packageName] ??= GameSettings(
+      category: GameCategory.none,
+      categoryChosen: false,
+      scale: 100,
+      scaleChosen: false,
+      closeApps: true,
+      performance: true,
+      saverOff: true,
+      overlay: false,
+    );
+  }
+
+  @override
+  Future<GameSettings> saveGameSettings(
+    String packageName,
+    GameSettings settings,
+  ) async => gameSettings[packageName] = settings;
+  @override
+  Future<List<GameApp>> keptApps() async => kept;
+  @override
+  Future<void> setKept(String packageName, bool selected) async =>
+      kept.firstWhere((a) => a.packageName == packageName).selected = selected;
+  @override
+  Future<GameCheck> gameCheck(String packageName) async => check;
+  @override
+  Future<String?> startGame(
+    String packageName, {
+    required bool withMode,
+  }) async {
+    gameCalls.add('mulai $packageName $withMode');
+    return startProblem;
+  }
+
+  @override
+  Future<bool> openGame() async {
+    gameCalls.add('buka');
+    return true;
+  }
+
+  @override
+  Future<void> endGame() async => gameCalls.add('selesai');
+  @override
+  Future<GameReports> gameReports(String packageName) async =>
+      reports[packageName] ?? GameReports();
+  @override
+  Future<void> openOverlaySettings() async => gameCalls.add('izin tampil');
+  @override
+  Future<String?> retryGameRestore() async {
+    gameCalls.add('kembalikan');
+    return restoreProblem = null;
+  }
+
+  @override
+  Stream<GameStatus> gameStatus() async* {
+    yield gameNow;
+    yield* gameEvents.stream;
+  }
+
   @override
   Future<int> uptimeMs() async => (2 * 24 + 4) * 3600 * 1000 + 59000;
   @override
