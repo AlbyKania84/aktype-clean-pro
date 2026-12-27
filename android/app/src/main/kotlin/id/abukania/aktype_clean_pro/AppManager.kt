@@ -1,19 +1,12 @@
 package id.abukania.aktype_clean_pro
 
-import android.app.admin.DevicePolicyManager
 import android.app.usage.StorageStatsManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.net.Uri
 import android.os.Process
-import android.provider.Settings
-import android.provider.Telephony
-import android.telecom.TelecomManager
-import android.webkit.WebView
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -33,7 +26,7 @@ class AppManager(
 ) : AppDevice {
     private val packages = context.packageManager
     private val stats = context.getSystemService(StorageStatsManager::class.java)
-    private val shizuku = paths.shizuku
+    private val inUse = PhoneRoles(context, paths.shizuku)
     private val list by lazy {
         val text = runCatching {
             context.resources.openRawResource(R.raw.uad_lists).bufferedReader().use { it.readText() }
@@ -49,7 +42,7 @@ class AppManager(
     override fun facts(packageName: String): AppFacts? {
         val installed = info(packageName, 0)
         val app = installed ?: info(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES) ?: return null
-        return facts(app, installed != null, roles())
+        return facts(app, installed != null, inUse.read())
     }
 
     override fun label(packageName: String): String = AppReading.name(packageName) {
@@ -61,7 +54,7 @@ class AppManager(
     suspend fun restore(packages: List<String>) = changer.restore(packages)
 
     suspend fun apps(): ManagedApps = withContext(Dispatchers.IO) {
-        val roles = roles()
+        val roles = inUse.read()
         // Tanpa MATCH_UNINSTALLED_PACKAGES, Android sendiri yang menentukan mana yang terpasang.
         // Tanda FLAG_INSTALLED tidak dipakai karena bisa keliru pada paket yang sudah dihapus.
         val present = packages.getInstalledApplications(0)
@@ -154,54 +147,6 @@ class AppManager(
     private fun facts(app: ApplicationInfo, installed: Boolean, roles: Roles) = AppFacts(
         app.packageName, installed, app.isSystem, app.uid, roles.reasons[app.packageName], roles.incomplete,
     )
-
-    /** [incomplete] benar bila sebagian peran gagal dibaca, sehingga semua perlu persetujuan sendiri. */
-    private class Roles(val reasons: Map<String, String>, val incomplete: Boolean)
-
-    /** Aplikasi yang sedang dipakai Android, dengan alasannya. */
-    private fun roles(): Roles {
-        val reasons = HashMap<String, String>()
-        var incomplete = false
-        fun add(reason: String, find: () -> List<String?>) {
-            try {
-                find().filterNotNull().filter { it.isNotEmpty() }.forEach { reasons.putIfAbsent(it, reason) }
-            } catch (_: Exception) {
-                incomplete = true
-            }
-        }
-        fun handler(intent: Intent) =
-            listOf(packages.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName)
-
-        reasons[context.packageName] = "Aplikasi ini sendiri"
-        add("Dipakai sebagai jalur aplikasi ini") {
-            if (shizuku.isConfigured) listOf(ShizukuGateway.MANAGER_PACKAGE) else emptyList()
-        }
-        add("Peluncur (layar utama) yang sedang dipakai") {
-            handler(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
-        }
-        add("Keyboard yang sedang dipakai") {
-            val keyboard = Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
-            listOf(keyboard?.substringBefore('/'))
-        }
-        add("WebView yang sedang dipakai") { listOf(WebView.getCurrentWebViewPackage()?.packageName) }
-        add("Aplikasi telepon bawaan") {
-            listOf(context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage)
-        }
-        add("Aplikasi SMS bawaan") { listOf(Telephony.Sms.getDefaultSmsPackage(context)) }
-        add("Pemasang aplikasi") {
-            handler(
-                Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(Uri.parse("content://paket/a.apk"), "application/vnd.android.package-archive"),
-            )
-        }
-        add("Admin perangkat yang aktif") {
-            context.getSystemService(DevicePolicyManager::class.java)?.activeAdmins.orEmpty().map { it?.packageName }
-        }
-        add("Modul inti Android") { packages.getInstalledModules(0).map { it?.packageName } }
-        return Roles(reasons, incomplete)
-    }
-
-    private val ApplicationInfo.isSystem get() = flags and ApplicationInfo.FLAG_SYSTEM != 0
 
     private companion object {
         const val ICON_PX = 108

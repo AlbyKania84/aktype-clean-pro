@@ -201,8 +201,9 @@ class GameSession(
             last = now
             ticks++
             if (!phone.isInFront(packageName)) {
+                // Sekali saat game ditinggalkan, supaya angka di pojok layar ikut hilang.
+                if (away == 0L) show(status.copy(fps = null))
                 away += passed
-                if (status.fps != null) show(status.copy(fps = null))
                 // Sambungan ADB ditutup sendiri bila lama tidak dipakai.
                 if (ticks % KEEP_EVERY == 0) frames(packageName)
                 continue

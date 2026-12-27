@@ -44,12 +44,14 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private val volumes by lazy { Volumes(applicationContext) { volumeSink?.success(true) } }
     private val outside = OutsideOpener(this) { volumes.list() }
     private val device by lazy { DeviceInfo(applicationContext, paths) }
+    private val gaming by lazy { Gaming.of(applicationContext) }
     private val preferences by lazy { getSharedPreferences("aktype", Context.MODE_PRIVATE) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         CleanerHostApi.setUp(flutterEngine.dartExecutor.binaryMessenger, this)
         volumes.watch()
+        gaming.recoverAtStart()
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -197,7 +199,7 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     }
 
     override fun onDestroy() {
-        if (isFinishing) paths.release()
+        if (isFinishing && !gaming.releaseWhenDone()) paths.release()
         super.onDestroy()
     }
 
@@ -285,21 +287,53 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
         throw FlutterError("jalur", e.message ?: "Sambungan gagal")
     }
 
-    // GAME-SEMENTARA
-    override suspend fun gameOverview(): GameOverview = TODO()
-    override suspend fun gameChoices(): List<GameApp> = TODO()
-    override fun setGame(packageName: String, selected: Boolean): Unit = TODO()
-    override fun saveGameSettings(packageName: String, settings: GameSettings): GameSettings = TODO()
-    override suspend fun keptApps(): List<GameApp> = TODO()
-    override fun setKept(packageName: String, kept: Boolean): Unit = TODO()
-    override suspend fun gameCheck(packageName: String): GameCheck = TODO()
-    override suspend fun startGame(packageName: String, withMode: Boolean): String? = TODO()
-    override fun openGame(): Boolean = TODO()
-    override fun endGame(): Unit = TODO()
-    override suspend fun gameReports(packageName: String): GameReports = TODO()
-    override fun openOverlaySettings(): Unit = TODO()
-    override suspend fun retryGameRestore(): String? = TODO()
-    override fun gameStatus(sink: CleanerApiPigeonEventSink<GameStatus>): AutoCloseable = TODO()
+    override suspend fun gameOverview(): GameOverview = withContext(Dispatchers.IO) { gaming.overview() }
+
+    override suspend fun gameChoices(): List<GameApp> = withContext(Dispatchers.IO) { gaming.choices() }
+
+    override fun setGame(packageName: String, selected: Boolean) = gaming.store.setGame(packageName, selected)
+
+    override fun saveGameSettings(packageName: String, settings: GameSettings): GameSettings =
+        gaming.store.save(packageName, settings)
+
+    override suspend fun keptApps(): List<GameApp> = withContext(Dispatchers.IO) { gaming.keptApps() }
+
+    override fun setKept(packageName: String, kept: Boolean) = gaming.store.setKept(packageName, kept)
+
+    override suspend fun gameCheck(packageName: String): GameCheck = gaming.check(packageName)
+
+    override suspend fun startGame(packageName: String, withMode: Boolean): String? {
+        gaming.obstacle()?.let { return it }
+        // Tanpa izin notifikasi sesi tetap jalan; Selesai main masih ada di aplikasi.
+        notificationsAllowed()
+        return gaming.start(this, packageName, withMode)
+    }
+
+    override fun openGame(): Boolean {
+        val name = gaming.status.packageName ?: return false
+        return try {
+            startActivity(packageManager.getLaunchIntentForPackage(name) ?: return false)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    override fun endGame() = gaming.end()
+
+    override suspend fun gameReports(packageName: String): GameReports = withContext(Dispatchers.IO) {
+        GameReports(gaming.store.report(packageName, true), gaming.store.report(packageName, false))
+    }
+
+    override fun openOverlaySettings() = openFirst(
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, ownUri),
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ownUri),
+    )
+
+    override suspend fun retryGameRestore(): String? = gaming.recover(mayEnable = true)
+
+    override fun gameStatus(sink: CleanerApiPigeonEventSink<GameStatus>): AutoCloseable = gaming.listen(sink::success)
 
     override suspend fun preview(path: String, size: Long): ByteArray? =
         withContext(Dispatchers.IO) { outside.preview(path, size.toInt().coerceIn(64, 1024)) }
