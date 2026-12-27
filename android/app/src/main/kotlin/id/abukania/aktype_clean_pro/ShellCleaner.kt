@@ -18,6 +18,16 @@ class ShellCleaner : IShellCleaner.Stub() {
     override fun allowAutoConnect() = work.allowAutoConnect()
     override fun removeApp(user: Int, packageName: String) = work.removeApp(user, packageName)
     override fun restoreApp(user: Int, packageName: String) = work.restoreApp(user, packageName)
+    override fun setGameMode(user: Int, packageName: String, scale: Int) = work.setGameMode(user, packageName, scale)
+    override fun resetGameMode(user: Int, packageName: String, previousConfig: String?, previousMode: Int) =
+        work.resetGameMode(user, packageName, previousConfig, previousMode)
+    override fun gameModeState(user: Int, packageName: String) = work.gameModeState(user, packageName)
+    override fun setBatterySaver(on: Boolean) = work.setBatterySaver(on)
+    override fun frameTimes(packageName: String): Array<String> = work.frameTimes(packageName).toTypedArray()
+    override fun runningApps(): Array<String> = work.runningApps().toTypedArray()
+
+    override fun closeApps(user: Int, packages: Array<String>): Array<String> =
+        work.closeApps(user, packages.toList()).toTypedArray()
 
     override fun listOrphans(knownPackages: Array<String>): Array<String> =
         work.listOrphans(knownPackages.toList()).toTypedArray()
@@ -34,6 +44,17 @@ class ShizukuOperations(private val service: IShellCleaner) : ShellOperations {
     override fun allowAutoConnect(): String = service.allowAutoConnect()
     override fun removeApp(user: Int, packageName: String): String = service.removeApp(user, packageName)
     override fun restoreApp(user: Int, packageName: String): String = service.restoreApp(user, packageName)
+    override fun setGameMode(user: Int, packageName: String, scale: Int): String =
+        service.setGameMode(user, packageName, scale)
+    override fun resetGameMode(user: Int, packageName: String, previousConfig: String?, previousMode: Int): String =
+        service.resetGameMode(user, packageName, previousConfig, previousMode)
+    override fun gameModeState(user: Int, packageName: String): String = service.gameModeState(user, packageName)
+    override fun setBatterySaver(on: Boolean): String = service.setBatterySaver(on)
+    override fun frameTimes(packageName: String) = service.frameTimes(packageName).toList()
+    override fun runningApps() = service.runningApps().toList()
+
+    override fun closeApps(user: Int, packages: List<String>) =
+        service.closeApps(user, packages.toTypedArray()).toList()
 
     override fun listOrphans(knownPackages: List<String>) =
         service.listOrphans(knownPackages.toTypedArray()).toList()

@@ -38,6 +38,27 @@ interface ShellOperations {
 
     /** Memasang kembali aplikasi bawaan yang masih ada di partisi sistem. */
     fun restoreApp(user: Int, packageName: String): String
+
+    /** Menutup proses latar belakang. Mengembalikan paket yang prosesnya benar hilang. */
+    fun closeApps(user: Int, packages: List<String>): List<String>
+
+    /** Mode performa dengan ketajaman [scale] persen. Kosong bila terbukti berlaku. */
+    fun setGameMode(user: Int, packageName: String, scale: Int): String
+
+    /** Mengembalikan keadaan sebelum [setGameMode]. Kosong bila terbukti kembali. */
+    fun resetGameMode(user: Int, packageName: String, previousConfig: String?, previousMode: Int): String
+
+    /** Hanya membaca. Bentuknya [GameModeState]. */
+    fun gameModeState(user: Int, packageName: String): String
+
+    /** Kosong bila diterima; hasilnya dibaca ulang lewat PowerManager. */
+    fun setBatterySaver(on: Boolean): String
+
+    /** Hanya membaca. Nama lapisan, lalu baris waktu frame dari SurfaceFlinger. */
+    fun frameTimes(packageName: String): List<String>
+
+    /** Hanya membaca. Baris berbentuk [RunningProcess]. */
+    fun runningApps(): List<String>
 }
 
 /** Dijalankan di proses shell atau root, bukan di proses aplikasi. */
@@ -70,6 +91,17 @@ class ShellWork : ShellOperations {
             it.contains("installed for user")
         }
     }
+
+    private val games = GameShell(AndroidGameSystem { run(*it) })
+
+    override fun closeApps(user: Int, packages: List<String>) = games.closeApps(user, packages)
+    override fun setGameMode(user: Int, packageName: String, scale: Int) = games.setGameMode(user, packageName, scale)
+    override fun resetGameMode(user: Int, packageName: String, previousConfig: String?, previousMode: Int) =
+        games.resetGameMode(user, packageName, previousConfig, previousMode)
+    override fun gameModeState(user: Int, packageName: String) = games.gameModeState(user, packageName)
+    override fun setBatterySaver(on: Boolean) = games.setBatterySaver(on)
+    override fun frameTimes(packageName: String) = games.frameTimes(packageName)
+    override fun runningApps() = games.runningApps()
 
     private fun appProblem(user: Int, packageName: String): String? = when {
         user !in 0..999 -> "Pengguna tidak dikenal"

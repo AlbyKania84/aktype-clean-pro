@@ -17,7 +17,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private open class FakeWork(private val user: String = "2000") : ShellOperations {
+private open class FakeWork(private val user: String = "2000") : NoGames() {
     override fun identify() = user
     override fun trimCaches() = "Kode keluar 1\nFailure"
     override fun listOrphans(knownPackages: List<String>) = knownPackages.map { "é/$it" }
@@ -26,6 +26,12 @@ private open class FakeWork(private val user: String = "2000") : ShellOperations
     override fun allowAutoConnect() = ""
     override fun removeApp(user: Int, packageName: String) = "$user hapus $packageName"
     override fun restoreApp(user: Int, packageName: String) = "$user pulihkan $packageName"
+    override fun closeApps(user: Int, packages: List<String>) = packages.map { "$user:$it" }
+    override fun setGameMode(user: Int, packageName: String, scale: Int) = "$user $packageName $scale"
+    override fun resetGameMode(user: Int, packageName: String, previousConfig: String?, previousMode: Int) =
+        "$user $packageName $previousConfig $previousMode"
+    override fun setBatterySaver(on: Boolean) = "$on"
+    override fun frameTimes(packageName: String) = listOf(packageName, "1\t2\t3")
 }
 
 /** Sambungan sungguhan lewat pipa, seperti yang diberikan ADB atau su. */
@@ -129,6 +135,20 @@ class PathsTest {
         assertEquals(0, second.connects)
     }
 
+    @Test
+    fun `operasi game sampai utuh lewat sambungan`() {
+        val shell = remote(FakeWork())
+        assertEquals(listOf("0:a.b", "0:c.d"), shell.closeApps(0, listOf("a.b", "c.d")))
+        assertEquals(emptyList<String>(), shell.closeApps(0, emptyList()))
+        assertEquals("0 a.b 80", shell.setGameMode(0, "a.b", 80))
+        assertEquals("0 a.b null 1", shell.resetGameMode(0, "a.b", null, 1))
+        assertEquals("0 a.b mode=2 3", shell.resetGameMode(0, "a.b", "mode=2", 3))
+        assertEquals("true", shell.setBatterySaver(true))
+        assertEquals("false", shell.setBatterySaver(false))
+        assertEquals(listOf("a.b", "1\t2\t3"), shell.frameTimes("a.b"))
+        shell.close()
+    }
+
     // Batas alamat
 
     @Test
@@ -171,7 +191,8 @@ class PathsTest {
     @Test
     fun `daftar operasi tetap`() {
         assertEquals(
-            listOf("IDENTIFY", "TRIM_CACHES", "LIST_ORPHANS", "DELETE_ORPHAN", "LIST_CACHE_FOLDERS", "ALLOW_AUTO_CONNECT", "REMOVE_APP", "RESTORE_APP"),
+            listOf("IDENTIFY", "TRIM_CACHES", "LIST_ORPHANS", "DELETE_ORPHAN", "LIST_CACHE_FOLDERS", "ALLOW_AUTO_CONNECT", "REMOVE_APP", "RESTORE_APP",
+                "CLOSE_APPS", "SET_GAME_MODE", "RESET_GAME_MODE", "GAME_MODE_STATE", "SET_BATTERY_SAVER", "FRAME_TIMES", "RUNNING_APPS"),
             ShellOp.entries.map { it.name },
         )
         val output = java.io.ByteArrayOutputStream()

@@ -2,7 +2,6 @@ package id.abukania.aktype_clean_pro
 
 import java.io.File
 import java.io.IOException
-import kotlin.math.abs
 import kotlin.math.hypot
 
 // Pengurai murni untuk Info HP. Yang tidak terbaca menjadi null, tidak pernah ditebak.
@@ -81,23 +80,6 @@ object CpuReading {
     /** Angka pertama sebagai persen, misalnya "37 %" atau "12 0 88". */
     fun percent(text: String): Long? =
         text.trim().split(Regex("[\\s%]+")).firstOrNull()?.toLongOrNull()?.takeIf { it in 0..100 }
-}
-
-object BatteryReading {
-    // Arus HP tidak pernah mencapai 10 A, dan arus saat layar menyala selalu di atas 10 mA,
-    // jadi besarnya angka cukup untuk membedakan mA dan µA.
-    private const val MICRO_FROM = 10_000L
-
-    /** Pembuat HP berbeda soal satuan dan tanda; arahnya diambil dari status pengisian. */
-    fun milliAmps(raw: Int, charging: Boolean): Long? {
-        if (raw == 0 || raw == Int.MIN_VALUE || raw == Int.MAX_VALUE) return null
-        val size = abs(raw.toLong())
-        val milli = if (size >= MICRO_FROM) size / 1000 else size
-        return if (charging) milli else -milli
-    }
-
-    /** Android memakai 1000 sebagai contoh bila pembuat HP tidak mengisinya. */
-    fun capacity(milliAmpHours: Double?): Long? = milliAmpHours?.toLong()?.takeIf { it > 1000 }
 }
 
 object MemoryReading {

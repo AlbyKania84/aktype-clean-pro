@@ -2,8 +2,6 @@ package id.abukania.aktype_clean_pro
 
 import android.app.ActivityManager
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.res.Resources
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -15,7 +13,6 @@ import android.hardware.display.DisplayManager
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.GLES20
-import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
@@ -31,7 +28,7 @@ class DeviceInfo(private val context: Context, private val paths: Paths) {
     private val cpu = CpuFiles()
     private val activity = context.getSystemService(ActivityManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
-    private val battery = context.getSystemService(BatteryManager::class.java)
+    private val battery = BatteryInfo(context)
     private val sensorManager = context.getSystemService(SensorManager::class.java)
     private val display: Display
         get() = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
@@ -69,7 +66,7 @@ class DeviceInfo(private val context: Context, private val paths: Paths) {
             inches = ScreenReading.inches(metrics.widthPixels, metrics.heightPixels, metrics.xdpi, metrics.ydpi),
             refreshRates = rates.distinctBy { Math.round(it) }.sorted(),
             cameras = runCatching(::cameras).getOrNull(),
-            batteryCapacityMah = BatteryReading.capacity(designCapacity()),
+            batteryCapacityMah = battery.designCapacity(),
             accelerometer = has(Sensor.TYPE_ACCELEROMETER),
             gyroscope = has(Sensor.TYPE_GYROSCOPE),
             compass = has(Sensor.TYPE_MAGNETIC_FIELD),
@@ -94,26 +91,7 @@ class DeviceInfo(private val context: Context, private val paths: Paths) {
         return MemoryLive(info.totalMem, info.availMem, info.threshold, swap?.first, swap?.second)
     }
 
-    fun batteryNow(): BatteryLive {
-        val state = batteryState(context)
-        fun number(key: String) = state?.getIntExtra(key, -1)?.takeIf { it > 0 }?.toLong()
-        val status = state?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING
-        val plugged = (state?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
-        return BatteryLive(
-            percent = batteryPercent(state),
-            tenthsCelsius = batteryTenths(state),
-            milliVolts = number(BatteryManager.EXTRA_VOLTAGE),
-            milliAmps = BatteryReading.milliAmps(
-                battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW), charging || status == BatteryManager.BATTERY_STATUS_FULL,
-            ),
-            charging = charging,
-            plugged = plugged,
-            health = (state?.getIntExtra(BatteryManager.EXTRA_HEALTH, 0) ?: 0).toLong(),
-            technology = state?.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY)?.ifBlank { null },
-            cycles = if (Build.VERSION.SDK_INT >= 34) number(BatteryManager.EXTRA_CYCLE_COUNT) else null,
-        )
-    }
+    fun batteryNow(): BatteryLive = battery.now()
 
     fun displayNow(): DisplayLive {
         val level = runCatching {
@@ -229,12 +207,6 @@ class DeviceInfo(private val context: Context, private val paths: Paths) {
         }
     }
 
-    private fun designCapacity(): Double? = runCatching {
-        val type = Class.forName("com.android.internal.os.PowerProfile")
-        val profile = type.getConstructor(Context::class.java).newInstance(context)
-        type.getMethod("getBatteryCapacity").invoke(profile) as? Double
-    }.getOrNull()
-
     @Suppress("DiscouragedApi") // Batas ini tidak tersedia lewat API terbuka.
     private fun systemInteger(name: String): Long? = runCatching {
         val system = Resources.getSystem()
@@ -258,17 +230,5 @@ class DeviceInfo(private val context: Context, private val paths: Paths) {
             "/sys/kernel/ged/hal/gpu_utilization",
             "/sys/kernel/gpu/gpu_busy",
         )
-
-        fun batteryState(context: Context): Intent? =
-            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-
-        fun batteryPercent(state: Intent?): Long? {
-            val level = state?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: return null
-            val scale = state.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-            return if (level < 0 || scale <= 0) null else level * 100L / scale
-        }
-
-        fun batteryTenths(state: Intent?): Long? =
-            state?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)?.takeIf { it > -400 }?.toLong()
     }
 }

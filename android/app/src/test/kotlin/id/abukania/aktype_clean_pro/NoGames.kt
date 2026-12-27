@@ -1,0 +1,12 @@
+package id.abukania.aktype_clean_pro
+
+/** Untuk pengganti proses shell di tes yang tidak menyentuh Mode Gaming. */
+internal abstract class NoGames : ShellOperations {
+    override fun closeApps(user: Int, packages: List<String>) = emptyList<String>()
+    override fun setGameMode(user: Int, packageName: String, scale: Int) = ""
+    override fun resetGameMode(user: Int, packageName: String, previousConfig: String?, previousMode: Int) = ""
+    override fun gameModeState(user: Int, packageName: String) = ""
+    override fun setBatterySaver(on: Boolean) = ""
+    override fun frameTimes(packageName: String) = emptyList<String>()
+    override fun runningApps() = emptyList<String>()
+}

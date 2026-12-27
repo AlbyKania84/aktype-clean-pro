@@ -13,4 +13,12 @@ interface IShellCleaner {
     String allowAutoConnect() = 6;
     String removeApp(int user, String packageName) = 7;
     String restoreApp(int user, String packageName) = 8;
+    String[] closeApps(int user, in String[] packages) = 9;
+    String setGameMode(int user, String packageName, int scale) = 10;
+    // Setelan lama yang kosong dikirim sebagai null.
+    String resetGameMode(int user, String packageName, @nullable String previousConfig, int previousMode) = 11;
+    String gameModeState(int user, String packageName) = 12;
+    String setBatterySaver(boolean on) = 13;
+    String[] frameTimes(String packageName) = 14;
+    String[] runningApps() = 15;
 }

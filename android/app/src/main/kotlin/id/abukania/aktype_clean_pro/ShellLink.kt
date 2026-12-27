@@ -19,6 +19,7 @@ import kotlin.system.exitProcess
 enum class ShellOp {
     IDENTIFY, TRIM_CACHES, LIST_ORPHANS, DELETE_ORPHAN, LIST_CACHE_FOLDERS, ALLOW_AUTO_CONNECT,
     REMOVE_APP, RESTORE_APP,
+    CLOSE_APPS, SET_GAME_MODE, RESET_GAME_MODE, GAME_MODE_STATE, SET_BATTERY_SAVER, FRAME_TIMES, RUNNING_APPS,
 }
 
 /**
@@ -73,6 +74,19 @@ object ShellLink {
                     ShellOp.ALLOW_AUTO_CONNECT -> listOf(work.allowAutoConnect())
                     ShellOp.REMOVE_APP -> listOf(work.removeApp(arguments[0].toInt(), arguments[1]))
                     ShellOp.RESTORE_APP -> listOf(work.restoreApp(arguments[0].toInt(), arguments[1]))
+                    ShellOp.CLOSE_APPS -> work.closeApps(arguments[0].toInt(), arguments.drop(1))
+                    ShellOp.SET_GAME_MODE ->
+                        listOf(work.setGameMode(arguments[0].toInt(), arguments[1], arguments[2].toInt()))
+                    ShellOp.RESET_GAME_MODE -> listOf(
+                        // Setelan lama yang kosong dikirim sebagai teks kosong.
+                        work.resetGameMode(
+                            arguments[0].toInt(), arguments[1], arguments[2].ifEmpty { null }, arguments[3].toInt(),
+                        ),
+                    )
+                    ShellOp.GAME_MODE_STATE -> listOf(work.gameModeState(arguments[0].toInt(), arguments[1]))
+                    ShellOp.SET_BATTERY_SAVER -> listOf(work.setBatterySaver(arguments.single() == "1"))
+                    ShellOp.FRAME_TIMES -> work.frameTimes(arguments.single())
+                    ShellOp.RUNNING_APPS -> work.runningApps()
                 }
                 replies.writeByte(0)
                 replies.writeTexts(result)
@@ -147,6 +161,19 @@ class RemoteOperations(
         call(ShellOp.REMOVE_APP, listOf("$user", packageName), timeoutMs = 200_000).single()
     override fun restoreApp(user: Int, packageName: String) =
         call(ShellOp.RESTORE_APP, listOf("$user", packageName), timeoutMs = 200_000).single()
+    override fun closeApps(user: Int, packages: List<String>) = call(ShellOp.CLOSE_APPS, listOf("$user") + packages)
+    override fun setGameMode(user: Int, packageName: String, scale: Int) =
+        call(ShellOp.SET_GAME_MODE, listOf("$user", packageName, "$scale"), timeoutMs = 30_000).single()
+    override fun resetGameMode(user: Int, packageName: String, previousConfig: String?, previousMode: Int) = call(
+        ShellOp.RESET_GAME_MODE, listOf("$user", packageName, previousConfig.orEmpty(), "$previousMode"), timeoutMs = 30_000,
+    ).single()
+    override fun gameModeState(user: Int, packageName: String) =
+        call(ShellOp.GAME_MODE_STATE, listOf("$user", packageName), timeoutMs = 20_000).single()
+    override fun setBatterySaver(on: Boolean) =
+        call(ShellOp.SET_BATTERY_SAVER, listOf(if (on) "1" else "0"), timeoutMs = 20_000).single()
+    override fun frameTimes(packageName: String) =
+        call(ShellOp.FRAME_TIMES, listOf(packageName), timeoutMs = 20_000)
+    override fun runningApps() = call(ShellOp.RUNNING_APPS, timeoutMs = 20_000)
 
     @Synchronized
     private fun call(op: ShellOp, arguments: List<String> = emptyList(), timeoutMs: Long = 120_000): List<String> {

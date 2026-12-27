@@ -42,7 +42,7 @@ class AppsTest {
         }
     }
 
-    private inner class Shell(val honest: Boolean = true, val failAt: String? = null, val late: Boolean = false) : ShellOperations {
+    private inner class Shell(val honest: Boolean = true, val failAt: String? = null, val late: Boolean = false) : NoGames() {
         val calls = mutableListOf<String>()
         override fun identify() = "2000"
         override fun trimCaches() = ""

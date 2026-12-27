@@ -20,7 +20,7 @@ class SafetyTest {
     private val gate = DeletionGate({ stored }, { stored = it; true })
     private val remover = FileRemover(gate)
 
-    private class Shell : ShellOperations {
+    private class Shell : NoGames() {
         val deleted = mutableListOf<String>()
         override fun identify() = "2000"
         override fun trimCaches() = ""
