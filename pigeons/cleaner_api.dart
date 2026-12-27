@@ -451,6 +451,7 @@ class DeletePlan {
     required this.permanentCount,
     required this.permanentBytes,
     required this.locations,
+    required this.largest,
     this.volume,
   });
   int id;
@@ -462,8 +463,47 @@ class DeletePlan {
   int permanentBytes;
   List<String> locations;
 
+  /// Beberapa file terbesar menurut urutan penghapusannya.
+  List<PlannedFile> largest;
+
   /// Null berarti memori internal.
   String? volume;
+}
+
+class PlannedFile {
+  PlannedFile({required this.path, required this.bytes, required this.kind});
+  String path;
+  int bytes;
+  StorageCategory kind;
+}
+
+/// Hasil satu file yang sudah dicoba.
+class FileResult {
+  FileResult({required this.path, this.reason});
+  String path;
+
+  /// Null bila file itu benar-benar hilang dari tempatnya.
+  String? reason;
+}
+
+/// Kemajuan nyata satu penghapusan sejak awal.
+class DeleteProgress {
+  DeleteProgress({
+    required this.planId,
+    required this.doneCount,
+    required this.doneBytes,
+    required this.failedCount,
+    required this.results,
+  });
+  int planId;
+
+  /// Yang gagal tidak ikut dihitung.
+  int doneCount;
+  int doneBytes;
+  int failedCount;
+
+  /// Hanya untuk file di [DeletePlan.largest].
+  List<FileResult> results;
 }
 
 class DeleteReport {
@@ -1457,6 +1497,9 @@ abstract class CleanerHostApi {
 
   @asyncCallback
   Stream<AnalyzeProgress> analyzeProgress();
+
+  @asyncCallback
+  Stream<DeleteProgress> deleteProgress();
 
   /// Kabar bahwa ada penyimpanan yang dipasang atau dilepas.
   @asyncCallback

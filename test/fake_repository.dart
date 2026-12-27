@@ -608,7 +608,28 @@ class FakeRepository implements CleanerRepository {
     permanentCount: 1,
     permanentBytes: gb,
     locations: ['DCIM/Camera', 'Proyek'],
+    largest: [
+      PlannedFile(
+        path: '$root/DCIM/Camera/liburan.mp4',
+        bytes: 2 * gb,
+        kind: StorageCategory.videos,
+      ),
+      PlannedFile(
+        path: '$root/Proyek/rekaman.mp4',
+        bytes: gb,
+        kind: StorageCategory.videos,
+      ),
+      PlannedFile(
+        path: '$root/Proyek/arsip.zip',
+        bytes: gb,
+        kind: StorageCategory.other,
+      ),
+    ],
   );
+  final deleteEvents = StreamController<DeleteProgress>.broadcast();
+  Completer<void>? holdDelete;
+  @override
+  Stream<DeleteProgress> get deleteProgress => deleteEvents.stream;
 
   @override
   Stream<AnalyzeProgress> get analyzeProgress => analyzeEvents.stream;
@@ -682,6 +703,7 @@ class FakeRepository implements CleanerRepository {
   @override
   Future<DeleteReport> runDelete(int planId) async {
     ran = planId;
+    await holdDelete?.future;
     return report;
   }
 

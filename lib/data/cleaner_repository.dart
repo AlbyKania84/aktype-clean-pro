@@ -30,6 +30,9 @@ abstract interface class CleanerRepository {
   Future<CleanResult?> lastResult();
   Future<String> appVersion();
   Stream<AnalyzeProgress> get analyzeProgress;
+
+  /// Hasil per file selama [runDelete] berjalan.
+  Stream<DeleteProgress> get deleteProgress;
   Stream<bool> get volumeChanges;
   Future<List<StorageVolumeInfo>> volumes();
   Future<StorageOverview?> analyzeStorage(String root);
@@ -171,6 +174,10 @@ class AndroidCleanerRepository implements CleanerRepository {
   @override
   late final Stream<AnalyzeProgress> analyzeProgress = _api
       .analyzeProgress()
+      .asBroadcastStream();
+  @override
+  late final Stream<DeleteProgress> deleteProgress = _api
+      .deleteProgress()
       .asBroadcastStream();
   @override
   late final Stream<bool> volumeChanges = _api

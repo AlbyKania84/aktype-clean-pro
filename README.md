@@ -51,6 +51,8 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
+Versi 1.12.0 (hasil main langsung tampil, geser tab, Pilih semua, hapus semua salinan, dan animasi hapus) diperiksa lewat tes otomatis. Hasil main yang langsung tampil dan geser tab juga sempat dicoba di emulator Android 17. Pilih semua, hapus semua salinan, dan animasi hapus belum diuji di emulator atau HP.
+
 Versi 1.11.0 (Tampilan FPS yang bisa diatur) diuji di emulator Android 17 dengan game contoh: geser, kunci, putar layar, lubang kamera tiruan, dan huruf besar. Belum dicoba di atas game sungguhan atau di HP sungguhan.
 
 Versi 1.10.1 membuat jalur ADB menyambung sendiri saat menyiapkan game, mengukur tanpa Mode Gaming, dan membuka File sisa. Ini diuji di emulator Android 17 dari keadaan debugging nirkabel mati, dan lewat tes otomatis.

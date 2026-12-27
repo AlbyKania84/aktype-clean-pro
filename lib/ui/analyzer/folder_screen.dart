@@ -9,6 +9,8 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'category_style.dart';
 import 'delete_dialogs.dart';
+import 'deletion_model.dart';
+import 'deletion_screen.dart';
 import 'folder_browser.dart';
 import 'shared.dart';
 
@@ -84,14 +86,34 @@ class _FolderScreenState extends State<FolderScreen> {
       if (!mounted) return;
       final approved = await confirmDelete(context, plan);
       if (!approved || !mounted) return;
-      final report = await _browser.delete(plan);
+      final model = DeletionModel(plan, _browser.repository.deleteProgress);
+      var seen = false;
+      final DeleteReport report;
+      final Future<void> closed;
+      try {
+        final running = _browser.delete(plan);
+        closed = Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) =>
+                DeletionScreen(model: model, onSeen: () => seen = true),
+          ),
+        );
+        report = await running;
+        model.finish(report);
+      } on CleanerException {
+        model.fail();
+        rethrow;
+      } finally {
+        model.close();
+      }
       if (!mounted) return;
       if (report.deletedCount + report.trashedCount + report.failed.length >
           0) {
         await widget.onDeleted();
         await _browser.reload();
       }
-      if (mounted) await showDeleteReport(context, report);
+      await closed;
+      if (mounted && !seen) await showDeleteReport(context, report);
     } on CleanerException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)

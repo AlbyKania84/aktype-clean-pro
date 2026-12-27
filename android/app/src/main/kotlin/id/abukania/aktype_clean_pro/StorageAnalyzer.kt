@@ -29,13 +29,14 @@ class StorageAnalyzer(
     private val safety: Safety,
     private val hasUsageAccess: () -> Boolean,
     private val hasAllFiles: () -> Boolean,
+    private val onDeleted: (DeleteProgress) -> Unit,
     private val onProgress: (AnalyzeProgress) -> Unit,
 ) {
     private class Plan(
         val id: Long,
         val volume: Volume,
         val folders: List<String>,
-        val files: Set<StorageNode>,
+        val files: List<StorageNode>,
         val media: Map<StorageNode, Uri>,
     )
 
@@ -217,8 +218,9 @@ class StorageAnalyzer(
             VolumeRules.readOnlyProblem(volume)?.let { throw FlutterError("hanya_baca", it) }
             val source = loaded(volume) ?: error("Analisis belum selesai")
             val relatives = paths.map(volume::relative)
-            val files = source.resolve(relatives, filter)
-            val uris = trash.mediaUris(files.map { volume.absolute(it.relative) })
+            val found = source.resolve(relatives, filter)
+            val uris = trash.mediaUris(found.map { volume.absolute(it.relative) })
+            val files = DeleteTally.order(found.toList(), { it.bytes() }) { volume.absolute(it.relative) in uris }
             val media = files.mapNotNull { node -> uris[volume.absolute(node.relative)]?.let { node to it } }.toMap()
             val folders = if (filter == null) relatives.filter { source.find(it)?.isFolder == true } else emptyList()
             val made = Plan(++lastPlan, volume, folders, files, media).also { plan = it }
@@ -230,6 +232,8 @@ class StorageAnalyzer(
                 permanentCount = permanent.size.toLong(),
                 permanentBytes = permanent.sumOf { it.bytes() },
                 locations = files.map { it.parent?.relative.orEmpty() }.distinct().sorted(),
+                largest = DeleteTally.shown(files) { it.bytes() }
+                    .map { PlannedFile(volume.absolute(it.relative), it.bytes(), StorageRules.kind(it.relative)) },
                 volume = volume.name,
             )
         }
@@ -263,10 +267,13 @@ class StorageAnalyzer(
         try {
             val freeBefore = volumes.free(volume)
             val failed = mutableListOf<FailedItem>()
+            val shown = DeleteTally.shown(approved.files) { it.bytes() }.mapTo(HashSet(), ::absolute)
+            val tally = DeleteTally(id, shown, SystemClock::elapsedRealtime, onDeleted)
             fun fail(path: String, reason: String) {
                 volumes.require(volume) // Gagal karena kartunya dilepas bukan kegagalan satu file.
                 failed += FailedItem(path, reason)
                 note.record(path, FileOutcome.FAILED, reason)
+                tally.failed(path, reason)
             }
             fun check(node: StorageNode): Boolean {
                 val reason = StorageRules.problem(volume.path, node.relative, node.bytes(), node.modifiedMs)
@@ -282,6 +289,7 @@ class StorageAnalyzer(
             val expiries = trash.expiries(trashed.map(media::getValue))
             trashed.forEach {
                 note.record(absolute(it), FileOutcome.TRASHED, expiresMs = expiries[ContentUris.parseId(media.getValue(it))])
+                tally.gone(absolute(it), it.bytes())
             }
             if (accepted) {
                 kept.forEach { fail(absolute(it), "Tidak dipindahkan oleh Android") }
@@ -293,20 +301,19 @@ class StorageAnalyzer(
             val deleted = mutableListOf<StorageNode>()
             if (accepted) {
                 val permanent = approved.files - approved.media.keys
-                permanent.forEachIndexed { index, node ->
-                    if (index % 20 == 0) {
-                        onProgress(AnalyzeProgress(AnalyzePhase.DELETE, index.toLong(), permanent.size.toLong()))
-                    }
-                    if (!check(node)) return@forEachIndexed
+                for (node in permanent) {
+                    if (!check(node)) continue
                     val file = File(absolute(node))
                     val reason = safety.remover.file(file)
                     if (reason == null) {
                         deleted += node
                         note.record(file.path, FileOutcome.DELETED)
+                        tally.gone(file.path, node.bytes())
                     } else {
                         fail(file.path, reason)
                     }
                 }
+                tally.flush()
                 approved.folders.forEach { removeEmptyFolders(volume, it) }
                 delay(700) // Ruang kosong baru terbarui sesaat setelah penghapusan.
             }

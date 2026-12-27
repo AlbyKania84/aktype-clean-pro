@@ -277,7 +277,14 @@ Future<bool> _ask(
   return approved ?? false;
 }
 
-Future<void> showDeleteReport(BuildContext context, DeleteReport report) {
+String reportTitle(DeleteReport report) =>
+    report.deletedCount + report.trashedCount == 0
+    ? 'Tidak ada yang dihapus'
+    : report.failed.isEmpty
+    ? 'Selesai'
+    : 'Selesai sebagian';
+
+List<Widget> reportContent(BuildContext context, DeleteReport report) {
   final body = Theme.of(context).textTheme.bodyMedium;
   final lines = [
     if (report.cancelled)
@@ -296,41 +303,37 @@ Future<void> showDeleteReport(BuildContext context, DeleteReport report) {
       '${spaceText(space)} (${space.after < space.before ? '−' : '+'}'
           '${formatBytes((space.after - space.before).abs())}).',
   ];
-  final done = report.deletedCount + report.trashedCount;
-  return showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: Neon.surface,
-      title: Text(
-        done == 0
-            ? 'Tidak ada yang dihapus'
-            : report.failed.isEmpty
-            ? 'Selesai'
-            : 'Selesai sebagian',
+  return [
+    for (final line in lines)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(line, style: body?.copyWith(color: Neon.text)),
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final line in lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(line, style: body?.copyWith(color: Neon.text)),
-              ),
-            for (final item in report.failed.take(10))
-              Text('${shortPath(item.path)}: ${item.reason}', style: body),
-            if (report.failed.length > 10)
-              Text('dan ${report.failed.length - 10} lagi', style: body),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Tutup'),
-        ),
-      ],
-    ),
-  );
+    for (final item in report.failed.take(10))
+      Text('${shortPath(item.path)}: ${item.reason}', style: body),
+    if (report.failed.length > 10)
+      Text('dan ${report.failed.length - 10} lagi', style: body),
+  ];
 }
+
+Future<void> showDeleteReport(BuildContext context, DeleteReport report) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Neon.surface,
+        title: Text(reportTitle(report)),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: reportContent(context, report),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );

@@ -29,10 +29,12 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private val safety by lazy { Safety.of(applicationContext) }
     private val trashBin = TrashBin(this) { safety.remover }
     @Volatile private var analyzeSink: CleanerApiPigeonEventSink<AnalyzeProgress>? = null
+    @Volatile private var deleteSink: CleanerApiPigeonEventSink<DeleteProgress>? = null
     private val analyzer by lazy {
-        StorageAnalyzer(applicationContext, volumes, trashBin, safety, { engine.hasUsageAccess }, { engine.hasAllFiles }) {
-            analyzeSink?.success(it)
-        }
+        StorageAnalyzer(
+            applicationContext, volumes, trashBin, safety, { engine.hasUsageAccess }, { engine.hasAllFiles },
+            onDeleted = { deleteSink?.success(it) },
+        ) { analyzeSink?.success(it) }
     }
     private val duplicates by lazy {
         DuplicateCleaner(analyzer, volumes, trashBin, safety) { analyzeSink?.success(it) }
@@ -234,6 +236,11 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     override fun analyzeProgress(sink: CleanerApiPigeonEventSink<AnalyzeProgress>): AutoCloseable {
         analyzeSink = sink
         return AutoCloseable { if (analyzeSink === sink) analyzeSink = null }
+    }
+
+    override fun deleteProgress(sink: CleanerApiPigeonEventSink<DeleteProgress>): AutoCloseable {
+        deleteSink = sink
+        return AutoCloseable { if (deleteSink === sink) deleteSink = null }
     }
 
     override suspend fun deviceDetails(): DeviceDetails = withContext(Dispatchers.IO) { device.details() }

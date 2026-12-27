@@ -159,7 +159,7 @@ void main() {
     await tester.tap(find.text('Tinjau penghapusan'));
     await run(tester, 400);
     await tester.tap(find.text('Hapus permanen'));
-    await run(tester, 800);
+    await run(tester, 1500);
     expect(repository.ran, 7);
     expect(repository.analyses, 2, reason: 'diukur ulang');
     expect(find.text('Selesai sebagian'), findsOneWidget);
@@ -167,7 +167,7 @@ void main() {
     expect(find.textContaining('11.200 MB menjadi 12.200 MB'), findsOneWidget);
     await shot(tester, '24_laporan');
     await tester.tap(find.text('Tutup'));
-    await run(tester, 400);
+    await run(tester, 800);
     expect(find.textContaining('dipilih'), findsNothing);
 
     // Tombol kembali naik satu folder, lalu ke peta, lalu ke Beranda.

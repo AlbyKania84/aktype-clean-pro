@@ -1922,6 +1922,7 @@ class DeletePlan {
     required this.permanentCount,
     required this.permanentBytes,
     required this.locations,
+    required this.largest,
     this.volume,
   });
 
@@ -1938,6 +1939,9 @@ class DeletePlan {
 
   List<String> locations;
 
+  /// Beberapa file terbesar menurut urutan penghapusannya.
+  List<PlannedFile> largest;
+
   /// Null berarti memori internal.
   String? volume;
 
@@ -1949,6 +1953,7 @@ class DeletePlan {
       permanentCount,
       permanentBytes,
       locations,
+      largest,
       volume,
     ];
   }
@@ -1966,7 +1971,8 @@ class DeletePlan {
       permanentCount: result[3]! as int,
       permanentBytes: result[4]! as int,
       locations: (result[5]! as List<Object?>).cast<String>(),
-      volume: result[6] as String?,
+      largest: (result[6]! as List<Object?>).cast<PlannedFile>(),
+      volume: result[7] as String?,
     );
   }
 
@@ -1985,6 +1991,7 @@ class DeletePlan {
         _deepEquals(permanentCount, other.permanentCount) &&
         _deepEquals(permanentBytes, other.permanentBytes) &&
         _deepEquals(locations, other.locations) &&
+        _deepEquals(largest, other.largest) &&
         _deepEquals(volume, other.volume);
   }
 
@@ -1994,7 +2001,168 @@ class DeletePlan {
 
   @override
   String toString() {
-    return 'DeletePlan(id: $id, trashCount: $trashCount, trashBytes: $trashBytes, permanentCount: $permanentCount, permanentBytes: $permanentBytes, locations: $locations, volume: $volume)';
+    return 'DeletePlan(id: $id, trashCount: $trashCount, trashBytes: $trashBytes, permanentCount: $permanentCount, permanentBytes: $permanentBytes, locations: $locations, largest: $largest, volume: $volume)';
+  }
+}
+
+class PlannedFile {
+  PlannedFile({required this.path, required this.bytes, required this.kind});
+
+  String path;
+
+  int bytes;
+
+  StorageCategory kind;
+
+  List<Object?> _toList() {
+    return <Object?>[path, bytes, kind];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static PlannedFile decode(Object result) {
+    result as List<Object?>;
+    return PlannedFile(
+      path: result[0]! as String,
+      bytes: result[1]! as int,
+      kind: result[2]! as StorageCategory,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! PlannedFile || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(path, other.path) &&
+        _deepEquals(bytes, other.bytes) &&
+        _deepEquals(kind, other.kind);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'PlannedFile(path: $path, bytes: $bytes, kind: $kind)';
+  }
+}
+
+/// Hasil satu file yang sudah dicoba.
+class FileResult {
+  FileResult({required this.path, this.reason});
+
+  String path;
+
+  /// Null bila file itu benar-benar hilang dari tempatnya.
+  String? reason;
+
+  List<Object?> _toList() {
+    return <Object?>[path, reason];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static FileResult decode(Object result) {
+    result as List<Object?>;
+    return FileResult(path: result[0]! as String, reason: result[1] as String?);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! FileResult || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(path, other.path) && _deepEquals(reason, other.reason);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'FileResult(path: $path, reason: $reason)';
+  }
+}
+
+/// Kemajuan nyata satu penghapusan sejak awal.
+class DeleteProgress {
+  DeleteProgress({
+    required this.planId,
+    required this.doneCount,
+    required this.doneBytes,
+    required this.failedCount,
+    required this.results,
+  });
+
+  int planId;
+
+  /// Yang gagal tidak ikut dihitung.
+  int doneCount;
+
+  int doneBytes;
+
+  int failedCount;
+
+  /// Hanya untuk file di [DeletePlan.largest].
+  List<FileResult> results;
+
+  List<Object?> _toList() {
+    return <Object?>[planId, doneCount, doneBytes, failedCount, results];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static DeleteProgress decode(Object result) {
+    result as List<Object?>;
+    return DeleteProgress(
+      planId: result[0]! as int,
+      doneCount: result[1]! as int,
+      doneBytes: result[2]! as int,
+      failedCount: result[3]! as int,
+      results: (result[4]! as List<Object?>).cast<FileResult>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! DeleteProgress || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(planId, other.planId) &&
+        _deepEquals(doneCount, other.doneCount) &&
+        _deepEquals(doneBytes, other.doneBytes) &&
+        _deepEquals(failedCount, other.failedCount) &&
+        _deepEquals(results, other.results);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'DeleteProgress(planId: $planId, doneCount: $doneCount, doneBytes: $doneBytes, failedCount: $failedCount, results: $results)';
   }
 }
 
@@ -4923,113 +5091,122 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is DeletePlan) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    } else if (value is DeleteReport) {
+    } else if (value is PlannedFile) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateCopy) {
+    } else if (value is FileResult) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateGroup) {
+    } else if (value is DeleteProgress) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicateResult) {
+    } else if (value is DeleteReport) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlanItem) {
+    } else if (value is DuplicateCopy) {
       buffer.putUint8(173);
       writeValue(buffer, value.encode());
-    } else if (value is DuplicatePlan) {
+    } else if (value is DuplicateGroup) {
       buffer.putUint8(174);
       writeValue(buffer, value.encode());
-    } else if (value is ManagedApp) {
+    } else if (value is DuplicateResult) {
       buffer.putUint8(175);
       writeValue(buffer, value.encode());
-    } else if (value is ManagedApps) {
+    } else if (value is DuplicatePlanItem) {
       buffer.putUint8(176);
       writeValue(buffer, value.encode());
-    } else if (value is AppActionItem) {
+    } else if (value is DuplicatePlan) {
       buffer.putUint8(177);
       writeValue(buffer, value.encode());
-    } else if (value is AppActionReport) {
+    } else if (value is ManagedApp) {
       buffer.putUint8(178);
       writeValue(buffer, value.encode());
-    } else if (value is HistorySummary) {
+    } else if (value is ManagedApps) {
       buffer.putUint8(179);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryApp) {
+    } else if (value is AppActionItem) {
       buffer.putUint8(180);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryFile) {
+    } else if (value is AppActionReport) {
       buffer.putUint8(181);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryEntry) {
+    } else if (value is HistorySummary) {
       buffer.putUint8(182);
       writeValue(buffer, value.encode());
-    } else if (value is HistoryList) {
+    } else if (value is HistoryApp) {
       buffer.putUint8(183);
       writeValue(buffer, value.encode());
-    } else if (value is CpuCoreInfo) {
+    } else if (value is HistoryFile) {
       buffer.putUint8(184);
       writeValue(buffer, value.encode());
-    } else if (value is CameraInfo) {
+    } else if (value is HistoryEntry) {
       buffer.putUint8(185);
       writeValue(buffer, value.encode());
-    } else if (value is DeviceDetails) {
+    } else if (value is HistoryList) {
       buffer.putUint8(186);
       writeValue(buffer, value.encode());
-    } else if (value is CpuLive) {
+    } else if (value is CpuCoreInfo) {
       buffer.putUint8(187);
       writeValue(buffer, value.encode());
-    } else if (value is MemoryLive) {
+    } else if (value is CameraInfo) {
       buffer.putUint8(188);
       writeValue(buffer, value.encode());
-    } else if (value is BatteryLive) {
+    } else if (value is DeviceDetails) {
       buffer.putUint8(189);
       writeValue(buffer, value.encode());
-    } else if (value is ChargeRun) {
+    } else if (value is CpuLive) {
       buffer.putUint8(190);
       writeValue(buffer, value.encode());
-    } else if (value is ChargeRunning) {
+    } else if (value is MemoryLive) {
       buffer.putUint8(191);
       writeValue(buffer, value.encode());
-    } else if (value is BatteryHealth) {
+    } else if (value is BatteryLive) {
       buffer.putUint8(192);
       writeValue(buffer, value.encode());
-    } else if (value is LearnedBattery) {
+    } else if (value is ChargeRun) {
       buffer.putUint8(193);
       writeValue(buffer, value.encode());
-    } else if (value is DisplayLive) {
+    } else if (value is ChargeRunning) {
       buffer.putUint8(194);
       writeValue(buffer, value.encode());
-    } else if (value is SensorLive) {
+    } else if (value is BatteryHealth) {
       buffer.putUint8(195);
       writeValue(buffer, value.encode());
-    } else if (value is GameSettings) {
+    } else if (value is LearnedBattery) {
       buffer.putUint8(196);
       writeValue(buffer, value.encode());
-    } else if (value is GameEntry) {
+    } else if (value is DisplayLive) {
       buffer.putUint8(197);
       writeValue(buffer, value.encode());
-    } else if (value is GameApp) {
+    } else if (value is SensorLive) {
       buffer.putUint8(198);
       writeValue(buffer, value.encode());
-    } else if (value is GameOverview) {
+    } else if (value is GameSettings) {
       buffer.putUint8(199);
       writeValue(buffer, value.encode());
-    } else if (value is FpsLook) {
+    } else if (value is GameEntry) {
       buffer.putUint8(200);
       writeValue(buffer, value.encode());
-    } else if (value is GameCheck) {
+    } else if (value is GameApp) {
       buffer.putUint8(201);
       writeValue(buffer, value.encode());
-    } else if (value is GameStatus) {
+    } else if (value is GameOverview) {
       buffer.putUint8(202);
       writeValue(buffer, value.encode());
-    } else if (value is GameReport) {
+    } else if (value is FpsLook) {
       buffer.putUint8(203);
       writeValue(buffer, value.encode());
-    } else if (value is GameReports) {
+    } else if (value is GameCheck) {
       buffer.putUint8(204);
+      writeValue(buffer, value.encode());
+    } else if (value is GameStatus) {
+      buffer.putUint8(205);
+      writeValue(buffer, value.encode());
+    } else if (value is GameReport) {
+      buffer.putUint8(206);
+      writeValue(buffer, value.encode());
+    } else if (value is GameReports) {
+      buffer.putUint8(207);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -5138,76 +5315,82 @@ class _PigeonCodec extends StandardMessageCodec {
       case 168:
         return DeletePlan.decode(readValue(buffer)!);
       case 169:
-        return DeleteReport.decode(readValue(buffer)!);
+        return PlannedFile.decode(readValue(buffer)!);
       case 170:
-        return DuplicateCopy.decode(readValue(buffer)!);
+        return FileResult.decode(readValue(buffer)!);
       case 171:
-        return DuplicateGroup.decode(readValue(buffer)!);
+        return DeleteProgress.decode(readValue(buffer)!);
       case 172:
-        return DuplicateResult.decode(readValue(buffer)!);
+        return DeleteReport.decode(readValue(buffer)!);
       case 173:
-        return DuplicatePlanItem.decode(readValue(buffer)!);
+        return DuplicateCopy.decode(readValue(buffer)!);
       case 174:
-        return DuplicatePlan.decode(readValue(buffer)!);
+        return DuplicateGroup.decode(readValue(buffer)!);
       case 175:
-        return ManagedApp.decode(readValue(buffer)!);
+        return DuplicateResult.decode(readValue(buffer)!);
       case 176:
-        return ManagedApps.decode(readValue(buffer)!);
+        return DuplicatePlanItem.decode(readValue(buffer)!);
       case 177:
-        return AppActionItem.decode(readValue(buffer)!);
+        return DuplicatePlan.decode(readValue(buffer)!);
       case 178:
-        return AppActionReport.decode(readValue(buffer)!);
+        return ManagedApp.decode(readValue(buffer)!);
       case 179:
-        return HistorySummary.decode(readValue(buffer)!);
+        return ManagedApps.decode(readValue(buffer)!);
       case 180:
-        return HistoryApp.decode(readValue(buffer)!);
+        return AppActionItem.decode(readValue(buffer)!);
       case 181:
-        return HistoryFile.decode(readValue(buffer)!);
+        return AppActionReport.decode(readValue(buffer)!);
       case 182:
-        return HistoryEntry.decode(readValue(buffer)!);
+        return HistorySummary.decode(readValue(buffer)!);
       case 183:
-        return HistoryList.decode(readValue(buffer)!);
+        return HistoryApp.decode(readValue(buffer)!);
       case 184:
-        return CpuCoreInfo.decode(readValue(buffer)!);
+        return HistoryFile.decode(readValue(buffer)!);
       case 185:
-        return CameraInfo.decode(readValue(buffer)!);
+        return HistoryEntry.decode(readValue(buffer)!);
       case 186:
-        return DeviceDetails.decode(readValue(buffer)!);
+        return HistoryList.decode(readValue(buffer)!);
       case 187:
-        return CpuLive.decode(readValue(buffer)!);
+        return CpuCoreInfo.decode(readValue(buffer)!);
       case 188:
-        return MemoryLive.decode(readValue(buffer)!);
+        return CameraInfo.decode(readValue(buffer)!);
       case 189:
-        return BatteryLive.decode(readValue(buffer)!);
+        return DeviceDetails.decode(readValue(buffer)!);
       case 190:
-        return ChargeRun.decode(readValue(buffer)!);
+        return CpuLive.decode(readValue(buffer)!);
       case 191:
-        return ChargeRunning.decode(readValue(buffer)!);
+        return MemoryLive.decode(readValue(buffer)!);
       case 192:
-        return BatteryHealth.decode(readValue(buffer)!);
+        return BatteryLive.decode(readValue(buffer)!);
       case 193:
-        return LearnedBattery.decode(readValue(buffer)!);
+        return ChargeRun.decode(readValue(buffer)!);
       case 194:
-        return DisplayLive.decode(readValue(buffer)!);
+        return ChargeRunning.decode(readValue(buffer)!);
       case 195:
-        return SensorLive.decode(readValue(buffer)!);
+        return BatteryHealth.decode(readValue(buffer)!);
       case 196:
-        return GameSettings.decode(readValue(buffer)!);
+        return LearnedBattery.decode(readValue(buffer)!);
       case 197:
-        return GameEntry.decode(readValue(buffer)!);
+        return DisplayLive.decode(readValue(buffer)!);
       case 198:
-        return GameApp.decode(readValue(buffer)!);
+        return SensorLive.decode(readValue(buffer)!);
       case 199:
-        return GameOverview.decode(readValue(buffer)!);
+        return GameSettings.decode(readValue(buffer)!);
       case 200:
-        return FpsLook.decode(readValue(buffer)!);
+        return GameEntry.decode(readValue(buffer)!);
       case 201:
-        return GameCheck.decode(readValue(buffer)!);
+        return GameApp.decode(readValue(buffer)!);
       case 202:
-        return GameStatus.decode(readValue(buffer)!);
+        return GameOverview.decode(readValue(buffer)!);
       case 203:
-        return GameReport.decode(readValue(buffer)!);
+        return FpsLook.decode(readValue(buffer)!);
       case 204:
+        return GameCheck.decode(readValue(buffer)!);
+      case 205:
+        return GameStatus.decode(readValue(buffer)!);
+      case 206:
+        return GameReport.decode(readValue(buffer)!);
+      case 207:
         return GameReports.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -6727,6 +6910,19 @@ class CleanerHostApi {
       arguments: const <Object?>[],
       decodeEvent: (Object? pigeonVar_event) =>
           pigeonVar_event! as AnalyzeProgress,
+    );
+  }
+
+  Stream<DeleteProgress> deleteProgress() {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.deleteProgress$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<DeleteProgress>(
+      controlChannelName: pigeonVar_channelName,
+      codec: pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+      arguments: const <Object?>[],
+      decodeEvent: (Object? pigeonVar_event) =>
+          pigeonVar_event! as DeleteProgress,
     );
   }
 

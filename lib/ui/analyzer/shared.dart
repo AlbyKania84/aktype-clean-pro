@@ -139,6 +139,7 @@ class SelectAllRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Semantics(
       button: true,
+      container: true,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
