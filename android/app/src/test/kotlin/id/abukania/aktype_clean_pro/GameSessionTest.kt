@@ -83,7 +83,9 @@ class GameSessionTest {
         override fun allowAutoConnect() = ""
         override fun removeApp(user: Int, packageName: String) = ""
         override fun restoreApp(user: Int, packageName: String) = ""
-        override fun runningApps() = listOf(process("a.satu"), process("a.dua"), process("com.whatsapp"), process(GAME)).map { it.line() }
+        var alive: () -> Boolean = { true }
+        override fun runningApps() = listOf(process("a.satu"), process("a.dua"), process("com.whatsapp"), process(GAME))
+            .filter { alive() || GAME !in it.packages }.map { it.line() }
         override fun closeApps(user: Int, packages: List<String>): List<String> {
             calls += "tutup ${packages.joinToString(",")}"
             return packages - "a.dua" // Hidup lagi seketika.
@@ -112,9 +114,11 @@ class GameSessionTest {
         override fun frameTimes(packageName: String) = frames()
     }
 
-    private fun play(withMode: Boolean = true, settings: GameSettings = store.settings(GAME)) = runBlocking {
+    private fun play(
+        withMode: Boolean = true, settings: GameSettings = store.settings(GAME), resume: Boolean = false,
+    ) = runBlocking {
         phone.time = 0
-        session.run(GAME, settings, withMode)
+        session.run(GAME, settings, withMode, resume)
     }
 
     private fun report(withMode: Boolean = true) = store.report(GAME, withMode)!!
@@ -205,6 +209,75 @@ class GameSessionTest {
         play()
         assertEquals(21_000.0, report().playedMs.toDouble(), 3_000.0)
         assertEquals(410_000.0, phone.time.toDouble(), 5_000.0)
+    }
+
+    @Test
+    fun `kembali ke aplikasi ini mengakhiri sesi dan game masih hidup`() {
+        phone.front = { it in 5_000..30_000 }
+        phone.onTick = { if (it == 40_500L || it == 41_000L) session.cameBack() }
+        play()
+        assertTrue("${phone.time}", phone.time < 45_000)
+        assertNull(store.snapshot())
+        assertEquals(GAME, seen.last().report)
+        assertEquals(true, seen.last().gameRunning)
+    }
+
+    @Test
+    fun `kembali sebelum game dibuka tidak mengakhiri sesi`() {
+        phone.onTick = { if (it < 5_000) session.cameBack() }
+        play()
+        assertEquals(61_000.0, report().playedMs.toDouble(), 2_000.0)
+    }
+
+    @Test
+    fun `game yang ditutup mengakhiri sesi tanpa menunggu lima menit`() {
+        phone.front = { it in 5_000..30_000 }
+        shell.alive = { phone.time < 33_000 }
+        play()
+        assertTrue("${phone.time}", phone.time < 45_000)
+        assertEquals(false, seen.last().gameRunning)
+        assertNull(store.snapshot())
+    }
+
+    @Test
+    fun `game yang memulai ulang prosesnya tidak dianggap selesai`() {
+        phone.front = { it in 5_000..30_000 || it in 40_000..60_000 }
+        shell.alive = { phone.time !in 33_000..35_000 }
+        play()
+        assertTrue(report().playedMs > 40_000)
+    }
+
+    @Test
+    fun `game yang belum dibuka tidak dianggap sudah ditutup`() {
+        phone.front = { it in 40_000..60_000 }
+        shell.alive = { phone.time > 40_000 }
+        play()
+        assertEquals(21_000.0, report().playedMs.toDouble(), 3_000.0)
+    }
+
+    @Test
+    fun `jalur mati tidak berarti game ditutup`() {
+        phone.front = { it in 5_000..30_000 || it in 60_000..90_000 }
+        phone.onTick = { reachable = it !in 28_000..70_000 }
+        play()
+        assertTrue(report().playedMs > 40_000)
+        assertNull(store.snapshot())
+    }
+
+    @Test
+    fun `lanjut main tidak menutup game yang sedang berjalan`() {
+        play(resume = true)
+        assertFalse(shell.calls.any { it == "tutup $GAME" })
+        assertTrue(shell.calls.any { it.startsWith("atur") })
+        assertNull(store.snapshot())
+    }
+
+    @Test
+    fun `hasil dibuka langsung hanya di Beranda dan bila diizinkan`() {
+        assertEquals(ResultView.IN_APP, ResultView.of(visible = true, atHome = false, mayOpen = false))
+        assertEquals(ResultView.OPEN, ResultView.of(visible = false, atHome = true, mayOpen = true))
+        assertEquals(ResultView.NOTIFY, ResultView.of(visible = false, atHome = true, mayOpen = false))
+        assertEquals(ResultView.NOTIFY, ResultView.of(visible = false, atHome = false, mayOpen = true))
     }
 
     @Test

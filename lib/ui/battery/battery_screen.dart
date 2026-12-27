@@ -143,24 +143,14 @@ class _BatteryScreenState extends State<BatteryScreen>
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Info baterai')),
     body: GameBody(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TabStrip(
-              labels: const ['Sekarang', 'Kesehatan'],
-              selected: _tab,
-              onSelect: _show,
-            ),
-          ),
-          Expanded(
-            child: ListView(
-              key: ValueKey(_tab),
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
-              children: _tab == 0 ? _current() : _healthTab(),
-            ),
-          ),
-        ],
+      child: SwipeTabs(
+        labels: const ['Sekarang', 'Kesehatan'],
+        onSelect: _show,
+        page: (context, tab) => ListView(
+          key: ValueKey(tab),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
+          children: tab == 0 ? _current() : _healthTab(),
+        ),
       ),
     ),
   );

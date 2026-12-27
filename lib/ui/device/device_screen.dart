@@ -47,6 +47,9 @@ class _DeviceScreenState extends State<DeviceScreen>
   StreamSubscription<SensorLive>? _sensors;
   bool _reading = false;
 
+  /// Tab yang sudah pernah dibaca. Yang belum tidak menulis bahwa HP menutupnya.
+  final _seen = <_Tab>{};
+
   CleanerRepository get _repository => widget.repository;
 
   @override
@@ -100,8 +103,9 @@ class _DeviceScreenState extends State<DeviceScreen>
   Future<void> _read() async {
     if (_reading) return;
     _reading = true;
+    final tab = _tab;
     try {
-      switch (_tab) {
+      switch (tab) {
         case _Tab.cpu:
           _cpu = await _repository.cpuLive();
         case _Tab.memory:
@@ -116,7 +120,7 @@ class _DeviceScreenState extends State<DeviceScreen>
       }
     } on CleanerException {
       // Nilai lama tidak dipakai lagi; barisnya menulis bahwa HP menutupnya.
-      switch (_tab) {
+      switch (tab) {
         case _Tab.cpu:
           _cpu = null;
         case _Tab.memory:
@@ -130,6 +134,7 @@ class _DeviceScreenState extends State<DeviceScreen>
       }
     } finally {
       _reading = false;
+      _seen.add(tab);
     }
     if (mounted) setState(() {});
   }
@@ -147,41 +152,35 @@ class _DeviceScreenState extends State<DeviceScreen>
       appBar: AppBar(title: const Text('Info HP')),
       body: SafeArea(
         top: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _tabs(),
-            ),
-            Expanded(
-              child: details == null
-                  ? Center(
-                      child: _problem == null
-                          ? const CircularProgressIndicator()
-                          : Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Notice(text: _problem!),
-                            ),
-                    )
-                  : ListView(
-                      key: ValueKey(_tab),
-                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
-                      children: _content(details),
-                    ),
-            ),
-          ],
+        child: SwipeTabs(
+          labels: [for (final tab in _Tab.values) tab.label],
+          onSelect: (index) => _show(_Tab.values[index]),
+          page: (context, index) {
+            final tab = _Tab.values[index];
+            if (_problem != null) {
+              return Padding(
+                padding: const EdgeInsets.all(20),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Notice(text: _problem!),
+                ),
+              );
+            }
+            if (details == null || !_seen.contains(tab)) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return ListView(
+              key: ValueKey(tab),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
+              children: _content(tab, details),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _tabs() => TabStrip(
-    labels: [for (final tab in _Tab.values) tab.label],
-    selected: _tab.index,
-    onSelect: (index) => _show(_Tab.values[index]),
-  );
-
-  List<Widget> _content(DeviceDetails details) => switch (_tab) {
+  List<Widget> _content(_Tab tab, DeviceDetails details) => switch (tab) {
     _Tab.cpu => _cpuTab(details),
     _Tab.memory => _memoryTab(details),
     _Tab.battery => _batteryTab(details),

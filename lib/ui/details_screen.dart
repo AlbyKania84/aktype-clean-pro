@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/cleaner_repository.dart';
 import '../util/format.dart';
+import 'analyzer/shared.dart';
 import 'bars.dart';
 import 'breakdown.dart';
 import 'cleaner_view_model.dart';
@@ -79,9 +80,26 @@ class _DetailsScreenState extends State<DetailsScreen> {
         for (final app in apps) ..._appRows(app, largestApp, scan),
         if (scan.apps.length > _previewCount) () => _moreApps(scan.apps.length),
       ],
+      if (scan.files.isNotEmpty && !model.cacheOnly) ...[
+        if (!widget.filesOnly)
+          () => const Divider(color: Neon.line, height: 24),
+        () => _selectAll(scan.files),
+      ],
       for (final kind in kinds)
         ..._kindRows(kind, groups[kind]!, totals[kind]!, largestKind, scan),
     ];
+  }
+
+  /// Cache tidak ikut, karena punya centangnya sendiri.
+  Widget _selectAll(List<JunkFile> files) {
+    final all = files.every((f) => model.selectedPaths.contains(f.path));
+    return SelectAllRow(
+      detail:
+          '${files.length} file atau folder sisa, '
+          '${formatBytes(files.fold(0, (sum, f) => sum + f.bytes))}',
+      all: all,
+      onTap: () => model.toggleFiles(files, !all),
+    );
   }
 
   Widget _cacheHeader() {

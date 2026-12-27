@@ -2287,7 +2287,7 @@ class DuplicateResult {
 class DuplicatePlanItem {
   DuplicatePlanItem({
     required this.path,
-    required this.keptPath,
+    this.keptPath,
     this.volume,
     this.keptVolume,
     required this.bytes,
@@ -2297,7 +2297,8 @@ class DuplicatePlanItem {
 
   String path;
 
-  String keptPath;
+  /// Null bila tidak ada salinan yang tersisa.
+  String? keptPath;
 
   /// Null berarti memori internal.
   String? volume;
@@ -2330,7 +2331,7 @@ class DuplicatePlanItem {
     result as List<Object?>;
     return DuplicatePlanItem(
       path: result[0]! as String,
-      keptPath: result[1]! as String,
+      keptPath: result[1] as String?,
       volume: result[2] as String?,
       keptVolume: result[3] as String?,
       bytes: result[4]! as int,
@@ -4489,6 +4490,7 @@ class GameStatus {
     this.problem,
     this.routeFailed = false,
     this.report,
+    this.gameRunning,
   });
 
   GamePhase phase;
@@ -4519,6 +4521,9 @@ class GameStatus {
   /// Paket yang laporannya baru selesai.
   String? report;
 
+  /// Apakah gamenya masih hidup saat sesi berakhir, atau null bila tidak terbaca.
+  bool? gameRunning;
+
   List<Object?> _toList() {
     return <Object?>[
       phase,
@@ -4533,6 +4538,7 @@ class GameStatus {
       problem,
       routeFailed,
       report,
+      gameRunning,
     ];
   }
 
@@ -4555,6 +4561,7 @@ class GameStatus {
       problem: result[9] as String?,
       routeFailed: result[10]! as bool,
       report: result[11] as String?,
+      gameRunning: result[12] as bool?,
     );
   }
 
@@ -4578,7 +4585,8 @@ class GameStatus {
         _deepEquals(fps, other.fps) &&
         _deepEquals(problem, other.problem) &&
         _deepEquals(routeFailed, other.routeFailed) &&
-        _deepEquals(report, other.report);
+        _deepEquals(report, other.report) &&
+        _deepEquals(gameRunning, other.gameRunning);
   }
 
   @override
@@ -4587,7 +4595,7 @@ class GameStatus {
 
   @override
   String toString() {
-    return 'GameStatus(phase: $phase, packageName: $packageName, withMode: $withMode, closedApps: $closedApps, mode: $mode, scale: $scale, ramBefore: $ramBefore, ramAfter: $ramAfter, fps: $fps, problem: $problem, routeFailed: $routeFailed, report: $report)';
+    return 'GameStatus(phase: $phase, packageName: $packageName, withMode: $withMode, closedApps: $closedApps, mode: $mode, scale: $scale, ramBefore: $ramBefore, ramAfter: $ramAfter, fps: $fps, problem: $problem, routeFailed: $routeFailed, report: $report, gameRunning: $gameRunning)';
   }
 }
 
@@ -5913,8 +5921,12 @@ class CleanerHostApi {
     return pigeonVar_replyValue! as DuplicateResult;
   }
 
-  /// Ditolak bila ada kelompok yang semua salinannya dipilih.
-  Future<DuplicatePlan> planDuplicates(List<String> paths) async {
+  /// Ditolak bila ada kelompok yang semua salinannya dipilih, kecuali kelompok
+  /// yang salah satu lokasinya ada di [emptied]: itu disetujui satu per satu.
+  Future<DuplicatePlan> planDuplicates(
+    List<String> paths,
+    List<String> emptied,
+  ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.planDuplicates$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -5923,7 +5935,7 @@ class CleanerHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[paths],
+      <Object?>[paths, emptied],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -6462,7 +6474,12 @@ class CleanerHostApi {
   }
 
   /// Null bila mulai, selain itu alasannya. [withMode] salah hanya mengukur.
-  Future<String?> startGame(String packageName, bool withMode) async {
+  /// [resume] melanjutkan game yang masih hidup tanpa menutupnya dulu.
+  Future<String?> startGame(
+    String packageName,
+    bool withMode,
+    bool resume,
+  ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.startGame$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -6471,7 +6488,7 @@ class CleanerHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[packageName, withMode],
+      <Object?>[packageName, withMode, resume],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
@@ -6480,6 +6497,26 @@ class CleanerHostApi {
       isNullValid: true,
     );
     return pigeonVar_replyValue as String?;
+  }
+
+  /// Akhir sesi yang hasilnya belum ditampilkan, sekali saja. Menunggu bila
+  /// sesinya sedang diakhiri.
+  Future<GameStatus?> finishedGame() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.finishedGame$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as GameStatus?;
   }
 
   Future<bool> openGame() async {

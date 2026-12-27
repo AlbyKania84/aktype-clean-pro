@@ -18,10 +18,14 @@ class GameScreen extends StatefulWidget {
   const GameScreen({
     required this.repository,
     required this.onPermissions,
+    this.finished,
     super.key,
   });
   final CleanerRepository repository;
   final Future<void> Function() onPermissions;
+
+  /// Sesi yang baru berakhir saat layar ini belum terbuka.
+  final GameStatus? finished;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -35,6 +39,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   bool _routeFailed = false;
   String? _current;
   bool _starting = false;
+
+  /// Gamenya langsung dibuka lagi begitu HP siap.
+  bool _resuming = false;
   double _dragged = 0;
   StreamSubscription<GameStatus>? _events;
 
@@ -56,7 +63,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _events = _repository.gameStatus().listen(_follow, onError: (Object _) {});
-    _load();
+    _begin();
+  }
+
+  Future<void> _begin() async {
+    await _load();
+    final finished = widget.finished;
+    if (finished != null && mounted) _showEnd(finished);
   }
 
   @override
@@ -80,14 +93,27 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         _current = next.packageName;
       }
     });
+    if (next.phase == GamePhase.ready && _resuming) {
+      _resuming = false;
+      unawaited(_repository.openGame());
+    }
     if (next.phase != GamePhase.idle || before == GamePhase.idle) return;
-    setState(() {
-      _problem = next.problem;
-      _routeFailed = next.routeFailed;
-    });
+    _resuming = false;
     _load();
-    final report = next.report;
-    if (report != null) _openReport(report);
+    // Sudah ditampilkan di sini, jadi Beranda tidak membukanya lagi.
+    unawaited(_repository.finishedGame().then((_) {}, onError: (Object _) {}));
+    _showEnd(next);
+  }
+
+  void _showEnd(GameStatus end) {
+    setState(() {
+      _problem = end.problem;
+      _routeFailed = end.routeFailed;
+    });
+    final report = end.report;
+    if (report != null) {
+      _openReport(report, stillRunning: end.gameRunning ?? true);
+    }
   }
 
   Future<void> _load() async {
@@ -124,7 +150,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _measure();
   }
 
-  Future<void> _start({required bool withMode}) async {
+  Future<void> _start({required bool withMode, bool resume = false}) async {
     final game = _game;
     if (game == null || _busy) return;
     final overview = _overview!;
@@ -133,6 +159,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
     setState(() {
       _starting = true;
+      _resuming = resume;
       _problem = null;
       _routeFailed = false;
     });
@@ -141,6 +168,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       problem = await _repository.startGame(
         game.packageName,
         withMode: withMode,
+        resume: resume,
       );
     } on CleanerException catch (e) {
       problem = e.message;
@@ -148,6 +176,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (!mounted || problem == null) return;
     setState(() {
       _starting = false;
+      _resuming = false;
       _problem = problem;
     });
   }
@@ -213,20 +242,24 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openReport(String packageName) async {
+  Future<void> _openReport(
+    String packageName, {
+    bool stillRunning = false,
+  }) async {
     final game = _games.where((g) => g.packageName == packageName).firstOrNull;
-    final measure = await Navigator.of(context).push<bool>(
+    final next = await Navigator.of(context).push<NextGame>(
       MaterialPageRoute(
         builder: (_) => GameReportScreen(
           repository: _repository,
           packageName: packageName,
           label: game?.label ?? packageName,
+          stillRunning: stillRunning,
         ),
       ),
     );
-    if (!mounted || measure == null) return;
+    if (!mounted || next == null) return;
     setState(() => _current = packageName);
-    await _start(withMode: measure);
+    await _start(withMode: next.withMode, resume: next.resume);
   }
 
   @override

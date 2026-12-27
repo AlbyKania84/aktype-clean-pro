@@ -59,6 +59,7 @@ class FileRemover(private val gate: DeletionGate) {
     /**
      * Satu salinan file kembar. Isinya dibandingkan lagi dengan salinan yang disimpan tepat
      * sebelum dihapus, bergiliran, jadi dua permintaan tidak bisa menghabiskan semua salinan.
+     * Hanya kelompok yang disetujui tanpa sisa yang tidak dibandingkan.
      */
     @Synchronized
     fun duplicate(checker: CopyChecker, choice: CopyChoice): CopyProof {

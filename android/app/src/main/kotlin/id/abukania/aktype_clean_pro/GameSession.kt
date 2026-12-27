@@ -56,9 +56,18 @@ class GameSession(
         ending = true
     }
 
-    /** Selesai setelah sesinya berakhir dan setelan HP dikembalikan. */
-    suspend fun run(packageName: String, settings: GameSettings, withMode: Boolean) {
+    /** Pengguna kembali ke aplikasi ini setelah main, jadi sesinya selesai. */
+    fun cameBack() {
+        if (status.phase == GamePhase.PLAYING) ending = true
+    }
+
+    /**
+     * Selesai setelah sesinya berakhir dan setelan HP dikembalikan.
+     * [resume] melanjutkan game yang masih hidup, jadi game itu tidak ditutup dulu.
+     */
+    suspend fun run(packageName: String, settings: GameSettings, withMode: Boolean, resume: Boolean = false) {
         ending = false
+        gameRunning = null
         show(GameStatus(GamePhase.CONNECTING, packageName, withMode, routeFailed = false))
         var problem: String? = null
         var routeFailed = false
@@ -72,7 +81,7 @@ class GameSession(
             }
             if (withMode) {
                 show(status.copy(phase = GamePhase.CLOSING))
-                prepare(packageName, settings)
+                prepare(packageName, settings, resume)
             }
             show(status.copy(phase = GamePhase.READY))
             finished = play(packageName, withMode)
@@ -88,7 +97,7 @@ class GameSession(
                 show(
                     GameStatus(
                         GamePhase.IDLE, packageName, withMode, problem = problem ?: left, routeFailed = routeFailed,
-                        report = finished?.packageName,
+                        report = finished?.packageName, gameRunning = gameRunning,
                     ),
                 )
             }
@@ -97,7 +106,7 @@ class GameSession(
 
     // Persiapan
 
-    private suspend fun prepare(packageName: String, settings: GameSettings) {
+    private suspend fun prepare(packageName: String, settings: GameSettings, resume: Boolean) {
         val ramBefore = phone.freeRam()
         show(status.copy(ramBefore = ramBefore))
         if (settings.closeApps) {
@@ -105,7 +114,7 @@ class GameSession(
             show(status.copy(closedApps = targets?.let { list -> shell.use { it.closeApps(phone.user, list) }.size.toLong() }))
         }
         show(status.copy(phase = GamePhase.SETTING))
-        change(packageName, settings)
+        change(packageName, settings, resume)
         show(status.copy(phase = GamePhase.MEASURING))
         // Android butuh waktu sebentar untuk menghitung ulang memorinya.
         phone.pause(SETTLE_MS)
@@ -118,7 +127,7 @@ class GameSession(
         return GameRules.closable(running, phone.user, guard.ordinary, guard.protected + store.kept + packageName)
     }
 
-    private suspend fun change(packageName: String, settings: GameSettings) {
+    private suspend fun change(packageName: String, settings: GameSettings, resume: Boolean) {
         val before = if (settings.performance) {
             GameModeState.parse(shell.use { it.gameModeState(phone.user, packageName) })
         } else {
@@ -139,7 +148,7 @@ class GameSession(
         if (changesMode) {
             shell.use {
                 // Mode baru berlaku setelah game dibuka ulang.
-                it.closeApps(phone.user, listOf(packageName))
+                if (!resume) it.closeApps(phone.user, listOf(packageName))
                 if (it.setGameMode(phone.user, packageName, settings.scale.toInt()).isEmpty()) {
                     result = GameModeResult.APPLIED
                     val after = GameModeState.parse(it.gameModeState(phone.user, packageName))
@@ -185,6 +194,7 @@ class GameSession(
         var away = 0L
         var saved = 0L
         var ticks = 0
+        var missing = 0
         var last = phone.elapsedMs()
         phone.watch()
 
@@ -216,11 +226,20 @@ class GameSession(
                 // Sekali saat game ditinggalkan, supaya angka di pojok layar ikut hilang.
                 if (away == 0L) show(status.copy(fps = null))
                 away += passed
+                if (played > 0 && ticks % CHECK_EVERY == 0) {
+                    // Sebagian game memulai ulang prosesnya sendiri, jadi dilihat dua kali.
+                    when (running(packageName)) {
+                        true -> missing = 0
+                        false -> if (++missing == 2) break
+                        null -> Unit
+                    }
+                }
                 // Sambungan ADB ditutup sendiri bila lama tidak dipakai.
                 if (ticks % KEEP_EVERY == 0) frames(packageName)
                 continue
             }
             away = 0
+            missing = 0
             // HP yang sempat tidur tidak menambah waktu main.
             played += minOf(passed, TICK_MS * 3)
             val sample = meter.add(FrameReading.shown(frames(packageName)))
@@ -237,7 +256,18 @@ class GameSession(
                 store.saveDraft(report())
             }
         }
+        gameRunning = if (missing == 2) false else running(packageName)
         return if (played == 0L) null else report()
+    }
+
+    private var gameRunning: Boolean? = null
+
+    /** Null bila daftar prosesnya tidak terbaca. */
+    private suspend fun running(packageName: String): Boolean? = try {
+        shell.use(mayEnable = false) { it.runningApps() }.mapNotNull(RunningProcess::parse).ifEmpty { null }
+            ?.any { packageName in it.packages }
+    } catch (_: IOException) {
+        null
     }
 
     private var skipped = 0
@@ -298,6 +328,7 @@ class GameSession(
         const val SAVE_EVERY_MS = 30_000L
         const val AWAY_LIMIT_MS = 5 * 60_000L
         const val KEEP_EVERY = 10
+        const val CHECK_EVERY = 3
         const val SKIP_AFTER_FAILURE = 5
     }
 }

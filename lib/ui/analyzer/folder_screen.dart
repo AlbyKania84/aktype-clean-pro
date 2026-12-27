@@ -199,11 +199,21 @@ class _FolderScreenState extends State<FolderScreen> {
       );
     }
     final largest = _browser.largest;
+    final choices = _browser.choices;
+    final top = choices.isEmpty ? 0 : 1;
     return ListView.builder(
       key: PageStorageKey(_browser.path),
       padding: const EdgeInsets.only(bottom: 24),
-      itemCount: items.length,
-      itemBuilder: (context, index) => _item(items[index], largest),
+      itemCount: items.length + top,
+      itemBuilder: (context, index) => index < top
+          ? SelectAllRow(
+              detail:
+                  '${countFiles(choices.fold(0, (n, i) => n + i.fileCount))}, '
+                  '${formatBytes(choices.fold(0, (n, i) => n + i.bytes))}',
+              all: _browser.allSelected,
+              onTap: _browser.toggleAll,
+            )
+          : _item(items[index - top], largest),
     );
   }
 

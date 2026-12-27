@@ -144,6 +144,21 @@ void main() {
     expect(find.textContaining('Belum terukur'), findsNothing);
   });
 
+  testWidgets('File sisa: pilih semua dan batal pilih semua', (tester) async {
+    final repository = FakeRepository(reviewed: true);
+    await openApp(tester, repository);
+    await openFeature(tester, 'File sisa');
+    await tester.tap(find.text('Pilih semua'));
+    await run(tester, 300);
+    expect(
+      find.textContaining(RegExp(r'^Hapus \d+ yang dipilih$')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Batal pilih semua'));
+    await run(tester, 300);
+    expect(find.text('Hapus'), findsOneWidget);
+  });
+
   testWidgets('File sisa: jalur yang gagal disebut, bukan izinnya', (
     tester,
   ) async {

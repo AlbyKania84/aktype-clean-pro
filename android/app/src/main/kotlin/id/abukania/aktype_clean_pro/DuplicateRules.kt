@@ -18,8 +18,11 @@ class CopyGroup(val bytes: Long, val copies: List<CopyFile>) {
     val savable: Long get() = bytes * (copies.size - 1)
 }
 
-/** Satu salinan yang akan dihapus, dan salinan sekelompok yang tidak dipilih. */
-class CopyChoice(val victim: CopyFile, val keepers: List<CopyFile>)
+/**
+ * Satu salinan yang akan dihapus, dan salinan sekelompok yang tidak dipilih.
+ * [leavesNone] hanya benar bila pengguna menyetujui kelompok ini dihapus tanpa sisa.
+ */
+class CopyChoice(val victim: CopyFile, val keepers: List<CopyFile>, val leavesNone: Boolean = false)
 
 object DuplicateRules {
     /**
@@ -39,19 +42,25 @@ object DuplicateRules {
         else -> CopyPlace.NORMAL
     }
 
-    /** Menolak seluruh permintaan bila ada kelompok yang tidak menyisakan satu salinan pun. */
-    fun choose(groups: List<CopyGroup>, chosen: Set<String>): List<CopyChoice> {
+    /**
+     * Menolak seluruh permintaan bila ada kelompok yang tidak menyisakan satu salinan pun,
+     * kecuali kelompok yang salah satu lokasinya ada di [emptied].
+     */
+    fun choose(groups: List<CopyGroup>, chosen: Set<String>, emptied: Set<String> = emptySet()): List<CopyChoice> {
         val choices = groups.flatMap { group ->
             val (victims, keepers) = group.copies.partition { it.absolute in chosen }
-            require(victims.isEmpty() || keepers.isNotEmpty()) { "Minimal satu salinan tiap kelompok harus disimpan" }
-            victims.map { CopyChoice(it, keepers) }
+            val leavesNone = victims.isNotEmpty() && keepers.isEmpty()
+            require(!leavesNone || victims.any { it.absolute in emptied }) {
+                "Menghapus semua salinan perlu persetujuan untuk tiap kelompok"
+            }
+            victims.map { CopyChoice(it, keepers, leavesNone) }
         }
         require(choices.size == chosen.size) { "Pilihan berubah. Pindai lagi." }
         return choices
     }
 }
 
-/** Hasil pemeriksaan: salinan yang terbukti tetap ada, atau alasan menolak. */
+/** Hasil pemeriksaan: salinan yang terbukti tetap ada, atau alasan menolak. Keduanya null bila disetujui tanpa sisa. */
 class CopyProof(val kept: CopyFile?, val problem: String?)
 
 /** Membandingkan byte demi byte dengan salinan yang disimpan. Tidak menghapus apa pun. */
@@ -60,6 +69,7 @@ class CopyChecker(private val onBytes: (Int) -> Unit = {}) {
     fun prove(choice: CopyChoice): CopyProof {
         val victim = choice.victim
         victimProblem(victim)?.let { return CopyProof(null, it) }
+        if (choice.leavesNone) return CopyProof(null, null)
         var reason = "Tidak ada salinan yang disimpan"
         for (keeper in choice.keepers) {
             val problem = compare(victim, keeper)
@@ -76,7 +86,7 @@ class CopyChecker(private val onBytes: (Int) -> Unit = {}) {
     }
 
     /** Pemeriksaan singkat setelah [prove], tanpa membaca isinya lagi. */
-    fun recheck(victim: CopyFile, proof: CopyProof): String? = victimProblem(victim) ?: keptProblem(proof.kept!!)
+    fun recheck(victim: CopyFile, proof: CopyProof): String? = victimProblem(victim) ?: proof.kept?.let(::keptProblem)
 
     fun keptProblem(kept: CopyFile): String? =
         problem(kept)?.let { "$KEPT: $it" }

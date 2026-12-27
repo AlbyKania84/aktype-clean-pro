@@ -206,6 +206,17 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
         return null
     }
 
+    override fun onResume() {
+        super.onResume()
+        gaming.visible = true
+        GameService.clearResult(this)
+    }
+
+    override fun onStop() {
+        gaming.visible = false
+        super.onStop()
+    }
+
     override fun onDestroy() {
         if (isFinishing && !gaming.releaseWhenDone()) paths.release()
         super.onDestroy()
@@ -291,7 +302,8 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     override suspend fun currentDuplicates(): DuplicateResult = duplicates.current()
 
-    override suspend fun planDuplicates(paths: List<String>): DuplicatePlan = duplicates.plan(paths)
+    override suspend fun planDuplicates(paths: List<String>, emptied: List<String>): DuplicatePlan =
+        duplicates.plan(paths, emptied)
 
     override suspend fun runDuplicates(planId: Long): DeleteReport = duplicates.run(planId)
 
@@ -336,12 +348,14 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     override suspend fun gameCheck(packageName: String): GameCheck = gaming.check(packageName)
 
-    override suspend fun startGame(packageName: String, withMode: Boolean): String? {
+    override suspend fun startGame(packageName: String, withMode: Boolean, resume: Boolean): String? {
         gaming.obstacle()?.let { return it }
         // Tanpa izin notifikasi sesi tetap jalan; Selesai main masih ada di aplikasi.
         notificationsAllowed()
-        return gaming.start(this, packageName, withMode)
+        return gaming.start(this, packageName, withMode, resume)
     }
+
+    override suspend fun finishedGame(): GameStatus? = gaming.finished()
 
     override fun openGame(): Boolean {
         val name = gaming.status.packageName ?: return false

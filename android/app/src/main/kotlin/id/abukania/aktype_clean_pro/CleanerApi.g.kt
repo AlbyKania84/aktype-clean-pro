@@ -2354,7 +2354,8 @@ data class DuplicateResult (
 /** Generated class from Pigeon that represents data sent in messages. */
 data class DuplicatePlanItem (
   val path: String,
-  val keptPath: String,
+  /** Null bila tidak ada salinan yang tersisa. */
+  val keptPath: String? = null,
   /** Null berarti memori internal. */
   val volume: String? = null,
   val keptVolume: String? = null,
@@ -2366,7 +2367,7 @@ data class DuplicatePlanItem (
   companion object {
     fun fromList(pigeonVar_list: List<Any?>): DuplicatePlanItem {
       val path = pigeonVar_list[0] as String
-      val keptPath = pigeonVar_list[1] as String
+      val keptPath = pigeonVar_list[1] as String?
       val volume = pigeonVar_list[2] as String?
       val keptVolume = pigeonVar_list[3] as String?
       val bytes = pigeonVar_list[4] as Long
@@ -4138,7 +4139,9 @@ data class GameStatus (
   /** Masalahnya jalur pembersih yang tidak tersambung. */
   val routeFailed: Boolean,
   /** Paket yang laporannya baru selesai. */
-  val report: String? = null
+  val report: String? = null,
+  /** Apakah gamenya masih hidup saat sesi berakhir, atau null bila tidak terbaca. */
+  val gameRunning: Boolean? = null
 )
  {
   companion object {
@@ -4155,7 +4158,8 @@ data class GameStatus (
       val problem = pigeonVar_list[9] as String?
       val routeFailed = pigeonVar_list[10] as Boolean
       val report = pigeonVar_list[11] as String?
-      return GameStatus(phase, packageName, withMode, closedApps, mode, scale, ramBefore, ramAfter, fps, problem, routeFailed, report)
+      val gameRunning = pigeonVar_list[12] as Boolean?
+      return GameStatus(phase, packageName, withMode, closedApps, mode, scale, ramBefore, ramAfter, fps, problem, routeFailed, report, gameRunning)
     }
   }
   fun toList(): List<Any?> {
@@ -4172,6 +4176,7 @@ data class GameStatus (
       problem,
       routeFailed,
       report,
+      gameRunning,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -4182,7 +4187,7 @@ data class GameStatus (
       return true
     }
     val other = other as GameStatus
-    return CleanerApiPigeonUtils.deepEquals(this.phase, other.phase) && CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.withMode, other.withMode) && CleanerApiPigeonUtils.deepEquals(this.closedApps, other.closedApps) && CleanerApiPigeonUtils.deepEquals(this.mode, other.mode) && CleanerApiPigeonUtils.deepEquals(this.scale, other.scale) && CleanerApiPigeonUtils.deepEquals(this.ramBefore, other.ramBefore) && CleanerApiPigeonUtils.deepEquals(this.ramAfter, other.ramAfter) && CleanerApiPigeonUtils.deepEquals(this.fps, other.fps) && CleanerApiPigeonUtils.deepEquals(this.problem, other.problem) && CleanerApiPigeonUtils.deepEquals(this.routeFailed, other.routeFailed) && CleanerApiPigeonUtils.deepEquals(this.report, other.report)
+    return CleanerApiPigeonUtils.deepEquals(this.phase, other.phase) && CleanerApiPigeonUtils.deepEquals(this.packageName, other.packageName) && CleanerApiPigeonUtils.deepEquals(this.withMode, other.withMode) && CleanerApiPigeonUtils.deepEquals(this.closedApps, other.closedApps) && CleanerApiPigeonUtils.deepEquals(this.mode, other.mode) && CleanerApiPigeonUtils.deepEquals(this.scale, other.scale) && CleanerApiPigeonUtils.deepEquals(this.ramBefore, other.ramBefore) && CleanerApiPigeonUtils.deepEquals(this.ramAfter, other.ramAfter) && CleanerApiPigeonUtils.deepEquals(this.fps, other.fps) && CleanerApiPigeonUtils.deepEquals(this.problem, other.problem) && CleanerApiPigeonUtils.deepEquals(this.routeFailed, other.routeFailed) && CleanerApiPigeonUtils.deepEquals(this.report, other.report) && CleanerApiPigeonUtils.deepEquals(this.gameRunning, other.gameRunning)
   }
 
   override fun hashCode(): Int {
@@ -4199,10 +4204,11 @@ data class GameStatus (
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.problem)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.routeFailed)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.report)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.gameRunning)
     return result
   }
   override fun toString(): String {
-    return "GameStatus(phase=$phase, packageName=$packageName, withMode=$withMode, closedApps=$closedApps, mode=$mode, scale=$scale, ramBefore=$ramBefore, ramAfter=$ramAfter, fps=$fps, problem=$problem, routeFailed=$routeFailed, report=$report)"
+    return "GameStatus(phase=$phase, packageName=$packageName, withMode=$withMode, closedApps=$closedApps, mode=$mode, scale=$scale, ramBefore=$ramBefore, ramAfter=$ramAfter, fps=$fps, problem=$problem, routeFailed=$routeFailed, report=$report, gameRunning=$gameRunning)"
   }
 }
 
@@ -5106,8 +5112,11 @@ interface CleanerHostApi {
   suspend fun findDuplicates(fresh: Boolean): DuplicateResult?
   /** Hasil terakhir tanpa yang sudah dihapus. */
   suspend fun currentDuplicates(): DuplicateResult
-  /** Ditolak bila ada kelompok yang semua salinannya dipilih. */
-  suspend fun planDuplicates(paths: List<String>): DuplicatePlan
+  /**
+   * Ditolak bila ada kelompok yang semua salinannya dipilih, kecuali kelompok
+   * yang salah satu lokasinya ada di [emptied]: itu disetujui satu per satu.
+   */
+  suspend fun planDuplicates(paths: List<String>, emptied: List<String>): DuplicatePlan
   suspend fun runDuplicates(planId: Long): DeleteReport
   /** Semua aplikasi, termasuk bawaan yang sudah dihapus untuk pengguna ini. */
   suspend fun managedApps(): ManagedApps
@@ -5147,8 +5156,16 @@ interface CleanerHostApi {
   fun setKept(packageName: String, kept: Boolean)
   /** Hanya membaca, tanpa menyalakan debugging nirkabel. */
   suspend fun gameCheck(packageName: String): GameCheck
-  /** Null bila mulai, selain itu alasannya. [withMode] salah hanya mengukur. */
-  suspend fun startGame(packageName: String, withMode: Boolean): String?
+  /**
+   * Null bila mulai, selain itu alasannya. [withMode] salah hanya mengukur.
+   * [resume] melanjutkan game yang masih hidup tanpa menutupnya dulu.
+   */
+  suspend fun startGame(packageName: String, withMode: Boolean, resume: Boolean): String?
+  /**
+   * Akhir sesi yang hasilnya belum ditampilkan, sekali saja. Menunggu bila
+   * sesinya sedang diakhiri.
+   */
+  suspend fun finishedGame(): GameStatus?
   fun openGame(): Boolean
   fun endGame()
   suspend fun gameReports(packageName: String): GameReports
@@ -5813,9 +5830,10 @@ interface CleanerHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val pathsArg = args[0] as List<String>
+            val emptiedArg = args[1] as List<String>
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.planDuplicates(pathsArg))
+                listOf(api.planDuplicates(pathsArg, emptiedArg))
               } catch (exception: Throwable) {
                 CleanerApiPigeonUtils.wrapError(exception)
               }
@@ -6300,9 +6318,27 @@ interface CleanerHostApi {
             val args = message as List<Any?>
             val packageNameArg = args[0] as String
             val withModeArg = args[1] as Boolean
+            val resumeArg = args[2] as Boolean
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.startGame(packageNameArg, withModeArg))
+                listOf(api.startGame(packageNameArg, withModeArg, resumeArg))
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.finishedGame$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.finishedGame())
               } catch (exception: Throwable) {
                 CleanerApiPigeonUtils.wrapError(exception)
               }

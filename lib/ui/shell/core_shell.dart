@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -59,7 +60,10 @@ class _CoreShellState extends State<CoreShell>
   Future<void> _begin() async {
     await _model.load();
     if (!mounted) return;
-    if (_model.welcomeSeen) return _model.start();
+    if (_model.welcomeSeen) {
+      unawaited(_showFinishedGame());
+      return _model.start();
+    }
     final ready = _model.refreshPermissions(rescanOnChange: false);
     await _openWelcome(ready: ready);
   }
@@ -86,7 +90,25 @@ class _CoreShellState extends State<CoreShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _model.refreshPermissions();
+    if (state != AppLifecycleState.resumed) return;
+    _model.refreshPermissions();
+    unawaited(_showFinishedGame());
+  }
+
+  bool _gamesOpen = false;
+
+  /// Hasil main langsung tampil walau layar Mode Gaming sudah tertutup. Selama
+  /// layar itu terbuka, hasilnya ditampilkan di sana.
+  Future<void> _showFinishedGame() async {
+    if (_gamesOpen) return;
+    final GameStatus? finished;
+    try {
+      finished = await _model.repository.finishedGame();
+    } on CleanerException {
+      return;
+    }
+    if (finished == null || !mounted || _gamesOpen) return;
+    await _openGames(finished);
   }
 
   @override
@@ -232,14 +254,19 @@ class _CoreShellState extends State<CoreShell>
     _followScan();
   }
 
-  Future<void> _openGames() => Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      builder: (_) => GameScreen(
-        repository: _model.repository,
-        onPermissions: _openPermissions,
+  Future<void> _openGames([GameStatus? finished]) async {
+    _gamesOpen = true;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => GameScreen(
+          repository: _model.repository,
+          onPermissions: _openPermissions,
+          finished: finished,
+        ),
       ),
-    ),
-  );
+    );
+    _gamesOpen = false;
+  }
 
   Future<void> _openBattery() => Navigator.of(context).push<void>(
     MaterialPageRoute(

@@ -38,6 +38,7 @@ class GameService : Service() {
         if (status.phase == GamePhase.IDLE) {
             // Pada panggilan pertama sesinya mungkin belum sempat mulai.
             if (gaming.active && shown == null) return
+            status.report?.let(::present)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
@@ -53,15 +54,36 @@ class GameService : Service() {
         }
     }
 
+    /** Hasilnya langsung tampil bila boleh. Notifikasinya tetap ada karena sebagian HP menolak membukanya. */
+    private fun present(packageName: String) {
+        val view = gaming.resultView()
+        if (view == ResultView.IN_APP) return
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(RESULTS, "Hasil main", NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        manager.notify(
+            RESULT_ID,
+            Notification.Builder(this, RESULTS)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("Hasil main ${gaming.label(packageName)}")
+                .setContentText("Ketuk untuk melihat FPS, suhu, dan baterai terpakai.")
+                .setContentIntent(openApp())
+                .setAutoCancel(true)
+                .build(),
+        )
+        if (view == ResultView.OPEN) runCatching { startActivity(appIntent()) }
+    }
+
+    private fun appIntent() = Intent(this, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+    private fun openApp() = PendingIntent.getActivity(this, 1, appIntent(), PendingIntent.FLAG_IMMUTABLE)
+
     private fun notice(status: GameStatus): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "Mode Gaming", NotificationManager.IMPORTANCE_LOW),
-        )
-        val open = PendingIntent.getActivity(
-            this, 1,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
         )
         val end = PendingIntent.getService(
             this, 2, Intent(this, GameService::class.java).setAction(ACTION_END), PendingIntent.FLAG_IMMUTABLE,
@@ -69,14 +91,14 @@ class GameService : Service() {
         val text = when {
             status.phase == GamePhase.RESTORING -> "Mengembalikan setelan HP"
             status.phase != GamePhase.PLAYING && status.phase != GamePhase.READY -> "Menyiapkan HP"
-            status.withMode -> "Setelan HP kembali seperti semula setelah selesai."
-            else -> "Mengukur tanpa mengubah setelan HP."
+            status.phase == GamePhase.PLAYING -> "Ketuk setelah selesai main untuk melihat hasilnya."
+            else -> "Siap dimainkan"
         }
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(status.packageName?.let(gaming::label) ?: "Mode Gaming")
             .setContentText(text)
-            .setContentIntent(open)
+            .setContentIntent(openApp())
             .setOngoing(true)
             .addAction(
                 Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_notification), "Selesai main", end).build(),
@@ -95,9 +117,14 @@ class GameService : Service() {
         super.onDestroy()
     }
 
-    private companion object {
-        const val ACTION_END = "selesai"
-        const val CHANNEL = "mode_gaming"
-        const val ID = 42
+    companion object {
+        private const val ACTION_END = "selesai"
+        private const val CHANNEL = "mode_gaming"
+        private const val RESULTS = "hasil_main"
+        private const val ID = 42
+        private const val RESULT_ID = 43
+
+        fun clearResult(context: Context) =
+            context.getSystemService(NotificationManager::class.java).cancel(RESULT_ID)
     }
 }

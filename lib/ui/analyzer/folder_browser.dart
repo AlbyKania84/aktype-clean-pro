@@ -112,12 +112,34 @@ class FolderBrowser extends ChangeNotifier {
 
   void toggle(StorageItem item) {
     if (!item.selectable || coveredByFolder(item)) return;
-    if (selected.remove(item.path) == null) {
-      // Isi folder sudah termasuk, supaya jumlahnya tidak terhitung dua kali.
-      selected.removeWhere((path, _) => path.startsWith('${item.path}/'));
-      selected[item.path] = item;
+    selected.containsKey(item.path) ? _drop(item) : _take(item);
+    _notify();
+  }
+
+  /// Yang tampil di folder ini dan boleh dipilih langsung.
+  List<StorageItem> get choices => [
+    for (final item in items ?? const <StorageItem>[])
+      if (item.selectable && !coveredByFolder(item)) item,
+  ];
+
+  bool get allSelected =>
+      choices.isNotEmpty && choices.every((i) => selected.containsKey(i.path));
+
+  void toggleAll() {
+    if (allSelected) {
+      choices.forEach(_drop);
+    } else {
+      choices.where((i) => !selected.containsKey(i.path)).forEach(_take);
     }
     _notify();
+  }
+
+  void _drop(StorageItem item) => selected.remove(item.path);
+
+  /// Isi folder sudah termasuk, supaya jumlahnya tidak terhitung dua kali.
+  void _take(StorageItem item) {
+    selected.removeWhere((path, _) => path.startsWith('${item.path}/'));
+    selected[item.path] = item;
   }
 
   void clearSelection() {

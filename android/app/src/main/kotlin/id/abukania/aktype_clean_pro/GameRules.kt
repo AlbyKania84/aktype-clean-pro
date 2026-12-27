@@ -103,6 +103,20 @@ class FrontApps {
     }
 }
 
+/** Cara menampilkan hasil saat sesi berakhir. */
+enum class ResultView {
+    IN_APP, OPEN, NOTIFY;
+
+    companion object {
+        /** Aplikasi lain yang sedang dipakai tidak pernah ditimpa. */
+        fun of(visible: Boolean, atHome: Boolean, mayOpen: Boolean) = when {
+            visible -> IN_APP
+            atHome && mayOpen -> OPEN
+            else -> NOTIFY
+        }
+    }
+}
+
 /** Titik grafik, digabung bila sesinya panjang. */
 class FpsPoints private constructor(val fps: List<Double?>, val pointMs: Long) {
     companion object {

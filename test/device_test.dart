@@ -124,6 +124,37 @@ void main() {
     expect(_row('Sensor cahaya', '118 lux'), findsOneWidget);
   });
 
+  testWidgets('tab bisa digeser dan tetap seirama dengan namanya', (
+    tester,
+  ) async {
+    final repository = FakeRepository(reviewed: true);
+    await openApp(tester, repository);
+    await openFeature(tester, 'Info HP');
+    bool on(String name) => tester
+        .widgetList<Semantics>(
+          find.ancestor(of: find.text(name), matching: find.byType(Semantics)),
+        )
+        .any((s) => s.properties.selected ?? false);
+    expect(on('CPU'), isTrue);
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await run(tester, 800);
+    expect(on('Memori'), isTrue);
+    final cpu = repository.cpuReads;
+    await run(tester, 2000);
+    expect(repository.cpuReads, cpu);
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+    await run(tester, 800);
+    expect(on('CPU'), isTrue);
+    // Tab yang hanya dilewati tidak ikut dibaca.
+    final battery = repository.batteryReads;
+    await _tab(tester, 'Sistem');
+    expect(on('Sistem'), isTrue);
+    expect(repository.batteryReads, battery);
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await run(tester, 800);
+    expect(on('Sistem'), isTrue);
+  });
+
   testWidgets('hanya membaca tab yang terlihat dan berhenti di latar', (
     tester,
   ) async {

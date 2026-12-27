@@ -41,7 +41,12 @@ abstract interface class CleanerRepository {
   Future<DeleteReport> runDelete(int planId);
   Future<DuplicateResult?> findDuplicates({required bool fresh});
   Future<DuplicateResult> currentDuplicates();
-  Future<DuplicatePlan> planDuplicates(List<String> paths);
+
+  /// [emptied] satu lokasi dari tiap kelompok yang disetujui dihapus tanpa sisa.
+  Future<DuplicatePlan> planDuplicates(
+    List<String> paths, {
+    List<String> emptied,
+  });
   Future<DeleteReport> runDuplicates(int planId);
   Future<ManagedApps> managedApps();
   Future<Uint8List?> appIcon(String packageName);
@@ -101,7 +106,15 @@ abstract interface class CleanerRepository {
   Future<GameCheck> gameCheck(String packageName);
 
   /// Null bila mulai. [withMode] salah hanya mengukur, tanpa mengubah HP.
-  Future<String?> startGame(String packageName, {required bool withMode});
+  /// [resume] melanjutkan game yang masih hidup tanpa menutupnya dulu.
+  Future<String?> startGame(
+    String packageName, {
+    required bool withMode,
+    bool resume,
+  });
+
+  /// Akhir sesi yang hasilnya belum ditampilkan, sekali saja.
+  Future<GameStatus?> finishedGame();
   Future<bool> openGame();
   Future<void> endGame();
   Future<GameReports> gameReports(String packageName);
@@ -194,8 +207,10 @@ class AndroidCleanerRepository implements CleanerRepository {
   @override
   Future<DuplicateResult> currentDuplicates() => _guard(_api.currentDuplicates);
   @override
-  Future<DuplicatePlan> planDuplicates(List<String> paths) =>
-      _guard(() => _api.planDuplicates(paths));
+  Future<DuplicatePlan> planDuplicates(
+    List<String> paths, {
+    List<String> emptied = const [],
+  }) => _guard(() => _api.planDuplicates(paths, emptied));
   @override
   Future<DeleteReport> runDuplicates(int planId) =>
       _guard(() => _api.runDuplicates(planId));
@@ -301,8 +316,13 @@ class AndroidCleanerRepository implements CleanerRepository {
   Future<GameCheck> gameCheck(String packageName) =>
       _guard(() => _api.gameCheck(packageName));
   @override
-  Future<String?> startGame(String packageName, {required bool withMode}) =>
-      _guard(() => _api.startGame(packageName, withMode));
+  Future<String?> startGame(
+    String packageName, {
+    required bool withMode,
+    bool resume = false,
+  }) => _guard(() => _api.startGame(packageName, withMode, resume));
+  @override
+  Future<GameStatus?> finishedGame() => _guard(_api.finishedGame);
   @override
   Future<bool> openGame() => _guard(_api.openGame);
   @override

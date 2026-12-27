@@ -118,6 +118,58 @@ class SelectionBar extends StatelessWidget {
   }
 }
 
+/// Memilih semua yang sedang ditampilkan, atau membatalkannya.
+class SelectAllRow extends StatelessWidget {
+  const SelectAllRow({
+    required this.detail,
+    required this.all,
+    required this.onTap,
+    super.key,
+  });
+
+  /// Jumlah dan ukuran yang akan terpilih.
+  final String detail;
+
+  /// Benar bila semuanya sudah terpilih.
+  final bool all;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            child: Row(
+              children: [
+                Icon(all ? Icons.deselect : Icons.select_all, color: Neon.cyan),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        all ? 'Batal pilih semua' : 'Pilih semua',
+                        style: text.bodyLarge?.copyWith(color: Neon.cyan),
+                      ),
+                      Text(detail, style: text.bodyMedium),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 String readOnlyText(StorageVolumeInfo volume) =>
     '${volume.label} hanya bisa dibaca, jadi file di dalamnya tidak bisa '
     'dihapus.';

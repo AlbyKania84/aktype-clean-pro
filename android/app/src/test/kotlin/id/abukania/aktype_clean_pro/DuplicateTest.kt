@@ -118,6 +118,35 @@ class DuplicateTest {
     }
 
     @Test
+    fun `semua salinan hanya untuk kelompok yang disetujui satu per satu`() {
+        val groups = listOf("ab", "de").map { pair -> CopyGroup(1, pair.map { CopyFile(volume, "$it", 1, 1) }) }
+        fun names(vararg relative: String) = relative.map(volume::absolute).toSet()
+        val all = names("a", "b", "d", "e")
+        assertThrows(IllegalArgumentException::class.java) { DuplicateRules.choose(groups, all, names("a")) }
+        assertThrows(IllegalArgumentException::class.java) { DuplicateRules.choose(groups, names("a", "b"), names("d")) }
+        val choices = DuplicateRules.choose(groups, names("a", "b", "d"), names("a"))
+        assertEquals(listOf(true, true, false), choices.map { it.leavesNone })
+        // Persetujuan tidak melonggarkan kelompok yang masih menyisakan salinan.
+        assertFalse(DuplicateRules.choose(groups, names("a"), names("a")).single().leavesNone)
+    }
+
+    @Test
+    fun `semua salinan yang disetujui dihapus, tetap dengan pemeriksaan file`() {
+        val a = put("a", big)
+        val b = put("b", big)
+        fun last(victim: CopyFile) = remover.duplicate(checker, CopyChoice(victim, emptyList(), leavesNone = true))
+        assertNull(last(a).problem)
+        assertNull(last(a.copy(relative = "b", modifiedMs = b.modifiedMs)).problem)
+        assertFalse(exists("a") || exists("b"))
+        val c = put("c", big)
+        root.resolve("c").toFile().setLastModified(c.modifiedMs + 5000)
+        assertEquals("File berubah sejak dianalisis", last(c).problem)
+        mode = "hanya_cache"
+        assertTrue(last(put("d", big)).problem!!.contains("Hanya cache"))
+        assertTrue(exists("c") && exists("d"))
+    }
+
+    @Test
     fun `salinan dihapus dan lokasi yang disimpan dilaporkan`() {
         val a = put("a", big)
         val b = put("b", big)

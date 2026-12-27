@@ -546,7 +546,7 @@ class DuplicateResult {
 class DuplicatePlanItem {
   DuplicatePlanItem({
     required this.path,
-    required this.keptPath,
+    this.keptPath,
     required this.bytes,
     required this.goesToTrash,
     required this.place,
@@ -554,7 +554,9 @@ class DuplicatePlanItem {
     this.keptVolume,
   });
   String path;
-  String keptPath;
+
+  /// Null bila tidak ada salinan yang tersisa.
+  String? keptPath;
 
   /// Null berarti memori internal.
   String? volume;
@@ -1163,6 +1165,7 @@ class GameStatus {
     this.problem,
     this.routeFailed = false,
     this.report,
+    this.gameRunning,
   });
   GamePhase phase;
   String? packageName;
@@ -1184,6 +1187,9 @@ class GameStatus {
 
   /// Paket yang laporannya baru selesai.
   String? report;
+
+  /// Apakah gamenya masih hidup saat sesi berakhir, atau null bila tidak terbaca.
+  bool? gameRunning;
 }
 
 class GameReport {
@@ -1340,9 +1346,10 @@ abstract class CleanerHostApi {
   @async
   DuplicateResult currentDuplicates();
 
-  /// Ditolak bila ada kelompok yang semua salinannya dipilih.
+  /// Ditolak bila ada kelompok yang semua salinannya dipilih, kecuali kelompok
+  /// yang salah satu lokasinya ada di [emptied]: itu disetujui satu per satu.
   @async
-  DuplicatePlan planDuplicates(List<String> paths);
+  DuplicatePlan planDuplicates(List<String> paths, List<String> emptied);
 
   @async
   DeleteReport runDuplicates(int planId);
@@ -1415,8 +1422,14 @@ abstract class CleanerHostApi {
   GameCheck gameCheck(String packageName);
 
   /// Null bila mulai, selain itu alasannya. [withMode] salah hanya mengukur.
+  /// [resume] melanjutkan game yang masih hidup tanpa menutupnya dulu.
   @async
-  String? startGame(String packageName, bool withMode);
+  String? startGame(String packageName, bool withMode, bool resume);
+
+  /// Akhir sesi yang hasilnya belum ditampilkan, sekali saja. Menunggu bila
+  /// sesinya sedang diakhiri.
+  @async
+  GameStatus? finishedGame();
   bool openGame();
   void endGame();
 

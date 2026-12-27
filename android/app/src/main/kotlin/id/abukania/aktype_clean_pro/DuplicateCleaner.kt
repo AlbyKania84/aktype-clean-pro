@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Mencari file duplikat dan menghapus salinan yang dipilih, dengan satu salinan selalu tersisa. */
+/** Mencari file duplikat dan menghapus salinan yang dipilih. Satu salinan tersisa, kecuali kelompok yang disetujui khusus. */
 class DuplicateCleaner(
     private val analyzer: StorageAnalyzer,
     private val volumes: Volumes,
@@ -106,10 +106,10 @@ class DuplicateCleaner(
         )
     }
 
-    suspend fun plan(paths: List<String>): DuplicatePlan = mutex.withLock {
+    suspend fun plan(paths: List<String>, emptied: List<String>): DuplicatePlan = mutex.withLock {
         withContext(Dispatchers.IO) {
             val choices = try {
-                DuplicateRules.choose(groups, paths.toSet())
+                DuplicateRules.choose(groups, paths.toSet(), emptied.toSet())
             } catch (e: IllegalArgumentException) {
                 throw FlutterError("salinan", e.message)
             }
@@ -122,12 +122,12 @@ class DuplicateCleaner(
                 items = choices.map {
                     DuplicatePlanItem(
                         path = it.victim.absolute,
-                        keptPath = it.keepers.first().absolute,
+                        keptPath = it.keepers.firstOrNull()?.absolute,
                         bytes = it.victim.bytes,
                         goesToTrash = it.victim.absolute in media,
                         place = DuplicateRules.place(it.victim.relative),
                         volume = it.victim.volume.name,
-                        keptVolume = it.keepers.first().volume.name,
+                        keptVolume = it.keepers.firstOrNull()?.volume?.name,
                     )
                 },
             )
@@ -153,9 +153,9 @@ class DuplicateCleaner(
                 files = approved.choices.map {
                     HistoryFile(
                         it.victim.absolute, it.victim.bytes, FileOutcome.PENDING,
-                        keptPath = it.keepers.first().absolute,
+                        keptPath = it.keepers.firstOrNull()?.absolute,
                         volume = it.victim.volume.name,
-                        keptVolume = it.keepers.first().volume.name,
+                        keptVolume = it.keepers.firstOrNull()?.volume?.name,
                     )
                 },
             )
@@ -200,13 +200,13 @@ class DuplicateCleaner(
             val (trashed, stayed) = ready.keys.partition { !it.victim.path.toFile().exists() }
             val expiries = trash.expiries(trashed.map { uri(approved, it) })
             for (choice in trashed) {
-                val kept = ready.getValue(choice).kept!!
+                val kept = ready.getValue(choice).kept
                 note.record(
                     choice.victim.absolute, FileOutcome.TRASHED,
                     expiresMs = expiries[ContentUris.parseId(uri(approved, choice))], kept = kept,
                 )
                 gone += choice.victim
-                checker.keptProblem(kept)?.let {
+                kept?.let(checker::keptProblem)?.let {
                     warnings += "${choice.victim.relative} sudah di sampah, tetapi ${it.replaceFirstChar(Char::lowercase)}. " +
                         "Pulihkan dari sampah Android."
                 }

@@ -39,7 +39,9 @@ GameStatus _status(
   int? after,
   String? report,
   String? problem,
+  bool? running,
 }) => GameStatus(
+  gameRunning: running,
   phase: phase,
   packageName: _ml,
   withMode: withMode,
@@ -191,6 +193,58 @@ void main() {
     fake.emitGame(_status(GamePhase.idle, report: _ml));
     await run(tester, 900);
     expect(find.text('Laporan main'), findsOneWidget);
+  });
+
+  testWidgets('kembali saat game masih hidup: hasil, lalu lanjut main', (
+    tester,
+  ) async {
+    final fake = await _open(tester);
+    fake.emitGame(_status(GamePhase.playing, closed: 3));
+    await run(tester, 200);
+    fake.reports[_ml] = GameReports(withMode: gameReport());
+    fake.emitGame(_status(GamePhase.idle, report: _ml, running: true));
+    await run(tester, 900);
+    expect(find.text('Laporan main'), findsOneWidget);
+    await shot(tester, '113_game_lanjut');
+    await tester.tap(find.text('Lanjut main'));
+    await run(tester, 900);
+    expect(fake.gameCalls.last, 'mulai $_ml true lanjut');
+    fake.emitGame(_status(GamePhase.ready));
+    await run(tester, 200);
+    expect(fake.gameCalls.last, 'buka');
+  });
+
+  testWidgets('game yang sudah ditutup tidak menawarkan lanjut', (
+    tester,
+  ) async {
+    final fake = await _open(tester);
+    fake.emitGame(_status(GamePhase.playing));
+    await run(tester, 200);
+    fake.reports[_ml] = GameReports(withMode: gameReport());
+    fake.emitGame(_status(GamePhase.idle, report: _ml, running: false));
+    await run(tester, 900);
+    expect(find.text('Lanjut main'), findsNothing);
+    expect(find.text('Ukur tanpa Mode Gaming'), findsOneWidget);
+  });
+
+  testWidgets('hasil tampil walau Mode Gaming tidak terbuka, sekali saja', (
+    tester,
+  ) async {
+    final fake = _games()
+      ..reports[_ml] = GameReports(withMode: gameReport())
+      ..unseen = _status(GamePhase.idle, report: _ml, running: true);
+    await openApp(tester, fake);
+    await run(tester, 1500);
+    expect(find.text('Laporan main'), findsOneWidget);
+    expect(find.text('Lanjut main'), findsOneWidget);
+    await tester.pageBack();
+    await run(tester, 900);
+    await tester.pageBack();
+    await run(tester, 900);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await run(tester, 900);
+    expect(find.text('Laporan main'), findsNothing);
   });
 
   testWidgets('mode yang tidak berlaku ditulis tidak didukung', (tester) async {

@@ -135,7 +135,9 @@ Future<bool> confirmDuplicates(BuildContext context, DuplicatePlan plan) async {
                 'tidak menemukannya lagi.',
                 Neon.orange,
               ),
-            if (plan.items.any((item) => item.volume != item.keptVolume))
+            if (plan.items.any(
+              (item) => item.keptPath != null && item.volume != item.keptVolume,
+            ))
               line(
                 'Ada salinan di penyimpanan yang berbeda. Salah satunya mungkin '
                 'cadangan.',
@@ -159,10 +161,16 @@ Future<bool> confirmDuplicates(BuildContext context, DuplicatePlan plan) async {
                         color: item.goesToTrash ? Neon.magenta : Neon.orange,
                       ),
                     ),
-                    Text(
-                      'Disimpan: ${placedPath(item.keptPath, item.keptVolume)}',
-                      style: body?.copyWith(color: Neon.cyan),
-                    ),
+                    if (item.keptPath case final kept?)
+                      Text(
+                        'Disimpan: ${placedPath(kept, item.keptVolume)}',
+                        style: body?.copyWith(color: Neon.cyan),
+                      )
+                    else
+                      Text(
+                        'Tidak ada salinan yang tersisa',
+                        style: body?.copyWith(color: Neon.orange),
+                      ),
                   ],
                 ),
               ),
@@ -180,6 +188,88 @@ Future<bool> confirmDuplicates(BuildContext context, DuplicatePlan plan) async {
           onPressed: () => Navigator.of(context).pop(true),
           style: TextButton.styleFrom(foregroundColor: Neon.magenta),
           child: Text(permanent.isNotEmpty ? 'Hapus permanen' : 'Pindahkan'),
+        ),
+      ],
+    ),
+  );
+  return approved ?? false;
+}
+
+/// Salinan terakhir satu kelompok. Tidak pernah terpilih hanya dengan satu ketukan.
+Future<bool> confirmLastCopy(BuildContext context, DuplicateGroup group) =>
+    _ask(
+      context,
+      title: 'Pilih semua salinan?',
+      lines: [
+        'Ini salinan terakhir yang masih disimpan. Bila dipilih juga, '
+            '${countFiles(group.copies.length)} di kelompok ini dihapus dan '
+            'tidak ada salinan yang tersisa.',
+      ],
+      action: 'Pilih semuanya',
+    );
+
+/// Persetujuan tersendiri untuk kelompok yang dihapus tanpa sisa.
+Future<bool> confirmGone(BuildContext context, DuplicatePlan plan) async {
+  final gone = plan.items.where((item) => item.keptPath == null).toList();
+  if (gone.isEmpty) return true;
+  final trashed = gone.where((item) => item.goesToTrash).length;
+  final lost = gone.length - trashed;
+  return _ask(
+    context,
+    title: 'Hapus tanpa menyisakan salinan?',
+    lines: [
+      'Semua salinan dari ${countFiles(gone.length)} ini dihapus. Tidak ada '
+          'yang tersisa di HP.',
+      if (lost > 0)
+        '${countFiles(lost)} hilang selamanya dan tidak bisa dikembalikan.',
+      if (trashed > 0)
+        '${countFiles(trashed)} masuk sampah Android dan hilang selamanya '
+            'setelah sekitar 30 hari.',
+    ],
+    action: 'Hapus semua salinan',
+  );
+}
+
+Future<bool> _ask(
+  BuildContext context, {
+  required String title,
+  required List<String> lines,
+  required String action,
+}) async {
+  final body = Theme.of(context).textTheme.bodyMedium;
+  final approved = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: Neon.surface,
+      title: Text(title),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (index, line) in lines.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  line,
+                  style: body?.copyWith(
+                    color: index == 0 ? Neon.text : Neon.orange,
+                    fontWeight: index == 0 ? null : FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Batal'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          style: TextButton.styleFrom(foregroundColor: Neon.magenta),
+          child: Text(action),
         ),
       ],
     ),

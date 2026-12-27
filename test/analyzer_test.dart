@@ -66,6 +66,29 @@ void main() {
     expect(repository.planned!.paths, [project.path]);
   });
 
+  test('pilih semua hanya yang tampil dan boleh dipilih', () async {
+    final browser = FolderBrowser(volume: internalVolume(), FakeRepository());
+    await browser.open(root);
+    expect(browser.choices.any((i) => i.name == 'DCIM'), isFalse);
+    browser.toggleAll();
+    expect(browser.allSelected, isTrue);
+    expect(browser.selected.keys, browser.choices.map((i) => i.path));
+    browser.toggleAll();
+    expect(browser.selected, isEmpty);
+
+    await browser.open('$root/Proyek');
+    final elsewhere = browser.items!.first;
+    browser.toggle(elsewhere);
+    await browser.up();
+    browser.toggleAll();
+    expect(browser.isSelected(elsewhere), isTrue);
+    expect(browser.selected.containsKey(elsewhere.path), isFalse);
+    await browser.open('$root/Proyek');
+    // Sudah ikut lewat foldernya, jadi tidak ada yang bisa dipilih lagi.
+    expect(browser.choices, isEmpty);
+    expect(browser.allSelected, isFalse);
+  });
+
   test('folder yang hilang setelah menghapus kembali ke induknya', () async {
     final repository = FakeRepository();
     final browser = FolderBrowser(volume: internalVolume(), repository);

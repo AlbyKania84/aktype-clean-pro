@@ -16,6 +16,7 @@ class DuplicateCard extends StatefulWidget {
     required this.repository,
     required this.volumes,
     required this.isChosen,
+    required this.emptied,
     required this.onToggle,
     required this.onOpen,
     super.key,
@@ -26,6 +27,9 @@ class DuplicateCard extends StatefulWidget {
   final CleanerRepository repository;
   final List<StorageVolumeInfo> volumes;
   final bool Function(DuplicateCopy) isChosen;
+
+  /// Semua salinannya disetujui untuk dihapus.
+  final bool emptied;
   final ValueChanged<DuplicateCopy> onToggle;
   final ValueChanged<DuplicateCopy> onOpen;
 
@@ -50,7 +54,7 @@ class _DuplicateCardState extends State<DuplicateCard> {
       decoration: BoxDecoration(
         color: Neon.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Neon.line),
+        border: Border.all(color: widget.emptied ? Neon.orange : Neon.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,7 +69,27 @@ class _DuplicateCardState extends State<DuplicateCard> {
             '${formatBytes(group.bytes * (group.copies.length - 1))}',
             style: text.bodyMedium?.copyWith(color: Neon.cyan),
           ),
-          if (hint != null)
+          if (widget.emptied)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    size: 20,
+                    color: Neon.orange,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Tidak ada salinan yang tersisa',
+                      style: text.bodyLarge?.copyWith(color: Neon.orange),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (hint != null)
             Text(
               'Saran: simpan yang di ${_place(hint.copy)}, karena '
               '${hint.reason}.',

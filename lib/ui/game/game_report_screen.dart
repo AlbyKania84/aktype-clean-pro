@@ -8,18 +8,25 @@ import '../widgets.dart';
 import 'fps_chart.dart';
 import 'game_text.dart';
 
-/// Hasil terukur sesi terakhir. Ditutup dengan benar atau salah bila pengguna
-/// ingin mengukur lagi, dengan atau tanpa Mode Gaming.
+/// Sesi berikutnya yang diminta dari laporan.
+typedef NextGame = ({bool withMode, bool resume});
+
+/// Hasil terukur sesi terakhir. Ditutup dengan [NextGame] bila pengguna ingin
+/// main lagi.
 class GameReportScreen extends StatefulWidget {
   const GameReportScreen({
     required this.repository,
     required this.packageName,
     required this.label,
+    this.stillRunning = false,
     super.key,
   });
   final CleanerRepository repository;
   final String packageName;
   final String label;
+
+  /// Gamenya masih hidup, jadi bisa dilanjutkan.
+  final bool stillRunning;
 
   @override
   State<GameReportScreen> createState() => _GameReportScreenState();
@@ -168,15 +175,35 @@ class _GameReportScreenState extends State<GameReportScreen> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: NeonButton(
-            label: next,
-            color: Neon.cyan,
-            onPressed: () => Navigator.of(context).pop(!now.withMode),
-          ),
+          child: !widget.stillRunning
+              ? NeonButton(
+                  label: next,
+                  color: Neon.cyan,
+                  onPressed: () => _leave(withMode: !now.withMode),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    NeonButton(
+                      label: 'Lanjut main',
+                      color: Neon.cyan,
+                      onPressed: () =>
+                          _leave(withMode: now.withMode, resume: true),
+                    ),
+                    const SizedBox(height: 4),
+                    TextButton(
+                      onPressed: () => _leave(withMode: !now.withMode),
+                      child: Text(next),
+                    ),
+                  ],
+                ),
         ),
       ],
     );
   }
+
+  void _leave({required bool withMode, bool resume = false}) =>
+      Navigator.of(context).pop<NextGame>((withMode: withMode, resume: resume));
 
   static String _heat(GameReport r) =>
       changeText(r.startTenthsCelsius, r.endTenthsCelsius, 10, 0, '°C');

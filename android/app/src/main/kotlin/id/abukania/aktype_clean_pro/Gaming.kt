@@ -41,7 +41,26 @@ class Gaming private constructor(private val context: Context) {
     private var releaseAfter = false
 
     val store = GameStore(PreferenceKeys(context, "mode_gaming"))
-    private val session = GameSession(phone, paths.access, store) { status -> listeners.toList().forEach { it(status) } }
+    private val session = GameSession(phone, paths.access, store) { status ->
+        if (status.phase == GamePhase.IDLE && status.report != null) unseen = status
+        listeners.toList().forEach { it(status) }
+    }
+    private var unseen: GameStatus? = null
+
+    /** Benar selama layar aplikasi ini terlihat. */
+    var visible = false
+        set(value) {
+            field = value
+            if (value) session.cameBack()
+        }
+
+    /** Hasil yang belum ditampilkan, sekali saja. */
+    suspend fun finished(): GameStatus? {
+        if (status.phase == GamePhase.PLAYING || status.phase == GamePhase.RESTORING) job?.join()
+        return unseen.also { unseen = null }
+    }
+
+    fun resultView() = ResultView.of(visible, phone.atHome, Settings.canDrawOverlays(context))
 
     val status: GameStatus get() = session.status
     val active: Boolean get() = job?.isActive == true
@@ -61,13 +80,14 @@ class Gaming private constructor(private val context: Context) {
     }
 
     /** Null bila mulai. [activity] harus sedang tampil, supaya layanan boleh dijalankan. */
-    fun start(activity: Context, packageName: String, withMode: Boolean): String? {
+    fun start(activity: Context, packageName: String, withMode: Boolean, resume: Boolean): String? {
         obstacle()?.let { return it }
         if (!phone.isInstalled(packageName)) return "Game ini sudah tidak terpasang"
         val settings = store.settings(packageName)
         releaseAfter = false
+        unseen = null
         job = scope.launch {
-            restoring.withLock { session.run(packageName, settings, withMode) }
+            restoring.withLock { session.run(packageName, settings, withMode, resume) }
             if (releaseAfter) paths.release()
         }
         activity.startForegroundService(Intent(activity, GameService::class.java))
@@ -259,6 +279,11 @@ private class AndroidGamePhone(private val context: Context, private val roles: 
     }
 
     override fun notifications(): Long? = arrived
+
+    val atHome: Boolean
+        get() = packages.resolveActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY,
+        )?.activityInfo?.packageName?.let(::isInFront) == true
 
     private companion object {
         const val SHIZUKU_PERMISSION = "moe.shizuku.manager.permission.API_V23"

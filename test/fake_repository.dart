@@ -392,9 +392,18 @@ class FakeRepository implements CleanerRepository {
   Future<String?> startGame(
     String packageName, {
     required bool withMode,
+    bool resume = false,
   }) async {
-    gameCalls.add('mulai $packageName $withMode');
+    gameCalls.add('mulai $packageName $withMode${resume ? ' lanjut' : ''}');
     return startProblem;
+  }
+
+  GameStatus? unseen;
+  @override
+  Future<GameStatus?> finishedGame() async {
+    final found = unseen;
+    unseen = null;
+    return found;
   }
 
   @override
@@ -681,6 +690,7 @@ class FakeRepository implements CleanerRepository {
   bool? searchedFresh;
   DuplicateResult duplicates = sampleDuplicates();
   List<String>? plannedCopies;
+  List<String>? plannedEmpty;
   bool browser = true;
   final List<String> opened = [];
 
@@ -694,8 +704,12 @@ class FakeRepository implements CleanerRepository {
   @override
   Future<DuplicateResult> currentDuplicates() async => duplicates;
   @override
-  Future<DuplicatePlan> planDuplicates(List<String> paths) async {
+  Future<DuplicatePlan> planDuplicates(
+    List<String> paths, {
+    List<String> emptied = const [],
+  }) async {
     plannedCopies = paths;
+    plannedEmpty = emptied;
     return DuplicatePlan(
       id: 9,
       items: [
@@ -705,8 +719,9 @@ class FakeRepository implements CleanerRepository {
               DuplicatePlanItem(
                 path: copy.path,
                 keptPath: group.copies
-                    .firstWhere((other) => !paths.contains(other.path))
-                    .path,
+                    .where((other) => !paths.contains(other.path))
+                    .firstOrNull
+                    ?.path,
                 bytes: group.bytes,
                 goesToTrash: copy.goesToTrash,
                 place: copy.place,

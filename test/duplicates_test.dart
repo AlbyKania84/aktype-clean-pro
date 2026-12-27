@@ -19,7 +19,7 @@ Future<void> _menu(WidgetTester tester, String item) async {
 void main() {
   setUpAll(loadFonts);
 
-  test('satu salinan tiap kelompok tidak bisa dipilih', () {
+  test('salinan terakhir tidak terpilih tanpa persetujuan', () {
     final selection = DuplicateSelection()..groups = sampleDuplicates().groups;
     final group = selection.groups.last;
     expect(selection.count, 0, reason: 'tidak ada yang tercentang otomatis');
@@ -31,6 +31,94 @@ void main() {
     expect(selection.bytes, 9000000);
     expect(selection.toggle(group, group.copies.first), isTrue);
     expect(selection.toggle(group, group.copies.last), isTrue);
+  });
+
+  test('pilih semua menyisakan satu salinan tiap kelompok', () {
+    final selection = DuplicateSelection()..groups = sampleDuplicates().groups;
+    bool any(DuplicateCopy _) => true;
+    selection.takeAll(selection.groups.first);
+    expect(selection.isEmptied(selection.groups.first), isTrue);
+    selection.chooseSpare(any);
+    expect(selection.emptied, isEmpty);
+    expect(selection.allSpare(any), isTrue);
+    for (final group in selection.groups) {
+      final left = group.copies.where((c) => !selection.isChosen(c));
+      expect(left, hasLength(1));
+      expect(left.single, keepSuggestion(group)!.copy);
+    }
+    // Yang hanya bisa dibaca menjadi salinan yang disimpan.
+    final locked = selection.groups.last.copies.last;
+    selection.chooseSpare((copy) => copy != locked);
+    expect(selection.isChosen(locked), isFalse);
+    expect(
+      selection.groups.last.copies.where(selection.isChosen),
+      hasLength(3),
+    );
+  });
+
+  test('membatalkan satu salinan mencabut persetujuan tanpa sisa', () {
+    final selection = DuplicateSelection()..groups = sampleDuplicates().groups;
+    final group = selection.groups.first;
+    selection.takeAll(group);
+    expect(selection.count, group.copies.length);
+    expect(selection.emptied, [group.copies.first.path]);
+    selection.toggle(group, group.copies.last);
+    expect(selection.emptied, isEmpty);
+    expect(selection.toggle(group, group.copies.last), isFalse);
+  });
+
+  testWidgets('semua salinan: disetujui per kelompok lalu sekali lagi', (
+    tester,
+  ) async {
+    final repository = FakeRepository(reviewed: true);
+    await openApp(tester, repository);
+    await openFeature(tester, 'File duplikat');
+    await tester.tap(find.text('Pilih semua'));
+    await run(tester, 300);
+    expect(find.text('Batal pilih semua'), findsOneWidget);
+    expect(find.text('Tidak ada salinan yang tersisa'), findsNothing);
+    await shot(tester, '56_duplikat_pilih_semua');
+    await tester.ensureVisible(find.byType(Checkbox).first);
+    await run(tester, 200);
+    await tester.tap(find.byType(Checkbox).first);
+    await run(tester, 400);
+    expect(find.text('Pilih semua salinan?'), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await run(tester, 400);
+    expect(find.text('Tidak ada salinan yang tersisa'), findsNothing);
+    await tester.ensureVisible(find.byType(Checkbox).first);
+    await run(tester, 200);
+    await tester.tap(find.byType(Checkbox).first);
+    await run(tester, 400);
+    await tester.tap(find.text('Pilih semuanya'));
+    await run(tester, 400);
+    expect(find.text('Tidak ada salinan yang tersisa'), findsOneWidget);
+    await shot(tester, '57_duplikat_tanpa_sisa');
+    await tester.tap(find.text('Tinjau penghapusan'));
+    await run(tester, 400);
+    expect(repository.plannedEmpty, [
+      repository.duplicates.groups.first.copies.first.path,
+    ]);
+    await tester.tap(
+      find.textContaining(RegExp(r'^(Hapus permanen|Pindahkan)$')),
+    );
+    await run(tester, 500);
+    expect(repository.ran, isNull, reason: 'masih perlu persetujuan kedua');
+    expect(find.text('Hapus tanpa menyisakan salinan?'), findsOneWidget);
+    expect(find.textContaining('Semua salinan dari 2 file'), findsOneWidget);
+    await shot(tester, '58_duplikat_persetujuan');
+    await tester.tap(find.text('Batal'));
+    await run(tester, 400);
+    expect(repository.ran, isNull);
+    await tester.tap(find.text('Tinjau penghapusan'));
+    await run(tester, 400);
+    await tester.tap(
+      find.textContaining(RegExp(r'^(Hapus permanen|Pindahkan)$')),
+    );
+    await run(tester, 500);
+    await tester.tap(find.text('Hapus semua salinan'));
+    await run(tester, 800);
+    expect(repository.ran, 9);
   });
 
   test('saran hanya bila alasannya jelas', () {
@@ -71,7 +159,9 @@ void main() {
     await run(tester, 200);
     await tester.tap(find.text('VID_20260301_083000.mp4'));
     await run(tester, 400);
-    expect(find.text('Minimal satu salinan harus disimpan.'), findsOneWidget);
+    expect(find.text('Pilih semua salinan?'), findsOneWidget);
+    await tester.tap(find.text('Batal'));
+    await run(tester, 400);
     expect(find.text('1 file dipilih, 84 MB'), findsOneWidget);
     await run(tester, 5000);
     await shot(tester, '52_duplikat_dipilih');
@@ -107,6 +197,8 @@ void main() {
     await openApp(tester, repository);
     await openFeature(tester, 'File duplikat');
     expect(find.text('Ubah mode'), findsOneWidget);
+    await tester.ensureVisible(find.byType(Checkbox).first);
+    await run(tester, 200);
     await tester.tap(find.byType(Checkbox).first);
     await run(tester, 300);
     await tester.tap(find.text('Tinjau penghapusan'), warnIfMissed: false);

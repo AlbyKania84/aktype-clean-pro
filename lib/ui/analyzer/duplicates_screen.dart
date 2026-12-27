@@ -131,11 +131,17 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
     ..clearSnackBars()
     ..showSnackBar(SnackBar(content: Text(message)));
 
-  void _toggle(DuplicateGroup group, DuplicateCopy copy) {
+  bool _mayDelete(DuplicateCopy copy) =>
+      !(volumeOf(_shown!.volumes, copy.path)?.readOnly ?? false);
+
+  Future<void> _toggle(DuplicateGroup group, DuplicateCopy copy) async {
     final volume = volumeOf(_shown!.volumes, copy.path);
     if (volume != null && volume.readOnly) return _say(readOnlyText(volume));
-    if (!_selection.toggle(group, copy)) {
-      _say('Minimal satu salinan harus disimpan.');
+    if (_selection.toggle(group, copy)) return;
+    final approved = await confirmLastCopy(context, group);
+    // Daftarnya bisa berganti selama ditanyakan.
+    if (approved && mounted && _selection.groups.contains(group)) {
+      _selection.takeAll(group);
     }
   }
 
@@ -154,10 +160,14 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
       _progress = null;
     });
     try {
-      final plan = await _repository.planDuplicates(_selection.paths);
+      final plan = await _repository.planDuplicates(
+        _selection.paths,
+        emptied: _selection.emptied,
+      );
       if (!mounted) return;
       final approved = await confirmDuplicates(context, plan);
       if (!approved || !mounted) return;
+      if (!await confirmGone(context, plan) || !mounted) return;
       final report = await _repository.runDuplicates(plan.id);
       if (!mounted) return;
       if (report.deletedCount + report.trashedCount > 0) _changed = true;
@@ -290,12 +300,33 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
               repository: _repository,
               volumes: _shown!.volumes,
               isChosen: _selection.isChosen,
+              emptied: _selection.isEmptied(group),
               onToggle: (copy) => _toggle(group, copy),
               onOpen: _open,
             );
           },
         );
       },
+    );
+  }
+
+  /// Hanya kelompok yang tampil, dan satu salinan tiap kelompok tetap disimpan.
+  Widget _selectAll() {
+    final spare = _selection.spare(_mayDelete);
+    if (spare.isEmpty) return const SizedBox();
+    final all = _selection.allSpare(_mayDelete);
+    return Transform.translate(
+      // Sejajar dengan tulisan di atasnya, sentuhannya tetap lebar.
+      offset: const Offset(-20, 0),
+      child: SelectAllRow(
+        detail:
+            '${countFiles(spare.length)}, '
+            '${formatBytes(spare.values.fold(0, (a, b) => a + b))}. '
+            'Satu salinan tiap kelompok disimpan.',
+        all: all,
+        onTap: () =>
+            all ? _selection.clear() : _selection.chooseSpare(_mayDelete),
+      ),
     );
   }
 
@@ -337,6 +368,7 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
                 style: text.bodyMedium?.copyWith(color: Neon.text),
               ),
             ],
+            if (shown.groups.isNotEmpty) _selectAll(),
             const SizedBox(height: 6),
             Text(
               '${countFiles(found.filesRead)} diperiksa dalam '

@@ -134,6 +134,16 @@ void main() {
     expect(repository.batteryReads, closed);
   });
 
+  testWidgets('Kesehatan bisa dibuka dengan menggeser', (tester) async {
+    await _open(tester, FakeRepository(reviewed: true));
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await run(tester, 800);
+    expect(find.text('Belum terukur'), findsOneWidget);
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+    await run(tester, 800);
+    expect(find.byKey(const Key('grafik arus')), findsOneWidget);
+  });
+
   testWidgets('di bawah tiga sesi tidak ada persentase', (tester) async {
     final repository = FakeRepository(reviewed: true)
       ..health.runs = [_run(26, 2050), _run(24, 2075)]

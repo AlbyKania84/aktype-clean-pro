@@ -74,8 +74,10 @@ class AboutScreen extends StatelessWidget {
             context,
             'File duplikat',
             'Hanya file yang seluruh isinya sama persis, bukan foto yang mirip. '
-                'Tidak ada yang tercentang otomatis, dan satu salinan selalu '
-                'disimpan: isinya dibandingkan lagi tepat sebelum menghapus.',
+                'Tidak ada yang tercentang otomatis. Satu salinan disimpan dan '
+                'dibandingkan lagi tepat sebelum menghapus, kecuali untuk '
+                'kelompok yang sengaja Anda pilih semuanya dan setujui dua '
+                'kali.',
           ),
           _section(
             context,
