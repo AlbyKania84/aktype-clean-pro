@@ -79,9 +79,10 @@ class _PairingScreenState extends State<PairingScreen> {
               for (final (index, step) in [
                 xiaomi
                     ? 'Aktifkan Opsi pengembang bila belum: Setelan, Tentang '
-                          'ponsel, lalu ketuk Versi MIUI tujuh kali.'
+                          'ponsel, lalu ketuk Versi OS atau Versi MIUI tujuh kali.'
                     : 'Aktifkan Opsi pengembang bila belum: Setelan, Tentang '
-                          'ponsel, lalu ketuk Nomor build tujuh kali.',
+                          'ponsel, lalu ketuk Nomor build tujuh kali. Di Samsung, '
+                          'nomornya ada di Informasi perangkat lunak.',
                 'Tekan tombol di bawah. Nyalakan Debugging nirkabel dan centang '
                     '"Selalu izinkan di jaringan ini", lalu ketuk namanya '
                     'untuk membuka isinya.',

@@ -218,7 +218,10 @@ class _BatteryScreenState extends State<BatteryScreen>
       else
         Text(
           capacity == null ? 'Belum terukur' : '$capacity mAh',
-          style: text.headlineMedium,
+          style: text.headlineSmall?.copyWith(
+            fontSize: 34,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       const SizedBox(height: 4),
       Text(
@@ -279,7 +282,7 @@ class _BatteryScreenState extends State<BatteryScreen>
           label: 'Menurut Android',
           value:
               '${learned!.last} mAh'
-              '${learned.min == null || learned.max == null ? '' : ' (${learned.min} sampai ${learned.max})'}',
+              '${learned.min == null || learned.max == null || learned.min == learned.max ? '' : ' (${learned.min} sampai ${learned.max})'}',
         ),
       InfoLine(
         label: 'Jumlah siklus isi ulang',

@@ -173,6 +173,13 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     /** Membuka Opsi pengembang dengan baris Debugging nirkabel disorot bila didukung. */
     override fun openWirelessDebugging() {
+        // Selama Opsi pengembang mati, halamannya langsung tertutup lagi tanpa penjelasan.
+        if (Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 0) {
+            return openFirst(
+                Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                Intent(Settings.ACTION_SETTINGS),
+            )
+        }
         val row = "toggle_adb_wireless"
         openFirst(
             Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
@@ -391,7 +398,7 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
 
     private val ownUri: Uri get() = Uri.fromParts("package", packageName, null)
 
-    /** MIUI tidak selalu mengenali halaman izin per aplikasi, jadi ada halaman cadangan. */
+    /** Tidak semua pembuat HP mengenali halaman izin per aplikasi, jadi ada halaman cadangan. */
     private fun openFirst(vararg intents: Intent) {
         for (intent in intents) {
             try {
@@ -399,6 +406,8 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
                 return
             } catch (_: ActivityNotFoundException) {
                 continue
+            } catch (_: SecurityException) {
+                continue // Ada halaman setelan pembuat HP yang tertutup untuk aplikasi lain.
             }
         }
     }

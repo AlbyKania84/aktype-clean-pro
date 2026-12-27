@@ -16,6 +16,21 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class AppsTest {
+    @Test
+    fun `bagian inti Samsung dikunci walau daftar menyebutnya aman`() {
+        val list = SafetyList.parse("""{"com.samsung.knox.securefolder":{"removal":"Recommended","description":""}}""")
+        fun locked(name: String) = AppRules.locked(AppFacts(name, installed = true, system = true, uid = 10_200), list) { false }
+        for (name in listOf(
+            "com.samsung.knox.securefolder", "com.samsung.android.knox.containercore", "com.sec.enterprise.knox.attestation",
+            "com.sec.android.app.launcher", "com.samsung.android.providers.contacts", "com.samsung.android.app.telephonyui",
+        )) {
+            org.junit.Assert.assertNotNull(name, locked(name))
+            org.junit.Assert.assertNotNull(name, AppRules.always(name))
+        }
+        org.junit.Assert.assertNull(locked("com.samsung.android.calendar"))
+        org.junit.Assert.assertNull(AppRules.always("com.knoxville.news"))
+    }
+
     @get:Rule val temp = TemporaryFolder()
 
     private val source = File("src/main/res/raw/uad_lists.json")

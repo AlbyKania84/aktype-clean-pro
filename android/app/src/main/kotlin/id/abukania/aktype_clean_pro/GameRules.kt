@@ -64,6 +64,12 @@ object GameRules {
         return own.flatMap { it.packages }.distinct().filter { it in ordinary && it !in protected && it !in busy }
     }
 
+    private val makers = listOf("com.samsung.", "com.sec.")
+
+    /** Yang bertanda tangan sama dengan Android, atau buatan pembuat HP, mengatur HP-nya sendiri. */
+    fun isOrdinary(packageName: String, system: Boolean, platformSigned: Boolean) =
+        !system && !platformSigned && makers.none(packageName::startsWith)
+
     /** Pemberitahuan sistem, seperti "tampil di atas aplikasi lain", bukan pesan untuk pemain. */
     fun isMessage(packageName: String, own: String) = packageName != own && packageName != "android"
 

@@ -80,7 +80,7 @@ class GameShell(private val system: GameSystem) {
     /** Mengembalikan paket yang semua prosesnya benar-benar hilang. */
     fun closeApps(user: Int, packages: List<String>): List<String> {
         val allowed = packages.distinct().filter {
-            problem(user, it) == null && it != BuildConfig.APPLICATION_ID && it !in AppRules.fixed
+            problem(user, it) == null && it != BuildConfig.APPLICATION_ID && AppRules.always(it) == null
         }
         if (allowed.isEmpty()) return emptyList()
         val before = running()

@@ -84,7 +84,7 @@ class ShellWork : ShellOperations {
 
     override fun removeApp(user: Int, packageName: String): String {
         appProblem(user, packageName)?.let { return it }
-        AppRules.fixed[packageName]?.let { return it }
+        AppRules.always(packageName)?.let { return it }
         return reply(run("pm", "uninstall", "--user", "$user", packageName)) { it.contains("Success") }
     }
 
@@ -152,8 +152,9 @@ class ShellWork : ShellOperations {
         val root = File(path).toPath()
         if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) return "Folder sudah tidak ada"
 
-        // -u ikut memuat aplikasi yang dihapus tetapi datanya sengaja disimpan.
-        val (code, output) = run("pm", "list", "packages", "-u")
+        // -u ikut memuat aplikasi yang dihapus tetapi datanya sengaja disimpan. Penggunanya disebut,
+        // karena sebagian HP menolak daftar semua pengguna bila ada folder aman atau aplikasi ganda.
+        val (code, output) = run("pm", "list", "packages", "-u", "--user", "0")
         val installed = output.lineSequence()
             .filter { it.startsWith("package:") }
             .map { it.removePrefix("package:").trim() }

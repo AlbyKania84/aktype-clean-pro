@@ -50,6 +50,25 @@ void main() {
     expect(patchText('aneh'), 'aneh');
   });
 
+  test('empat kelompok dan sepuluh inti tetap terbaca', () {
+    final groups = coreGroups([
+      for (var i = 0; i < 10; i++)
+        CpuCoreInfo(
+          index: i,
+          maxKhz: i < 4
+              ? 1950000
+              : i < 7
+              ? 2600000
+              : i < 9
+              ? 2900000
+              : 3300000,
+          type: 'Cortex-A520',
+        ),
+    ]);
+    expect(groups.map((g) => g.cores.length), [1, 2, 3, 4]);
+    expect(groups.last.describe(), '4 × Cortex-A520, 1,95 GHz');
+  });
+
   testWidgets('tab CPU: chip, inti yang mati, dan yang ditutup HP', (
     tester,
   ) async {

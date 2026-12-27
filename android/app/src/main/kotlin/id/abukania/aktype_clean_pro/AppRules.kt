@@ -68,6 +68,12 @@ object AppRules {
     private const val CORE = "Bagian inti Android"
     private const val STORES = "Menyimpan kontak, SMS, kalender, media, atau pengaturan. Datanya akan ikut hilang"
 
+    private const val KNOX = "Bagian keamanan Samsung Knox. Isi Folder Aman bisa ikut hilang"
+    private val knox = Regex("com\\.(samsung|sec)\\.([A-Za-z0-9_]+\\.)*knox(\\..+)?")
+
+    /** Null bila tidak dikunci dari namanya saja. */
+    fun always(packageName: String): String? = fixed[packageName] ?: KNOX.takeIf { knox.matches(packageName) }
+
     /** Ditinjau satu per satu; sebagian hanya berlabel Expert di daftar UAD-NG. */
     val fixed: Map<String, String> = mapOf(
         BOOT to listOf(
@@ -78,7 +84,7 @@ object AppRules {
             // Merek lain
             "com.samsung.accessibility", "com.samsung.android.honeyboard", "com.coloros.weather2", "com.oplus.sau",
             "com.oplus.deepthinker", "com.oneplus.camera.service", "com.huawei.lbs", "com.hihonor.lbs",
-            "com.sonyericsson.home", "com.clock.pt1.keeptesting",
+            "com.sonyericsson.home", "com.clock.pt1.keeptesting", "com.sec.android.app.launcher",
             // Semua merek
             "com.android.timezone.updater", "com.android.location.fused", "com.google.android.gms",
         ),
@@ -88,11 +94,17 @@ object AppRules {
             "com.android.permissioncontroller", "com.google.android.permissioncontroller",
             "com.android.networkstack", "com.google.android.networkstack", "com.android.keychain",
             "com.android.externalstorage", "com.android.documentsui", "com.google.android.documentsui",
+            // Samsung
+            "com.samsung.android.app.telephonyui", "com.samsung.android.packageinstaller",
+            "com.samsung.android.permissioncontroller", "com.samsung.android.biometrics.service",
+            "com.samsung.android.biometrics.app.setting",
         ),
         STORES to listOf(
             "com.android.providers.settings", "com.android.providers.contacts", "com.android.providers.telephony",
             "com.android.providers.calendar", "com.android.providers.downloads", "com.android.providers.media",
             "com.android.providers.media.module", "com.google.android.providers.media.module",
+            "com.samsung.android.providers.contacts", "com.samsung.android.providers.media",
+            "com.samsung.android.providers.trash",
         ),
     ).flatMap { (reason, names) -> names.map { it to reason } }.toMap()
 
@@ -120,7 +132,7 @@ object AppRules {
      */
     fun locked(app: AppFacts, list: SafetyList, installed: (String) -> Boolean): String? = when {
         !isPackageName(app.packageName) -> "Nama paket tidak wajar"
-        app.packageName in fixed -> fixed[app.packageName]
+        always(app.packageName) != null -> always(app.packageName)
         list.risk(app.packageName) == AppRisk.DANGER -> "Ditandai bahaya di daftar keamanan"
         app.uid % PER_USER < FIRST_APP_UID -> "Berbagi identitas dengan sistem Android"
         app.role != null -> app.role
@@ -130,7 +142,7 @@ object AppRules {
 
     private fun criticalDependents(packageName: String, list: SafetyList) =
         list[packageName]?.neededBy.orEmpty().filter {
-            it in fixed || list.risk(it) == AppRisk.DANGER || list.risk(it) == AppRisk.RISKY
+            always(it) != null || list.risk(it) == AppRisk.DANGER || list.risk(it) == AppRisk.RISKY
         }
 
     /** Harus disetujui satu per satu, bukan lewat daftar bersama. */

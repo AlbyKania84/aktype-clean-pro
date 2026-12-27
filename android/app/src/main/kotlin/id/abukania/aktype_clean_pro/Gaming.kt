@@ -215,7 +215,11 @@ private class AndroidGamePhone(private val context: Context, private val roles: 
         reader.add("Wallpaper hidup") { listOf(WallpaperManager.getInstance(context).wallpaperInfo?.packageName) }
         val found = reader.result()
         if (found.incomplete) return null
-        val ordinary = packages.getInstalledApplications(0).filter { !it.isSystem }.mapTo(HashSet()) { it.packageName }
+        val ordinary = packages.getInstalledApplications(0).map { it.packageName to it.isSystem }
+            .filter { (name, system) ->
+                GameRules.isOrdinary(name, system, packages.checkSignatures("android", name) == PackageManager.SIGNATURE_MATCH)
+            }
+            .mapTo(HashSet()) { (name, _) -> name }
         return GameGuard(ordinary, found.reasons.keys)
     }
 

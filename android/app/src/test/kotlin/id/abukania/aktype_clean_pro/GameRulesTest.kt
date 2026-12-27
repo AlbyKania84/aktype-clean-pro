@@ -149,6 +149,18 @@ class GameRulesTest {
     // Aplikasi di depan
 
     @Test
+    fun `aplikasi pembuat HP dianggap bawaan walau dipasang belakangan`() {
+        fun ordinary(name: String, system: Boolean = false, platform: Boolean = false) = GameRules.isOrdinary(name, system, platform)
+        assertTrue(ordinary("com.tokopedia.tkpd"))
+        assertFalse(ordinary("a.bawaan", system = true))
+        assertFalse(ordinary("a.satutandatangan", platform = true))
+        // Good Lock dan modulnya dipasang dari toko, tetapi mengatur antarmuka HP.
+        assertFalse(ordinary("com.samsung.android.goodlock"))
+        assertFalse(ordinary("com.sec.android.app.clockpackage"))
+        assertTrue(ordinary("com.samsungfake.app"))
+    }
+
+    @Test
     fun `notifikasi sistem dan milik aplikasi ini tidak dihitung`() {
         assertTrue(GameRules.isMessage("com.whatsapp", own = "id.saya"))
         assertFalse(GameRules.isMessage("id.saya", own = "id.saya"))
