@@ -79,7 +79,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ],
         ),
         body: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 4, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 16, 32).aboveNav(context),
           itemCount: entries.length + 2,
           itemBuilder: (context, index) {
             if (index == 0) {
@@ -179,7 +179,7 @@ class _HistoryEntryScreenState extends State<HistoryEntryScreen> {
         }
         final rows = _rows(entry);
         return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32).aboveNav(context),
           itemCount: rows.length,
           itemBuilder: (context, index) => rows[index](),
         );

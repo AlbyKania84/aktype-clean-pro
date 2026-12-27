@@ -154,7 +154,7 @@ class _RunningScreenState extends State<RunningScreen>
     final apps = sortLoads(load.apps, tab);
     return ListView.builder(
       key: PageStorageKey(tab),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 28).aboveNav(context),
       itemCount: apps.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) return _head(load);
@@ -403,7 +403,7 @@ class _RunningAppScreenState extends State<RunningAppScreen> {
         final text = Theme.of(context).textTheme;
         final locked = widget.app.stopLocked;
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28).aboveNav(context),
           children: [
             AccessHeadline(
               title: now == null

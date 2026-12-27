@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:aktype_clean_pro/data/cleaner_repository.dart';
 import 'package:aktype_clean_pro/main.dart';
+import 'package:aktype_clean_pro/ui/shell/hold_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +20,7 @@ void main() {
     await openApp(tester, repository);
     await shot(tester, '1_beranda');
 
-    await tester.tap(find.text('Bersihkan'));
+    await holdCore(tester);
     await run(tester, 600);
     expect(find.text('Rincian'), findsOneWidget);
     expect(repository.lastRequest, isNull);
@@ -148,14 +149,14 @@ void main() {
     await shot(tester, '9_izin');
   });
 
-  testWidgets('Pindai dulu: kemajuan nyata, lalu Rincian tanpa menghapus', (
+  testWidgets('tarik ke bawah: kemajuan nyata, tanpa menghapus', (
     tester,
   ) async {
     final repository = FakeRepository(reviewed: true);
     await openApp(tester, repository);
     final hold = repository.holdScan = Completer<void>();
-    await tester.tap(find.text('Pindai dulu'));
-    await run(tester, 600);
+    await tester.drag(find.byType(HoldCore), const Offset(0, 500));
+    await run(tester, 900);
     repository.events.add(
       WorkProgress(phase: WorkPhase.scanApps, done: 124, total: 310),
     );
@@ -165,8 +166,8 @@ void main() {
     await shot(tester, '1b_pindai');
     hold.complete();
     await run(tester, 1200);
-    expect(find.text('Rincian'), findsOneWidget);
-    expect(find.textContaining('Bersihkan '), findsOneWidget);
+    expect(find.text('Rincian'), findsNothing);
+    expect(find.text('bisa dibersihkan'), findsOneWidget);
     expect(repository.lastRequest, isNull);
   });
 
@@ -175,7 +176,7 @@ void main() {
   ) async {
     final repository = FakeRepository(reviewed: true, shizuku: false);
     await openApp(tester, repository);
-    await tester.tap(find.text('Bersihkan'));
+    await holdCore(tester);
     await run(tester, 600);
     expect(find.text('Buka Shizuku'), findsOneWidget);
     expect(repository.lastRequest, isNull);
@@ -186,7 +187,7 @@ void main() {
       ..freed = 0
       ..cacheError = 'SecurityException';
     await openApp(tester, repository);
-    await tester.tap(find.text('Bersihkan'));
+    await holdCore(tester);
     await run(tester, 5500);
     expect(find.text('ruang tidak bertambah'), findsOneWidget);
     expect(find.textContaining('Cache belum dibersihkan'), findsOneWidget);
@@ -200,7 +201,7 @@ void main() {
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await openApp(tester, FakeRepository(reviewed: true));
-    await tester.tap(find.text('Bersihkan'));
+    await holdCore(tester);
     await run(tester, 500);
     expect(find.text('ruang kosong bertambah'), findsOneWidget);
   });
@@ -218,8 +219,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(AktypeApp(repository: repository));
     await run(tester, 1500);
-    await tester.ensureVisible(find.text('Bersihkan'));
-    await tester.tap(find.text('Bersihkan'));
+    await shot(tester, '142_kecil');
+    await holdCore(tester);
     await run(tester, 5500);
     expect(find.text('Selesai'), findsOneWidget);
     expect(tester.takeException(), isNull);

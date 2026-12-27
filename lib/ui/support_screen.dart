@@ -62,7 +62,7 @@ class SupportScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Dukung pengembang')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32).aboveNav(context),
         children: [
           Center(
             child: Image.asset(

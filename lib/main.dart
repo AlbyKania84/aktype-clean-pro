@@ -10,6 +10,8 @@ import 'ui/theme.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(_bundledLicenses);
+  // Android 15 ke atas sudah memaksanya; versi lama harus diminta.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(AktypeApp(repository: AndroidCleanerRepository()));
 }
@@ -56,13 +58,16 @@ class _AktypeAppState extends State<AktypeApp> {
       title: 'Aktype Clean Pro',
       debugShowCheckedModeBanner: false,
       theme: Neon.theme(),
-      home: AnnotatedRegion<SystemUiOverlayStyle>(
+      // Di luar Navigator, jadi berlaku di semua layar.
+      builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light.copyWith(
           statusBarColor: Colors.transparent,
-          systemNavigationBarColor: Neon.ink,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarContrastEnforced: false,
         ),
-        child: CoreShell(model: _model),
+        child: child!,
       ),
+      home: CoreShell(model: _model),
     );
   }
 }

@@ -276,7 +276,12 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
           Expanded(
             child: ListView.builder(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(8, 0, 16, 28),
+              padding: const EdgeInsets.fromLTRB(
+                8,
+                0,
+                16,
+                28,
+              ).aboveNav(context),
               itemCount: shown.length + 1,
               itemBuilder: (context, index) {
                 if (index == 0) return _header(shown.length);
@@ -300,7 +305,7 @@ class _AppsManagerScreenState extends State<AppsManagerScreen> {
   }
 
   Widget _failure(CleanerException error) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 28).aboveNav(context),
     children: [
       Notice(
         text:

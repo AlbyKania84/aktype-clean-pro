@@ -152,6 +152,7 @@ class _DeviceScreenState extends State<DeviceScreen>
       appBar: AppBar(title: const Text('Info HP')),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: SwipeTabs(
           labels: [for (final tab in _Tab.values) tab.label],
           onSelect: (index) => _show(_Tab.values[index]),
@@ -171,7 +172,12 @@ class _DeviceScreenState extends State<DeviceScreen>
             }
             return ListView(
               key: ValueKey(tab),
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
+              padding: const EdgeInsets.fromLTRB(
+                20,
+                22,
+                20,
+                32,
+              ).aboveNav(context),
               children: _content(tab, details),
             );
           },

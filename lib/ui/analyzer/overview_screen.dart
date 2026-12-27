@@ -268,7 +268,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     final largest = segments.map((s) => s.bytes).reduce(math.max);
     final used = overview.totalBytes - overview.freeBytes;
     return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: const EdgeInsets.only(bottom: 32).aboveNav(context),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),

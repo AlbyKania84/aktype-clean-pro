@@ -32,6 +32,8 @@ open class LockActivity : Activity() {
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        // LockPanel memberi jarak sendiri dari bilah HP.
+        window.setDecorFitsSystemWindows(false)
         build()
     }
 

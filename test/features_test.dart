@@ -80,7 +80,7 @@ void main() {
     await shot(tester, '80_beranda');
     final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
     expect(
-      tester.getBottomLeft(find.text('Bersihkan')).dy,
+      tester.getBottomLeft(find.text('Cache aplikasi')).dy,
       lessThan(screen.height),
     );
     expect(
@@ -252,7 +252,7 @@ void main() {
     expect(repository.reviewed, isFalse, reason: 'daftar cache belum ditinjau');
     await tester.tap(find.text('Selesai'));
     await run(tester, 1500);
-    await tester.tap(find.text('Bersihkan'));
+    await holdCore(tester);
     await run(tester, 600);
     expect(
       tester
@@ -304,15 +304,15 @@ void main() {
   testWidgets('mulai bekerja setelah digulir kembali ke atas', (tester) async {
     final repository = FakeRepository(reviewed: true);
     await openApp(tester, repository);
-    final top = tester.getTopLeft(find.text('Bersihkan')).dy;
+    final top = tester.getTopLeft(find.text('Cache aplikasi')).dy;
     await tester.drag(
       find.byType(SingleChildScrollView).first,
       const Offset(0, -80),
     );
     await run(tester, 400);
-    expect(tester.getTopLeft(find.text('Bersihkan')).dy, lessThan(top));
+    expect(tester.getTopLeft(find.text('Cache aplikasi')).dy, lessThan(top));
     final hold = repository.holdClean = Completer<void>();
-    await tester.tap(find.text('Bersihkan'));
+    await holdCore(tester);
     await run(tester, 1500);
     await tester.drag(find.byType(Scaffold), const Offset(0, -300));
     await run(tester, 300);
@@ -344,7 +344,7 @@ void main() {
       final height = size.height / 2;
       if (scale <= 1.3) {
         expect(
-          tester.getBottomLeft(find.text('Bersihkan')).dy,
+          tester.getBottomLeft(find.text('Cache aplikasi')).dy,
           lessThan(height),
         );
         expect(

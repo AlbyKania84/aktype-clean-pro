@@ -10,16 +10,12 @@ class NeonButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.color = Neon.magenta,
-    this.compact = false,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final Color color;
-
-  /// Untuk dua tombol berdampingan.
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +33,7 @@ class NeonButton extends StatelessWidget {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(58),
-          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 24),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           backgroundColor: Color.alphaBlend(
             shown.withValues(alpha: 0.12),
             Neon.ink,
@@ -54,9 +50,7 @@ class NeonButton extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        child: compact
-            ? FittedBox(fit: BoxFit.scaleDown, child: Text(label))
-            : Text(label, textAlign: TextAlign.center),
+        child: Text(label, textAlign: TextAlign.center),
       ),
     );
   }
@@ -148,4 +142,11 @@ class Notice extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Latar bilah navigasi tembus pandang, jadi isi daftar lewat di baliknya dan
+/// ujungnya dinaikkan setinggi bilah itu.
+extension AboveNavigation on EdgeInsets {
+  EdgeInsets aboveNav(BuildContext context) =>
+      copyWith(bottom: bottom + MediaQuery.paddingOf(context).bottom);
 }

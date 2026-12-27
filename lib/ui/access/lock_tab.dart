@@ -113,7 +113,7 @@ class _LockTabState extends State<LockTab> with WidgetsBindingObserver {
       child: ListView.builder(
         key: const PageStorageKey('kunci'),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 28).aboveNav(context),
         itemCount: rows.length,
         itemBuilder: (context, index) => rows[index],
       ),

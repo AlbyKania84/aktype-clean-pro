@@ -74,7 +74,7 @@ class _ResultDetailsScreenState extends State<ResultDetailsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Rincian hasil')),
       body: ListView.builder(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.only(bottom: 32).aboveNav(context),
         itemCount: rows.length,
         itemBuilder: (context, index) => rows[index](),
       ),

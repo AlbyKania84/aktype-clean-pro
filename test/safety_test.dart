@@ -115,12 +115,8 @@ void main() {
     expect(find.text('cache siap dihapus'), findsOneWidget);
     expect(find.text('Belum ada catatan'), findsOneWidget);
     expect(find.text('Hanya cache'), findsOneWidget);
-    final buttons = [find.text('Pindai dulu'), find.text('Bersihkan')];
-    expect(
-      tester.getCenter(buttons[0]).dy,
-      tester.getCenter(buttons[1]).dy,
-      reason: 'berdampingan',
-    );
+    expect(find.text('Pindai dulu'), findsNothing);
+    expect(find.text('Bersihkan'), findsNothing);
     await shot(tester, '31_beranda_cache');
 
     await openFeature(tester, 'Mode pembersihan');

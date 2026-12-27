@@ -36,7 +36,7 @@ class _ModeScreenState extends State<ModeScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Mode pembersihan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32).aboveNav(context),
         children: [
           _card(
             CleanMode.cacheOnly,

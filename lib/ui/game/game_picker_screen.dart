@@ -75,6 +75,7 @@ class _GamePickerScreenState extends State<GamePickerScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: GameBody(
+        behindBar: true,
         child: _apps == null && _problem == null
             ? const Center(child: CircularProgressIndicator())
             : CustomScrollView(
@@ -113,6 +114,10 @@ class _GamePickerScreenState extends State<GamePickerScreen> {
                         child: Text('Tidak ditemukan'),
                       ),
                     ),
+                  SliverPadding(
+                    padding: const EdgeInsets.only(bottom: 20)
+                        .aboveNav(context),
+                  ),
                 ],
               ),
       ),

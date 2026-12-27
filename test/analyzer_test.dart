@@ -192,7 +192,7 @@ void main() {
     await tester.tap(find.text('Batalkan'));
     await run(tester, 800);
     expect(repository.cancels, greaterThan(0));
-    expect(find.text('Pindai dulu'), findsOneWidget);
+    expect(find.text('Cache aplikasi'), findsOneWidget);
   });
 
   testWidgets('peta tidak meluap di layar kecil dengan teks besar', (

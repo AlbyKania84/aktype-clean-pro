@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../access/access_screen.dart';
+import '../access/access_widgets.dart';
 import '../access/running_screen.dart';
 import '../../data/cleaner_repository.dart';
 import '../../util/format.dart';
@@ -27,6 +28,7 @@ import '../support_screen.dart';
 import '../theme.dart';
 import '../welcome_screen.dart';
 import 'feature_grid.dart';
+import 'hold_core.dart';
 import 'home_panel.dart';
 import 'result_panel.dart';
 import 'ring_label.dart';
@@ -185,6 +187,39 @@ class _CoreShellState extends State<CoreShell>
     await _toTop();
     final ready = await _model.scanForReview();
     if (ready && mounted) await _openDetails();
+  }
+
+  /// Menarik Beranda ke bawah. Permintaan pengguna, jadi boleh menyalakan ADB.
+  Future<void> _pull() async {
+    await _toTop();
+    await _model.scanForReview();
+  }
+
+  String? _blocked() {
+    if (_model.scanning) return 'Tunggu sampai selesai memindai';
+    final scan = _model.scan;
+    if (scan == null) return 'Tarik ke bawah untuk memindai lagi';
+    final empty = _model.measuredAnything && _model.totalBytes == 0;
+    if (empty && scan.unreadApps == 0) {
+      return 'Tidak ada yang perlu dibersihkan';
+    }
+    return null;
+  }
+
+  Future<void> _confirmClean() async {
+    // Rincian dan Izin sudah menunggu persetujuan sendiri.
+    if (_model.gate == CleanGate.ready) {
+      final sure = await askFirst(
+        context,
+        title: 'Bersihkan sekarang?',
+        detail: _model.selectedBytes > 0
+            ? '${formatBytes(_model.selectedBytes)} akan dihapus.'
+            : 'Cache aplikasi akan dihapus.',
+        action: 'Bersihkan',
+      );
+      if (!sure || !mounted || _blocked() != null) return;
+    }
+    await _clean();
   }
 
   Future<void> _openResult(CleanResult result) => Navigator.of(context).push(
@@ -425,53 +460,75 @@ class _CoreShellState extends State<CoreShell>
         // Judulnya ikut tergulir, jadi isinya boleh lewat di balik bilah status.
         SafeArea(
           top: false,
+          bottom: false,
           child: Column(
             children: [
               Expanded(
                 child: ScrollConfiguration(
                   behavior: ScrollConfiguration.of(context)
                       .copyWith(overscroll: false),
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    physics: home ? null : const NeverScrollableScrollPhysics(),
-                    child: Column(
-                      children: [
-                        SizedBox(height: safe.top),
-                        SizedBox(height: barHeight, child: _title(context)),
-                        SizedBox(
-                          height: coreHeight,
-                          child: Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: RingLabel(
-                                model: _model,
-                                width: radius * 1.35,
+                  child: RefreshIndicator(
+                    color: Neon.cyan,
+                    backgroundColor: Neon.surface,
+                    edgeOffset: safe.top,
+                    // Kemajuannya tampil di Inti, jadi tandanya segera hilang.
+                    onRefresh: () async => unawaited(_pull()),
+                    notificationPredicate: (note) => home && note.depth == 0,
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      physics: home
+                          ? const AlwaysScrollableScrollPhysics()
+                          : const NeverScrollableScrollPhysics(),
+                      child: Column(
+                        children: [
+                          SizedBox(height: safe.top),
+                          SizedBox(height: barHeight, child: _title(context)),
+                          SizedBox(
+                            height: coreHeight,
+                            child: HoldCore(
+                              radius: radius,
+                              enabled: home,
+                              blocked: _blocked,
+                              onHeld: _clean,
+                              onConfirm: _confirmClean,
+                              onRescan: _pull,
+                              builder: (context, hint, asked) => FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: RingLabel(
+                                  model: _model,
+                                  width: radius * 1.35,
+                                  hint: hint,
+                                  asked: asked,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 320),
-                          layoutBuilder: (current, previous) => Stack(
-                            alignment: Alignment.topCenter,
-                            children: [...previous, ?current],
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 320),
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.topCenter,
+                              children: [...previous, ?current],
+                            ),
+                            child: KeyedSubtree(
+                              key: ValueKey(_model.stage),
+                              child: home
+                                  ? _panel()
+                                  : SizedBox(
+                                      height: math.max(
+                                        0,
+                                        viewport - coreHeight,
+                                      ),
+                                      child: _model.stage == Stage.result
+                                          ? _panel()
+                                          : Align(
+                                              alignment: Alignment.bottomCenter,
+                                              child: _panel(),
+                                            ),
+                                    ),
+                            ),
                           ),
-                          child: KeyedSubtree(
-                            key: ValueKey(_model.stage),
-                            child: home
-                                ? _panel()
-                                : SizedBox(
-                                    height: math.max(0, viewport - coreHeight),
-                                    child: _model.stage == Stage.result
-                                        ? _panel()
-                                        : Align(
-                                            alignment: Alignment.bottomCenter,
-                                            child: _panel(),
-                                          ),
-                                  ),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -681,8 +738,6 @@ class _CoreShellState extends State<CoreShell>
       model: _model,
       onDetails: _openDetails,
       onPermissions: _openPermissions,
-      onClean: _clean,
-      onScan: _scanFirst,
       features: _features(),
     ),
     Stage.scanning || Stage.working => Padding(

@@ -133,7 +133,7 @@ class _GameSettingsScreenState extends State<GameSettingsScreen>
                     : null,
                 onTap: () => Navigator.of(context).pop(category),
               ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12 + MediaQuery.paddingOf(context).bottom),
           ],
         ),
       ),
@@ -167,8 +167,9 @@ class _GameSettingsScreenState extends State<GameSettingsScreen>
     return Scaffold(
       appBar: AppBar(title: Text(widget.game.label)),
       body: GameBody(
+        behindBar: true,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32).aboveNav(context),
           children: [
             if (_problem != null) ...[
               Notice(text: _problem!),

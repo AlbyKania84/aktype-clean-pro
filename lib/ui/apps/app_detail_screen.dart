@@ -27,7 +27,7 @@ class AppDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Rincian aplikasi')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32).aboveNav(context),
         children: [
           Row(
             children: [

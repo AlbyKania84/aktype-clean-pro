@@ -6,15 +6,13 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'feature_grid.dart';
 
-/// Isi Beranda di bawah cincin: ringkasan cache, dua tombol, lalu semua fitur.
+/// Isi Beranda di bawah cincin: ringkasan cache, lalu semua fitur.
 class HomePanel extends StatelessWidget {
   const HomePanel({
     required this.model,
     required this.features,
     required this.onDetails,
     required this.onPermissions,
-    required this.onClean,
-    required this.onScan,
     super.key,
   });
 
@@ -22,13 +20,11 @@ class HomePanel extends StatelessWidget {
   final List<Feature> features;
   final VoidCallback onDetails;
   final VoidCallback onPermissions;
-  final VoidCallback onClean;
-  final VoidCallback onScan;
 
   /// Perkiraan tinggi bagian di atas grid, termasuk sedikit grid yang mengintip.
   /// Cincin mengecil di layar pendek supaya bagian ini tetap terlihat utuh.
   static double reservedHeight(CleanerViewModel model, double textScale) =>
-      125 + 100 * textScale + (_hasNotice(model) ? 36 + 62 * textScale : 0);
+      85 + 82 * textScale + (_hasNotice(model) ? 36 + 62 * textScale : 0);
 
   static bool _hasNotice(CleanerViewModel model) =>
       model.error != null ||
@@ -36,7 +32,7 @@ class HomePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 28).aboveNav(context),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -64,8 +60,6 @@ class HomePanel extends StatelessWidget {
             child: _cacheRow(),
           ),
         ),
-        const SizedBox(height: 14),
-        _buttons(),
         const SizedBox(height: 24),
         Row(
           children: [
@@ -100,32 +94,11 @@ class HomePanel extends StatelessWidget {
         measured ? '${scan!.apps.length} aplikasi' : 'Belum terukur',
         if (measured && scan!.unreadApps > 0)
           '${scan.unreadApps} tidak terbaca',
-        // Tombol Bersihkan ikut menghapusnya, jadi harus terlihat di sini.
+        // Menahan Inti ikut menghapusnya, jadi harus terlihat di sini.
         if (chosen > 0) 'dan $chosen file sisa yang dipilih',
       ].join(', '),
       value: measured ? formatBytes(model.cacheBytes) : '–',
       onTap: scan == null ? null : onDetails,
     );
   }
-
-  Widget _buttons() => Row(
-    children: [
-      Expanded(
-        child: NeonButton(
-          label: 'Pindai dulu',
-          color: Neon.blue,
-          compact: true,
-          onPressed: model.scanning ? null : onScan,
-        ),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: NeonButton(
-          label: 'Bersihkan',
-          compact: true,
-          onPressed: model.scan == null || model.scanning ? null : onClean,
-        ),
-      ),
-    ],
-  );
 }

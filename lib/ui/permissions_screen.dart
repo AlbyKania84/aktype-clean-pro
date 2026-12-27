@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'cleaner_view_model.dart';
 import 'paths_section.dart';
 import 'permission_tile.dart';
+import 'widgets.dart';
 
 class PermissionsScreen extends StatelessWidget {
   const PermissionsScreen({required this.model, super.key});
@@ -18,7 +19,7 @@ class PermissionsScreen extends StatelessWidget {
         builder: (context, _) {
           final status = model.permissions;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32).aboveNav(context),
             children: [
               PathsSection(model: model),
               const SizedBox(height: 12),

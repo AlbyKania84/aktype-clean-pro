@@ -225,7 +225,7 @@ class _FolderScreenState extends State<FolderScreen> {
     final top = choices.isEmpty ? 0 : 1;
     return ListView.builder(
       key: PageStorageKey(_browser.path),
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 24).aboveNav(context),
       itemCount: items.length + top,
       itemBuilder: (context, index) => index < top
           ? SelectAllRow(

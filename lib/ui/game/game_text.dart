@@ -90,12 +90,16 @@ double chartTop(List<double?> fps) {
 
 /// Isi layar yang tidak melebar berlebihan di tablet dan HP lipat.
 class GameBody extends StatelessWidget {
-  const GameBody({required this.child, super.key});
+  const GameBody({required this.child, this.behindBar = false, super.key});
   final Widget child;
+
+  /// Untuk daftar yang lewat di balik bilah navigasi dan memberi jarak sendiri.
+  final bool behindBar;
 
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
+    bottom: !behindBar,
     child: Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(

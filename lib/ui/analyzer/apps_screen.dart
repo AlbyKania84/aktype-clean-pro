@@ -30,7 +30,7 @@ class _AppsScreenState extends State<AppsScreen> {
         final apps = snapshot.data ?? const <AppUsage>[];
         final largest = apps.isEmpty ? 0 : _total(apps.first);
         return ListView.builder(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: const EdgeInsets.only(bottom: 32).aboveNav(context),
           itemCount: apps.length,
           itemBuilder: (context, index) => _app(apps[index], largest),
         );

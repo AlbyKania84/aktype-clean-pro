@@ -4,6 +4,7 @@ import '../../data/cleaner_repository.dart';
 import '../theme.dart';
 import 'access_widgets.dart';
 import 'problem_notice.dart';
+import '../widgets.dart';
 
 /// Aplikasi yang pemicu menyalanya dimatikan dari sini.
 class PreventedScreen extends StatefulWidget {
@@ -49,7 +50,7 @@ class _PreventedScreenState extends State<PreventedScreen> {
       builder: (context, load, _) {
         final apps = load?.prevented ?? const <PreventedApp>[];
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 28).aboveNav(context),
           children: [
             AccessHeadline(
               title: '${apps.length} aplikasi',

@@ -64,7 +64,7 @@ class _PairingScreenState extends State<PairingScreen> {
           final xiaomi = model.permissions?.isXiaomi ?? false;
           final wifi = model.permissions?.wifiConnected ?? false;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32).aboveNav(context),
             children: [
               if (_paired && !_wasPaired) ...[
                 Text('Sudah tersanding', style: text.titleMedium),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:aktype_clean_pro/main.dart';
+import 'package:aktype_clean_pro/ui/shell/hold_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,16 @@ Future<void> run(WidgetTester tester, int ms) async {
   for (var t = 0; t < ms; t += 50) {
     await tester.pump(const Duration(milliseconds: 50));
   }
+}
+
+/// Menahan Inti sampai penuh, seperti pengguna membersihkan.
+Future<void> holdCore(WidgetTester tester, {int ms = 2250}) async {
+  final finger = await tester.startGesture(
+    tester.getCenter(find.byType(HoldCore)),
+  );
+  await run(tester, ms);
+  await finger.up();
+  await tester.pump();
 }
 
 /// Membuka fitur dari grid di bawah Beranda.

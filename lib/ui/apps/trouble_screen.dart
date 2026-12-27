@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import '../widgets.dart';
 
 /// Cara mengembalikan aplikasi bila HP bermasalah setelah menghapusnya.
 class TroubleScreen extends StatelessWidget {
@@ -26,7 +27,7 @@ class TroubleScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Bila HP bermasalah')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32).aboveNav(context),
         children: [
           part(
             'HP masih bisa dibuka',

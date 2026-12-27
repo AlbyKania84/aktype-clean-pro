@@ -3,13 +3,26 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/cleaner_repository.dart';
 import '../../util/format.dart';
 import '../cleaner_view_model.dart';
+import '../theme.dart';
 
 /// Tulisan di tengah cincin untuk Beranda, Proses, dan Hasil.
 class RingLabel extends StatelessWidget {
-  const RingLabel({required this.model, required this.width, super.key});
+  const RingLabel({
+    required this.model,
+    required this.width,
+    this.hint = '',
+    this.asked = false,
+    super.key,
+  });
 
   final CleanerViewModel model;
   final double width;
+
+  /// Petunjuk menahan Inti, hanya di Beranda.
+  final String hint;
+
+  /// Petunjuknya jawaban atas ketukan, jadi ditonjolkan dan dibacakan.
+  final bool asked;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +58,20 @@ class RingLabel extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(caption, style: text.bodyMedium, textAlign: TextAlign.center),
+            if (model.stage == Stage.home) ...[
+              const SizedBox(height: 4),
+              ExcludeSemantics(
+                excluding: !asked,
+                child: Text(
+                  hint,
+                  style: text.bodyMedium?.copyWith(
+                    fontSize: 13,
+                    color: asked ? Neon.cyan : Neon.text,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ],
         ),
       ),

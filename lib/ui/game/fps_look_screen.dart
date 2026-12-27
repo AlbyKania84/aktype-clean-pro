@@ -151,6 +151,7 @@ class _FpsLookScreenState extends State<FpsLookScreen>
     return Scaffold(
       appBar: AppBar(title: const Text('Tampilan FPS')),
       body: GameBody(
+        behindBar: true,
         child: look == null
             ? Center(
                 child: _problem == null
@@ -171,7 +172,7 @@ class _FpsLookScreenState extends State<FpsLookScreen>
     final dragged =
         look.portrait == FpsSpot.dragged || look.landscape == FpsSpot.dragged;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32).aboveNav(context),
       children: [
         if (_problem != null) ...[
           Notice(text: _problem!),

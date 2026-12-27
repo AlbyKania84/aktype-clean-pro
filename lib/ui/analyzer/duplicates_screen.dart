@@ -278,7 +278,7 @@ class _DuplicatesScreenState extends State<DuplicatesScreen> {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final columns = (box.maxWidth - 76) / 2 / scale >= 128 ? 2 : 1;
         return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28).aboveNav(context),
           itemCount: groups.length + 2,
           itemBuilder: (context, index) {
             if (index == 0) return _header();
