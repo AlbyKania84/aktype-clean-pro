@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-    List<Object?>? replyList,
-    String channelName, {
-    required bool isNullValid,
+  List<Object?>? replyList,
+  String channelName, {
+  required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -34,7 +34,6 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
-
 class _PigeonStreamSubscriptionHandler {
   _PigeonStreamSubscriptionHandler({
     required this.onData,
@@ -55,8 +54,8 @@ class _PigeonChannelStreamRouter {
   static const int _doneFrameKind = 2;
 
   static int _nextSubscriptionId = 0;
-  static final Map<(BinaryMessenger, String), _PigeonChannelStreamRouter> _routers =
-      <(BinaryMessenger, String), _PigeonChannelStreamRouter>{};
+  static final Map<(BinaryMessenger, String), _PigeonChannelStreamRouter>
+  _routers = <(BinaryMessenger, String), _PigeonChannelStreamRouter>{};
 
   final BasicMessageChannel<Object?> channel;
   final Map<int, _PigeonStreamSubscriptionHandler> _subscriptions =
@@ -99,7 +98,9 @@ class _PigeonChannelStreamRouter {
     (BinaryMessenger, String) key,
     int subscriptionId,
   ) {
-    final _PigeonStreamSubscriptionHandler? handler = _subscriptions.remove(subscriptionId);
+    final _PigeonStreamSubscriptionHandler? handler = _subscriptions.remove(
+      subscriptionId,
+    );
     if (_subscriptions.isEmpty) {
       _routers.remove(key);
       channel.setMessageHandler(null);
@@ -114,18 +115,15 @@ class _PigeonChannelStreamRouter {
       final int kind = frame[1]! as int;
       switch (kind) {
         case _dataFrameKind:
-          final _PigeonStreamSubscriptionHandler? handler = _subscriptions[subscriptionId];
+          final _PigeonStreamSubscriptionHandler? handler =
+              _subscriptions[subscriptionId];
           handler?.onData(frame[2]);
         case _errorFrameKind:
           final _PigeonStreamSubscriptionHandler? handler = _removeSubscription(
             key,
             subscriptionId,
           );
-          handler?.onError(
-            frame[2]! as String,
-            frame[3] as String?,
-            frame[4],
-          );
+          handler?.onError(frame[2]! as String, frame[3] as String?, frame[4]);
         case _doneFrameKind:
           final _PigeonStreamSubscriptionHandler? handler = _removeSubscription(
             key,
@@ -146,11 +144,12 @@ Stream<T> _pigeonChannelStream<T>({
   required T Function(Object? event) decodeEvent,
 }) {
   final String eventsChannelName = '$controlChannelName.events';
-  final BasicMessageChannel<Object?> controlChannel = BasicMessageChannel<Object?>(
-    controlChannelName,
-    codec,
-    binaryMessenger: binaryMessenger,
-  );
+  final BasicMessageChannel<Object?> controlChannel =
+      BasicMessageChannel<Object?>(
+        controlChannelName,
+        codec,
+        binaryMessenger: binaryMessenger,
+      );
   late final StreamController<T> controller;
   int? subscriptionId;
   bool terminatedFromHost = false;
@@ -177,7 +176,11 @@ Stream<T> _pigeonChannelStream<T>({
               terminatedFromHost = true;
               if (!controller.isClosed) {
                 controller.addError(
-                  PlatformException(code: code, message: message, details: details),
+                  PlatformException(
+                    code: code,
+                    message: message,
+                    details: details,
+                  ),
                 );
                 unawaited(controller.close());
               }
@@ -192,16 +195,19 @@ Stream<T> _pigeonChannelStream<T>({
         );
         id = registeredId;
         subscriptionId = registeredId;
-        final List<Object?>? replyList =
-            await controlChannel.send(<Object?>['listen', registeredId, ...arguments])
-                as List<Object?>?;
+        final List<Object?>? replyList = await controlChannel.send(<Object?>[
+          'listen',
+          registeredId,
+          ...arguments,
+        ]) as List<Object?>?;
         _extractReplyValueOrThrow(
           replyList,
           controlChannelName,
           isNullValid: true,
         );
       } catch (e, st) {
-        final bool wasActive = id == null ||
+        final bool wasActive =
+            id == null ||
             _PigeonChannelStreamRouter.unregister(
               eventsChannelName: eventsChannelName,
               binaryMessenger: controlChannel.binaryMessenger,
@@ -251,8 +257,9 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed
-            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
+        a.indexed.every(
+          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
+        );
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -301,61 +308,23 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-
 /// Urutannya tersimpan di hasil terakhir, jadi yang baru ditambahkan di belakang.
-enum JunkKind {
-  apk,
-  logTemp,
-  orphan,
-  orphanMedia,
-  emptyFolder;
-}
+enum JunkKind { apk, logTemp, orphan, orphanMedia, emptyFolder }
 
-enum ShellPath {
-  shizuku,
-  adb,
-  root;
-}
+enum ShellPath { shizuku, adb, root }
 
-enum PathChoice {
-  auto,
-  shizuku,
-  adb,
-  root;
-}
+enum PathChoice { auto, shizuku, adb, root }
 
 /// Disimpan dan ditegakkan di sisi Android, bukan hanya di layar.
-enum CleanMode {
-  cacheOnly,
-  full;
-}
+enum CleanMode { cacheOnly, full }
 
-enum HistorySource {
-  clean,
-  analyzer,
-  duplicates,
-  appsRemoved,
-  appsRestored;
-}
+enum HistorySource { clean, analyzer, duplicates, appsRemoved, appsRestored }
 
-enum FileOutcome {
-  pending,
-  deleted,
-  trashed,
-  failed,
-  skipped,
-  restored;
-}
+enum FileOutcome { pending, deleted, trashed, failed, skipped, restored }
 
 /// Tingkat risiko menghapus aplikasi. Urutannya dari yang paling ringan;
 /// [unknown] berarti tidak ada di daftar dan tidak pernah disebut aman.
-enum AppRisk {
-  safe,
-  careful,
-  risky,
-  danger,
-  unknown;
-}
+enum AppRisk { safe, careful, risky, danger, unknown }
 
 enum WorkPhase {
   scanApps,
@@ -363,7 +332,7 @@ enum WorkPhase {
   readFolders,
   trimCache,
   deleteFiles,
-  measure;
+  measure,
 }
 
 enum StorageCategory {
@@ -373,93 +342,45 @@ enum StorageCategory {
   audio,
   documents,
   downloads,
-  other;
+  other,
 }
 
 /// [sample] dihitung per file; [compare] dan [verify] per byte yang dibaca.
-enum AnalyzePhase {
-  apps,
-  files,
-  delete,
-  sample,
-  compare,
-  verify,
-  manage;
-}
+enum AnalyzePhase { apps, files, delete, sample, compare, verify, manage }
 
-enum VolumeKind {
-  internal,
-  sdCard,
-  usb,
-  other;
-}
+enum VolumeKind { internal, sdCard, usb, other }
 
 /// Tempat yang medianya masih dipakai aplikasi lain.
-enum CopyPlace {
-  normal,
-  whatsapp,
-  appFolder;
-}
+enum CopyPlace { normal, whatsapp, appFolder }
 
-enum PowerSource {
-  ac,
-  usb,
-  wireless,
-  dock;
-}
+enum PowerSource { ac, usb, wireless, dock }
 
 /// [counter] memakai penghitung muatan di HP, [current] menjumlahkan arus.
-enum ChargeMethod {
-  counter,
-  current;
-}
+enum ChargeMethod { counter, current }
 
 /// Hanya empat, ditambah [none] untuk game lain.
-enum GameCategory {
-  moba,
-  shooter,
-  racing,
-  sport,
-  none;
-}
+enum GameCategory { moba, shooter, racing, sport, none }
 
 /// Langkah nyata satu sesi. Tidak pernah maju karena waktu animasi.
-enum GamePhase {
-  idle,
-  closing,
-  setting,
-  measuring,
-  ready,
-  playing,
-  restoring;
-}
+enum GamePhase { idle, closing, setting, measuring, ready, playing, restoring }
 
 /// [unsupported] dipastikan dengan membaca ulang dari Android.
-enum GameModeResult {
-  off,
-  applied,
-  unsupported;
-}
+enum GameModeResult { off, applied, unsupported }
 
 class StorageInfo {
-  StorageInfo({
-    required this.totalBytes,
-    required this.freeBytes,
-  });
+  StorageInfo({required this.totalBytes, required this.freeBytes});
 
   int totalBytes;
 
   int freeBytes;
 
   List<Object?> _toList() {
-    return <Object?>[
-      totalBytes,
-      freeBytes,
-    ];
+    return <Object?>[totalBytes, freeBytes];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static StorageInfo decode(Object result) {
     result as List<Object?>;
@@ -478,7 +399,8 @@ class StorageInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(totalBytes, other.totalBytes) && _deepEquals(freeBytes, other.freeBytes);
+    return _deepEquals(totalBytes, other.totalBytes) &&
+        _deepEquals(freeBytes, other.freeBytes);
   }
 
   @override
@@ -507,15 +429,12 @@ class FolderSize {
   int fileCount;
 
   List<Object?> _toList() {
-    return <Object?>[
-      path,
-      bytes,
-      fileCount,
-    ];
+    return <Object?>[path, bytes, fileCount];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static FolderSize decode(Object result) {
     result as List<Object?>;
@@ -535,7 +454,9 @@ class FolderSize {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(path, other.path) && _deepEquals(bytes, other.bytes) && _deepEquals(fileCount, other.fileCount);
+    return _deepEquals(path, other.path) &&
+        _deepEquals(bytes, other.bytes) &&
+        _deepEquals(fileCount, other.fileCount);
   }
 
   @override
@@ -584,7 +505,8 @@ class AppCache {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static AppCache decode(Object result) {
     result as List<Object?>;
@@ -607,7 +529,12 @@ class AppCache {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(cacheBytes, other.cacheBytes) && _deepEquals(stuckBytes, other.stuckBytes) && _deepEquals(internalBytes, other.internalBytes) && _deepEquals(folders, other.folders);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(cacheBytes, other.cacheBytes) &&
+        _deepEquals(stuckBytes, other.stuckBytes) &&
+        _deepEquals(internalBytes, other.internalBytes) &&
+        _deepEquals(folders, other.folders);
   }
 
   @override
@@ -666,7 +593,8 @@ class JunkFile {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static JunkFile decode(Object result) {
     result as List<Object?>;
@@ -691,7 +619,14 @@ class JunkFile {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(path, other.path) && _deepEquals(name, other.name) && _deepEquals(bytes, other.bytes) && _deepEquals(kind, other.kind) && _deepEquals(modifiedMs, other.modifiedMs) && _deepEquals(title, other.title) && _deepEquals(note, other.note) && _deepEquals(innerCount, other.innerCount);
+    return _deepEquals(path, other.path) &&
+        _deepEquals(name, other.name) &&
+        _deepEquals(bytes, other.bytes) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(modifiedMs, other.modifiedMs) &&
+        _deepEquals(title, other.title) &&
+        _deepEquals(note, other.note) &&
+        _deepEquals(innerCount, other.innerCount);
   }
 
   @override
@@ -776,7 +711,8 @@ class PermissionStatus {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static PermissionStatus decode(Object result) {
     result as List<Object?>;
@@ -808,7 +744,21 @@ class PermissionStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(usageAccess, other.usageAccess) && _deepEquals(allFiles, other.allFiles) && _deepEquals(shizukuInstalled, other.shizukuInstalled) && _deepEquals(shizukuRunning, other.shizukuRunning) && _deepEquals(shizukuGranted, other.shizukuGranted) && _deepEquals(choice, other.choice) && _deepEquals(shellReady, other.shellReady) && _deepEquals(adbPaired, other.adbPaired) && _deepEquals(autoConnect, other.autoConnect) && _deepEquals(wifiConnected, other.wifiConnected) && _deepEquals(wirelessDebugging, other.wirelessDebugging) && _deepEquals(rootDetected, other.rootDetected) && _deepEquals(rootApproved, other.rootApproved) && _deepEquals(isXiaomi, other.isXiaomi) && _deepEquals(activePath, other.activePath);
+    return _deepEquals(usageAccess, other.usageAccess) &&
+        _deepEquals(allFiles, other.allFiles) &&
+        _deepEquals(shizukuInstalled, other.shizukuInstalled) &&
+        _deepEquals(shizukuRunning, other.shizukuRunning) &&
+        _deepEquals(shizukuGranted, other.shizukuGranted) &&
+        _deepEquals(choice, other.choice) &&
+        _deepEquals(shellReady, other.shellReady) &&
+        _deepEquals(adbPaired, other.adbPaired) &&
+        _deepEquals(autoConnect, other.autoConnect) &&
+        _deepEquals(wifiConnected, other.wifiConnected) &&
+        _deepEquals(wirelessDebugging, other.wirelessDebugging) &&
+        _deepEquals(rootDetected, other.rootDetected) &&
+        _deepEquals(rootApproved, other.rootApproved) &&
+        _deepEquals(isXiaomi, other.isXiaomi) &&
+        _deepEquals(activePath, other.activePath);
   }
 
   @override
@@ -870,7 +820,8 @@ class ScanResult {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static ScanResult decode(Object result) {
     result as List<Object?>;
@@ -896,7 +847,15 @@ class ScanResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(apps, other.apps) && _deepEquals(files, other.files) && _deepEquals(storage, other.storage) && _deepEquals(stuckCacheBytes, other.stuckCacheBytes) && _deepEquals(unreadApps, other.unreadApps) && _deepEquals(cacheMeasured, other.cacheMeasured) && _deepEquals(filesMeasured, other.filesMeasured) && _deepEquals(orphansMeasured, other.orphansMeasured) && _deepEquals(foldersMeasured, other.foldersMeasured);
+    return _deepEquals(apps, other.apps) &&
+        _deepEquals(files, other.files) &&
+        _deepEquals(storage, other.storage) &&
+        _deepEquals(stuckCacheBytes, other.stuckCacheBytes) &&
+        _deepEquals(unreadApps, other.unreadApps) &&
+        _deepEquals(cacheMeasured, other.cacheMeasured) &&
+        _deepEquals(filesMeasured, other.filesMeasured) &&
+        _deepEquals(orphansMeasured, other.orphansMeasured) &&
+        _deepEquals(foldersMeasured, other.foldersMeasured);
   }
 
   @override
@@ -910,24 +869,19 @@ class ScanResult {
 }
 
 class CleanRequest {
-  CleanRequest({
-    required this.clearCache,
-    required this.paths,
-  });
+  CleanRequest({required this.clearCache, required this.paths});
 
   bool clearCache;
 
   List<String> paths;
 
   List<Object?> _toList() {
-    return <Object?>[
-      clearCache,
-      paths,
-    ];
+    return <Object?>[clearCache, paths];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static CleanRequest decode(Object result) {
     result as List<Object?>;
@@ -946,7 +900,8 @@ class CleanRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(clearCache, other.clearCache) && _deepEquals(paths, other.paths);
+    return _deepEquals(clearCache, other.clearCache) &&
+        _deepEquals(paths, other.paths);
   }
 
   @override
@@ -960,31 +915,23 @@ class CleanRequest {
 }
 
 class FailedItem {
-  FailedItem({
-    required this.path,
-    required this.reason,
-  });
+  FailedItem({required this.path, required this.reason});
 
   String path;
 
   String reason;
 
   List<Object?> _toList() {
-    return <Object?>[
-      path,
-      reason,
-    ];
+    return <Object?>[path, reason];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static FailedItem decode(Object result) {
     result as List<Object?>;
-    return FailedItem(
-      path: result[0]! as String,
-      reason: result[1]! as String,
-    );
+    return FailedItem(path: result[0]! as String, reason: result[1]! as String);
   }
 
   @override
@@ -1030,17 +977,12 @@ class FolderChange {
   int afterFiles;
 
   List<Object?> _toList() {
-    return <Object?>[
-      path,
-      beforeBytes,
-      afterBytes,
-      beforeFiles,
-      afterFiles,
-    ];
+    return <Object?>[path, beforeBytes, afterBytes, beforeFiles, afterFiles];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static FolderChange decode(Object result) {
     result as List<Object?>;
@@ -1062,7 +1004,11 @@ class FolderChange {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(path, other.path) && _deepEquals(beforeBytes, other.beforeBytes) && _deepEquals(afterBytes, other.afterBytes) && _deepEquals(beforeFiles, other.beforeFiles) && _deepEquals(afterFiles, other.afterFiles);
+    return _deepEquals(path, other.path) &&
+        _deepEquals(beforeBytes, other.beforeBytes) &&
+        _deepEquals(afterBytes, other.afterBytes) &&
+        _deepEquals(beforeFiles, other.beforeFiles) &&
+        _deepEquals(afterFiles, other.afterFiles);
   }
 
   @override
@@ -1113,7 +1059,8 @@ class AppChange {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static AppChange decode(Object result) {
     result as List<Object?>;
@@ -1137,7 +1084,13 @@ class AppChange {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(beforeBytes, other.beforeBytes) && _deepEquals(afterBytes, other.afterBytes) && _deepEquals(internalBefore, other.internalBefore) && _deepEquals(internalAfter, other.internalAfter) && _deepEquals(folders, other.folders);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(beforeBytes, other.beforeBytes) &&
+        _deepEquals(afterBytes, other.afterBytes) &&
+        _deepEquals(internalBefore, other.internalBefore) &&
+        _deepEquals(internalAfter, other.internalAfter) &&
+        _deepEquals(folders, other.folders);
   }
 
   @override
@@ -1167,16 +1120,12 @@ class KindChange {
   List<FolderChange> folders;
 
   List<Object?> _toList() {
-    return <Object?>[
-      kind,
-      beforeBytes,
-      afterBytes,
-      folders,
-    ];
+    return <Object?>[kind, beforeBytes, afterBytes, folders];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static KindChange decode(Object result) {
     result as List<Object?>;
@@ -1197,7 +1146,10 @@ class KindChange {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(kind, other.kind) && _deepEquals(beforeBytes, other.beforeBytes) && _deepEquals(afterBytes, other.afterBytes) && _deepEquals(folders, other.folders);
+    return _deepEquals(kind, other.kind) &&
+        _deepEquals(beforeBytes, other.beforeBytes) &&
+        _deepEquals(afterBytes, other.afterBytes) &&
+        _deepEquals(folders, other.folders);
   }
 
   @override
@@ -1276,7 +1228,8 @@ class CleanResult {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static CleanResult decode(Object result) {
     result as List<Object?>;
@@ -1306,7 +1259,19 @@ class CleanResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(finishedAtMs, other.finishedAtMs) && _deepEquals(before, other.before) && _deepEquals(after, other.after) && _deepEquals(cacheBefore, other.cacheBefore) && _deepEquals(cacheAfter, other.cacheAfter) && _deepEquals(deletedCount, other.deletedCount) && _deepEquals(failed, other.failed) && _deepEquals(apps, other.apps) && _deepEquals(kinds, other.kinds) && _deepEquals(cacheError, other.cacheError) && _deepEquals(commandOutput, other.commandOutput) && _deepEquals(path, other.path) && _deepEquals(commandMs, other.commandMs);
+    return _deepEquals(finishedAtMs, other.finishedAtMs) &&
+        _deepEquals(before, other.before) &&
+        _deepEquals(after, other.after) &&
+        _deepEquals(cacheBefore, other.cacheBefore) &&
+        _deepEquals(cacheAfter, other.cacheAfter) &&
+        _deepEquals(deletedCount, other.deletedCount) &&
+        _deepEquals(failed, other.failed) &&
+        _deepEquals(apps, other.apps) &&
+        _deepEquals(kinds, other.kinds) &&
+        _deepEquals(cacheError, other.cacheError) &&
+        _deepEquals(commandOutput, other.commandOutput) &&
+        _deepEquals(path, other.path) &&
+        _deepEquals(commandMs, other.commandMs);
   }
 
   @override
@@ -1337,16 +1302,12 @@ class ConnectionTest {
   int durationMs;
 
   List<Object?> _toList() {
-    return <Object?>[
-      problem,
-      path,
-      isRoot,
-      durationMs,
-    ];
+    return <Object?>[problem, path, isRoot, durationMs];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static ConnectionTest decode(Object result) {
     result as List<Object?>;
@@ -1367,7 +1328,10 @@ class ConnectionTest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(problem, other.problem) && _deepEquals(path, other.path) && _deepEquals(isRoot, other.isRoot) && _deepEquals(durationMs, other.durationMs);
+    return _deepEquals(problem, other.problem) &&
+        _deepEquals(path, other.path) &&
+        _deepEquals(isRoot, other.isRoot) &&
+        _deepEquals(durationMs, other.durationMs);
   }
 
   @override
@@ -1399,16 +1363,12 @@ class WorkProgress {
   int? freedBytes;
 
   List<Object?> _toList() {
-    return <Object?>[
-      phase,
-      done,
-      total,
-      freedBytes,
-    ];
+    return <Object?>[phase, done, total, freedBytes];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static WorkProgress decode(Object result) {
     result as List<Object?>;
@@ -1429,7 +1389,10 @@ class WorkProgress {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(phase, other.phase) && _deepEquals(done, other.done) && _deepEquals(total, other.total) && _deepEquals(freedBytes, other.freedBytes);
+    return _deepEquals(phase, other.phase) &&
+        _deepEquals(done, other.done) &&
+        _deepEquals(total, other.total) &&
+        _deepEquals(freedBytes, other.freedBytes);
   }
 
   @override
@@ -1457,15 +1420,12 @@ class AnalyzeProgress {
   int total;
 
   List<Object?> _toList() {
-    return <Object?>[
-      phase,
-      done,
-      total,
-    ];
+    return <Object?>[phase, done, total];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static AnalyzeProgress decode(Object result) {
     result as List<Object?>;
@@ -1485,7 +1445,9 @@ class AnalyzeProgress {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(phase, other.phase) && _deepEquals(done, other.done) && _deepEquals(total, other.total);
+    return _deepEquals(phase, other.phase) &&
+        _deepEquals(done, other.done) &&
+        _deepEquals(total, other.total);
   }
 
   @override
@@ -1512,15 +1474,12 @@ class CategoryTotal {
   int count;
 
   List<Object?> _toList() {
-    return <Object?>[
-      category,
-      bytes,
-      count,
-    ];
+    return <Object?>[category, bytes, count];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static CategoryTotal decode(Object result) {
     result as List<Object?>;
@@ -1540,7 +1499,9 @@ class CategoryTotal {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(category, other.category) && _deepEquals(bytes, other.bytes) && _deepEquals(count, other.count);
+    return _deepEquals(category, other.category) &&
+        _deepEquals(bytes, other.bytes) &&
+        _deepEquals(count, other.count);
   }
 
   @override
@@ -1577,18 +1538,12 @@ class StorageVolumeInfo {
   int freeBytes;
 
   List<Object?> _toList() {
-    return <Object?>[
-      root,
-      label,
-      kind,
-      readOnly,
-      totalBytes,
-      freeBytes,
-    ];
+    return <Object?>[root, label, kind, readOnly, totalBytes, freeBytes];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static StorageVolumeInfo decode(Object result) {
     result as List<Object?>;
@@ -1611,7 +1566,12 @@ class StorageVolumeInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(root, other.root) && _deepEquals(label, other.label) && _deepEquals(kind, other.kind) && _deepEquals(readOnly, other.readOnly) && _deepEquals(totalBytes, other.totalBytes) && _deepEquals(freeBytes, other.freeBytes);
+    return _deepEquals(root, other.root) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(readOnly, other.readOnly) &&
+        _deepEquals(totalBytes, other.totalBytes) &&
+        _deepEquals(freeBytes, other.freeBytes);
   }
 
   @override
@@ -1627,11 +1587,7 @@ class StorageVolumeInfo {
 /// Ruang kosong satu volume sebelum dan sesudah. [volume] null berarti memori
 /// internal.
 class SpaceChange {
-  SpaceChange({
-    this.volume,
-    required this.before,
-    required this.after,
-  });
+  SpaceChange({this.volume, required this.before, required this.after});
 
   String? volume;
 
@@ -1640,15 +1596,12 @@ class SpaceChange {
   int after;
 
   List<Object?> _toList() {
-    return <Object?>[
-      volume,
-      before,
-      after,
-    ];
+    return <Object?>[volume, before, after];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static SpaceChange decode(Object result) {
     result as List<Object?>;
@@ -1668,7 +1621,9 @@ class SpaceChange {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(volume, other.volume) && _deepEquals(before, other.before) && _deepEquals(after, other.after);
+    return _deepEquals(volume, other.volume) &&
+        _deepEquals(before, other.before) &&
+        _deepEquals(after, other.after);
   }
 
   @override
@@ -1730,7 +1685,8 @@ class StorageOverview {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static StorageOverview decode(Object result) {
     result as List<Object?>;
@@ -1756,7 +1712,15 @@ class StorageOverview {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(totalBytes, other.totalBytes) && _deepEquals(freeBytes, other.freeBytes) && _deepEquals(systemBytes, other.systemBytes) && _deepEquals(categories, other.categories) && _deepEquals(appsMeasured, other.appsMeasured) && _deepEquals(filesMeasured, other.filesMeasured) && _deepEquals(unreadableFolders, other.unreadableFolders) && _deepEquals(durationMs, other.durationMs) && _deepEquals(downloadsPath, other.downloadsPath);
+    return _deepEquals(totalBytes, other.totalBytes) &&
+        _deepEquals(freeBytes, other.freeBytes) &&
+        _deepEquals(systemBytes, other.systemBytes) &&
+        _deepEquals(categories, other.categories) &&
+        _deepEquals(appsMeasured, other.appsMeasured) &&
+        _deepEquals(filesMeasured, other.filesMeasured) &&
+        _deepEquals(unreadableFolders, other.unreadableFolders) &&
+        _deepEquals(durationMs, other.durationMs) &&
+        _deepEquals(downloadsPath, other.downloadsPath);
   }
 
   @override
@@ -1805,7 +1769,8 @@ class AppUsage {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static AppUsage decode(Object result) {
     result as List<Object?>;
@@ -1828,7 +1793,12 @@ class AppUsage {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(unread, other.unread) && _deepEquals(appBytes, other.appBytes) && _deepEquals(dataBytes, other.dataBytes) && _deepEquals(cacheBytes, other.cacheBytes);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(unread, other.unread) &&
+        _deepEquals(appBytes, other.appBytes) &&
+        _deepEquals(dataBytes, other.dataBytes) &&
+        _deepEquals(cacheBytes, other.cacheBytes);
   }
 
   @override
@@ -1884,7 +1854,8 @@ class StorageItem {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static StorageItem decode(Object result) {
     result as List<Object?>;
@@ -1909,7 +1880,14 @@ class StorageItem {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(path, other.path) && _deepEquals(name, other.name) && _deepEquals(isFolder, other.isFolder) && _deepEquals(bytes, other.bytes) && _deepEquals(fileCount, other.fileCount) && _deepEquals(modifiedMs, other.modifiedMs) && _deepEquals(selectable, other.selectable) && _deepEquals(readable, other.readable);
+    return _deepEquals(path, other.path) &&
+        _deepEquals(name, other.name) &&
+        _deepEquals(isFolder, other.isFolder) &&
+        _deepEquals(bytes, other.bytes) &&
+        _deepEquals(fileCount, other.fileCount) &&
+        _deepEquals(modifiedMs, other.modifiedMs) &&
+        _deepEquals(selectable, other.selectable) &&
+        _deepEquals(readable, other.readable);
   }
 
   @override
@@ -1963,7 +1941,8 @@ class DeletePlan {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static DeletePlan decode(Object result) {
     result as List<Object?>;
@@ -1987,7 +1966,13 @@ class DeletePlan {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(trashCount, other.trashCount) && _deepEquals(trashBytes, other.trashBytes) && _deepEquals(permanentCount, other.permanentCount) && _deepEquals(permanentBytes, other.permanentBytes) && _deepEquals(locations, other.locations) && _deepEquals(volume, other.volume);
+    return _deepEquals(id, other.id) &&
+        _deepEquals(trashCount, other.trashCount) &&
+        _deepEquals(trashBytes, other.trashBytes) &&
+        _deepEquals(permanentCount, other.permanentCount) &&
+        _deepEquals(permanentBytes, other.permanentBytes) &&
+        _deepEquals(locations, other.locations) &&
+        _deepEquals(volume, other.volume);
   }
 
   @override
@@ -2044,7 +2029,8 @@ class DeleteReport {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static DeleteReport decode(Object result) {
     result as List<Object?>;
@@ -2069,7 +2055,14 @@ class DeleteReport {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(deletedCount, other.deletedCount) && _deepEquals(deletedBytes, other.deletedBytes) && _deepEquals(trashedCount, other.trashedCount) && _deepEquals(trashedBytes, other.trashedBytes) && _deepEquals(failed, other.failed) && _deepEquals(spaces, other.spaces) && _deepEquals(cancelled, other.cancelled) && _deepEquals(warnings, other.warnings);
+    return _deepEquals(deletedCount, other.deletedCount) &&
+        _deepEquals(deletedBytes, other.deletedBytes) &&
+        _deepEquals(trashedCount, other.trashedCount) &&
+        _deepEquals(trashedBytes, other.trashedBytes) &&
+        _deepEquals(failed, other.failed) &&
+        _deepEquals(spaces, other.spaces) &&
+        _deepEquals(cancelled, other.cancelled) &&
+        _deepEquals(warnings, other.warnings);
   }
 
   @override
@@ -2103,17 +2096,12 @@ class DuplicateCopy {
   bool goesToTrash;
 
   List<Object?> _toList() {
-    return <Object?>[
-      path,
-      modifiedMs,
-      kind,
-      place,
-      goesToTrash,
-    ];
+    return <Object?>[path, modifiedMs, kind, place, goesToTrash];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static DuplicateCopy decode(Object result) {
     result as List<Object?>;
@@ -2135,7 +2123,11 @@ class DuplicateCopy {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(path, other.path) && _deepEquals(modifiedMs, other.modifiedMs) && _deepEquals(kind, other.kind) && _deepEquals(place, other.place) && _deepEquals(goesToTrash, other.goesToTrash);
+    return _deepEquals(path, other.path) &&
+        _deepEquals(modifiedMs, other.modifiedMs) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(place, other.place) &&
+        _deepEquals(goesToTrash, other.goesToTrash);
   }
 
   @override
@@ -2150,10 +2142,7 @@ class DuplicateCopy {
 
 /// File berisi sama persis menurut SHA-256 seluruh isinya.
 class DuplicateGroup {
-  DuplicateGroup({
-    required this.bytes,
-    required this.copies,
-  });
+  DuplicateGroup({required this.bytes, required this.copies});
 
   /// Ukuran satu salinan.
   int bytes;
@@ -2161,14 +2150,12 @@ class DuplicateGroup {
   List<DuplicateCopy> copies;
 
   List<Object?> _toList() {
-    return <Object?>[
-      bytes,
-      copies,
-    ];
+    return <Object?>[bytes, copies];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static DuplicateGroup decode(Object result) {
     result as List<Object?>;
@@ -2240,7 +2227,8 @@ class DuplicateResult {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static DuplicateResult decode(Object result) {
     result as List<Object?>;
@@ -2264,7 +2252,13 @@ class DuplicateResult {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(groups, other.groups) && _deepEquals(totalGroups, other.totalGroups) && _deepEquals(savableBytes, other.savableBytes) && _deepEquals(filesRead, other.filesRead) && _deepEquals(unreadable, other.unreadable) && _deepEquals(durationMs, other.durationMs) && _deepEquals(volumes, other.volumes);
+    return _deepEquals(groups, other.groups) &&
+        _deepEquals(totalGroups, other.totalGroups) &&
+        _deepEquals(savableBytes, other.savableBytes) &&
+        _deepEquals(filesRead, other.filesRead) &&
+        _deepEquals(unreadable, other.unreadable) &&
+        _deepEquals(durationMs, other.durationMs) &&
+        _deepEquals(volumes, other.volumes);
   }
 
   @override
@@ -2316,7 +2310,8 @@ class DuplicatePlanItem {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static DuplicatePlanItem decode(Object result) {
     result as List<Object?>;
@@ -2340,7 +2335,13 @@ class DuplicatePlanItem {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(path, other.path) && _deepEquals(keptPath, other.keptPath) && _deepEquals(volume, other.volume) && _deepEquals(keptVolume, other.keptVolume) && _deepEquals(bytes, other.bytes) && _deepEquals(goesToTrash, other.goesToTrash) && _deepEquals(place, other.place);
+    return _deepEquals(path, other.path) &&
+        _deepEquals(keptPath, other.keptPath) &&
+        _deepEquals(volume, other.volume) &&
+        _deepEquals(keptVolume, other.keptVolume) &&
+        _deepEquals(bytes, other.bytes) &&
+        _deepEquals(goesToTrash, other.goesToTrash) &&
+        _deepEquals(place, other.place);
   }
 
   @override
@@ -2354,24 +2355,19 @@ class DuplicatePlanItem {
 }
 
 class DuplicatePlan {
-  DuplicatePlan({
-    required this.id,
-    required this.items,
-  });
+  DuplicatePlan({required this.id, required this.items});
 
   int id;
 
   List<DuplicatePlanItem> items;
 
   List<Object?> _toList() {
-    return <Object?>[
-      id,
-      items,
-    ];
+    return <Object?>[id, items];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static DuplicatePlan decode(Object result) {
     result as List<Object?>;
@@ -2480,7 +2476,8 @@ class ManagedApp {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static ManagedApp decode(Object result) {
     result as List<Object?>;
@@ -2511,7 +2508,20 @@ class ManagedApp {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(installed, other.installed) && _deepEquals(system, other.system) && _deepEquals(updated, other.updated) && _deepEquals(enabled, other.enabled) && _deepEquals(risk, other.risk) && _deepEquals(description, other.description) && _deepEquals(neededBy, other.neededBy) && _deepEquals(sizeUnread, other.sizeUnread) && _deepEquals(needsOwnConsent, other.needsOwnConsent) && _deepEquals(locked, other.locked) && _deepEquals(sizeBytes, other.sizeBytes) && _deepEquals(dataBytes, other.dataBytes);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(installed, other.installed) &&
+        _deepEquals(system, other.system) &&
+        _deepEquals(updated, other.updated) &&
+        _deepEquals(enabled, other.enabled) &&
+        _deepEquals(risk, other.risk) &&
+        _deepEquals(description, other.description) &&
+        _deepEquals(neededBy, other.neededBy) &&
+        _deepEquals(sizeUnread, other.sizeUnread) &&
+        _deepEquals(needsOwnConsent, other.needsOwnConsent) &&
+        _deepEquals(locked, other.locked) &&
+        _deepEquals(sizeBytes, other.sizeBytes) &&
+        _deepEquals(dataBytes, other.dataBytes);
   }
 
   @override
@@ -2540,15 +2550,12 @@ class ManagedApps {
   int listSize;
 
   List<Object?> _toList() {
-    return <Object?>[
-      apps,
-      listDate,
-      listSize,
-    ];
+    return <Object?>[apps, listDate, listSize];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static ManagedApps decode(Object result) {
     result as List<Object?>;
@@ -2568,7 +2575,9 @@ class ManagedApps {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(apps, other.apps) && _deepEquals(listDate, other.listDate) && _deepEquals(listSize, other.listSize);
+    return _deepEquals(apps, other.apps) &&
+        _deepEquals(listDate, other.listDate) &&
+        _deepEquals(listSize, other.listSize);
   }
 
   @override
@@ -2599,16 +2608,12 @@ class AppActionItem {
   String? reason;
 
   List<Object?> _toList() {
-    return <Object?>[
-      packageName,
-      label,
-      done,
-      reason,
-    ];
+    return <Object?>[packageName, label, done, reason];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static AppActionItem decode(Object result) {
     result as List<Object?>;
@@ -2629,7 +2634,10 @@ class AppActionItem {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(done, other.done) && _deepEquals(reason, other.reason);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(done, other.done) &&
+        _deepEquals(reason, other.reason);
   }
 
   @override
@@ -2643,10 +2651,7 @@ class AppActionItem {
 }
 
 class AppActionReport {
-  AppActionReport({
-    required this.items,
-    this.stopped,
-  });
+  AppActionReport({required this.items, this.stopped});
 
   List<AppActionItem> items;
 
@@ -2654,14 +2659,12 @@ class AppActionReport {
   String? stopped;
 
   List<Object?> _toList() {
-    return <Object?>[
-      items,
-      stopped,
-    ];
+    return <Object?>[items, stopped];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static AppActionReport decode(Object result) {
     result as List<Object?>;
@@ -2680,7 +2683,8 @@ class AppActionReport {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(items, other.items) && _deepEquals(stopped, other.stopped);
+    return _deepEquals(items, other.items) &&
+        _deepEquals(stopped, other.stopped);
   }
 
   @override
@@ -2784,7 +2788,8 @@ class HistorySummary {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static HistorySummary decode(Object result) {
     result as List<Object?>;
@@ -2820,7 +2825,25 @@ class HistorySummary {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(source, other.source) && _deepEquals(mode, other.mode) && _deepEquals(startedMs, other.startedMs) && _deepEquals(interrupted, other.interrupted) && _deepEquals(cacheIncluded, other.cacheIncluded) && _deepEquals(cacheMeasured, other.cacheMeasured) && _deepEquals(cacheFreedBytes, other.cacheFreedBytes) && _deepEquals(cacheApps, other.cacheApps) && _deepEquals(deletedCount, other.deletedCount) && _deepEquals(deletedBytes, other.deletedBytes) && _deepEquals(trashedCount, other.trashedCount) && _deepEquals(trashedBytes, other.trashedBytes) && _deepEquals(failedCount, other.failedCount) && _deepEquals(pendingCount, other.pendingCount) && _deepEquals(path, other.path) && _deepEquals(finishedMs, other.finishedMs) && _deepEquals(spaces, other.spaces) && _deepEquals(cacheError, other.cacheError);
+    return _deepEquals(id, other.id) &&
+        _deepEquals(source, other.source) &&
+        _deepEquals(mode, other.mode) &&
+        _deepEquals(startedMs, other.startedMs) &&
+        _deepEquals(interrupted, other.interrupted) &&
+        _deepEquals(cacheIncluded, other.cacheIncluded) &&
+        _deepEquals(cacheMeasured, other.cacheMeasured) &&
+        _deepEquals(cacheFreedBytes, other.cacheFreedBytes) &&
+        _deepEquals(cacheApps, other.cacheApps) &&
+        _deepEquals(deletedCount, other.deletedCount) &&
+        _deepEquals(deletedBytes, other.deletedBytes) &&
+        _deepEquals(trashedCount, other.trashedCount) &&
+        _deepEquals(trashedBytes, other.trashedBytes) &&
+        _deepEquals(failedCount, other.failedCount) &&
+        _deepEquals(pendingCount, other.pendingCount) &&
+        _deepEquals(path, other.path) &&
+        _deepEquals(finishedMs, other.finishedMs) &&
+        _deepEquals(spaces, other.spaces) &&
+        _deepEquals(cacheError, other.cacheError);
   }
 
   @override
@@ -2851,16 +2874,12 @@ class HistoryApp {
   int? afterBytes;
 
   List<Object?> _toList() {
-    return <Object?>[
-      packageName,
-      label,
-      beforeBytes,
-      afterBytes,
-    ];
+    return <Object?>[packageName, label, beforeBytes, afterBytes];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static HistoryApp decode(Object result) {
     result as List<Object?>;
@@ -2881,7 +2900,10 @@ class HistoryApp {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(beforeBytes, other.beforeBytes) && _deepEquals(afterBytes, other.afterBytes);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(beforeBytes, other.beforeBytes) &&
+        _deepEquals(afterBytes, other.afterBytes);
   }
 
   @override
@@ -2939,7 +2961,8 @@ class HistoryFile {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static HistoryFile decode(Object result) {
     result as List<Object?>;
@@ -2964,7 +2987,14 @@ class HistoryFile {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(path, other.path) && _deepEquals(bytes, other.bytes) && _deepEquals(outcome, other.outcome) && _deepEquals(reason, other.reason) && _deepEquals(expiresMs, other.expiresMs) && _deepEquals(keptPath, other.keptPath) && _deepEquals(volume, other.volume) && _deepEquals(keptVolume, other.keptVolume);
+    return _deepEquals(path, other.path) &&
+        _deepEquals(bytes, other.bytes) &&
+        _deepEquals(outcome, other.outcome) &&
+        _deepEquals(reason, other.reason) &&
+        _deepEquals(expiresMs, other.expiresMs) &&
+        _deepEquals(keptPath, other.keptPath) &&
+        _deepEquals(volume, other.volume) &&
+        _deepEquals(keptVolume, other.keptVolume);
   }
 
   @override
@@ -2995,16 +3025,12 @@ class HistoryEntry {
   int omittedFiles;
 
   List<Object?> _toList() {
-    return <Object?>[
-      summary,
-      apps,
-      files,
-      omittedFiles,
-    ];
+    return <Object?>[summary, apps, files, omittedFiles];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static HistoryEntry decode(Object result) {
     result as List<Object?>;
@@ -3025,7 +3051,10 @@ class HistoryEntry {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(summary, other.summary) && _deepEquals(apps, other.apps) && _deepEquals(files, other.files) && _deepEquals(omittedFiles, other.omittedFiles);
+    return _deepEquals(summary, other.summary) &&
+        _deepEquals(apps, other.apps) &&
+        _deepEquals(files, other.files) &&
+        _deepEquals(omittedFiles, other.omittedFiles);
   }
 
   @override
@@ -3056,16 +3085,12 @@ class HistoryList {
   int maxFiles;
 
   List<Object?> _toList() {
-    return <Object?>[
-      entries,
-      unreadable,
-      maxEntries,
-      maxFiles,
-    ];
+    return <Object?>[entries, unreadable, maxEntries, maxFiles];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static HistoryList decode(Object result) {
     result as List<Object?>;
@@ -3086,7 +3111,10 @@ class HistoryList {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(entries, other.entries) && _deepEquals(unreadable, other.unreadable) && _deepEquals(maxEntries, other.maxEntries) && _deepEquals(maxFiles, other.maxFiles);
+    return _deepEquals(entries, other.entries) &&
+        _deepEquals(unreadable, other.unreadable) &&
+        _deepEquals(maxEntries, other.maxEntries) &&
+        _deepEquals(maxFiles, other.maxFiles);
   }
 
   @override
@@ -3101,11 +3129,7 @@ class HistoryList {
 
 /// Satu inti CPU. Null berarti ditutup oleh HP.
 class CpuCoreInfo {
-  CpuCoreInfo({
-    required this.index,
-    this.maxKhz,
-    this.type,
-  });
+  CpuCoreInfo({required this.index, this.maxKhz, this.type});
 
   int index;
 
@@ -3115,15 +3139,12 @@ class CpuCoreInfo {
   String? type;
 
   List<Object?> _toList() {
-    return <Object?>[
-      index,
-      maxKhz,
-      type,
-    ];
+    return <Object?>[index, maxKhz, type];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static CpuCoreInfo decode(Object result) {
     result as List<Object?>;
@@ -3143,7 +3164,9 @@ class CpuCoreInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(index, other.index) && _deepEquals(maxKhz, other.maxKhz) && _deepEquals(type, other.type);
+    return _deepEquals(index, other.index) &&
+        _deepEquals(maxKhz, other.maxKhz) &&
+        _deepEquals(type, other.type);
   }
 
   @override
@@ -3157,24 +3180,19 @@ class CpuCoreInfo {
 }
 
 class CameraInfo {
-  CameraInfo({
-    required this.front,
-    required this.megapixels,
-  });
+  CameraInfo({required this.front, required this.megapixels});
 
   bool front;
 
   double megapixels;
 
   List<Object?> _toList() {
-    return <Object?>[
-      front,
-      megapixels,
-    ];
+    return <Object?>[front, megapixels];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static CameraInfo decode(Object result) {
     result as List<Object?>;
@@ -3193,7 +3211,8 @@ class CameraInfo {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(front, other.front) && _deepEquals(megapixels, other.megapixels);
+    return _deepEquals(front, other.front) &&
+        _deepEquals(megapixels, other.megapixels);
   }
 
   @override
@@ -3332,7 +3351,8 @@ class DeviceDetails {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static DeviceDetails decode(Object result) {
     result as List<Object?>;
@@ -3377,7 +3397,34 @@ class DeviceDetails {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(maker, other.maker) && _deepEquals(model, other.model) && _deepEquals(marketName, other.marketName) && _deepEquals(chipCode, other.chipCode) && _deepEquals(chipMaker, other.chipMaker) && _deepEquals(chipName, other.chipName) && _deepEquals(chipNm, other.chipNm) && _deepEquals(abi, other.abi) && _deepEquals(cores, other.cores) && _deepEquals(gpuName, other.gpuName) && _deepEquals(glVersion, other.glVersion) && _deepEquals(advertisedRam, other.advertisedRam) && _deepEquals(widthPx, other.widthPx) && _deepEquals(heightPx, other.heightPx) && _deepEquals(densityPpi, other.densityPpi) && _deepEquals(inches, other.inches) && _deepEquals(refreshRates, other.refreshRates) && _deepEquals(cameras, other.cameras) && _deepEquals(batteryCapacityMah, other.batteryCapacityMah) && _deepEquals(accelerometer, other.accelerometer) && _deepEquals(gyroscope, other.gyroscope) && _deepEquals(compass, other.compass) && _deepEquals(light, other.light) && _deepEquals(androidVersion, other.androidVersion) && _deepEquals(skin, other.skin) && _deepEquals(securityPatch, other.securityPatch) && _deepEquals(route, other.route) && _deepEquals(rootDetected, other.rootDetected);
+    return _deepEquals(maker, other.maker) &&
+        _deepEquals(model, other.model) &&
+        _deepEquals(marketName, other.marketName) &&
+        _deepEquals(chipCode, other.chipCode) &&
+        _deepEquals(chipMaker, other.chipMaker) &&
+        _deepEquals(chipName, other.chipName) &&
+        _deepEquals(chipNm, other.chipNm) &&
+        _deepEquals(abi, other.abi) &&
+        _deepEquals(cores, other.cores) &&
+        _deepEquals(gpuName, other.gpuName) &&
+        _deepEquals(glVersion, other.glVersion) &&
+        _deepEquals(advertisedRam, other.advertisedRam) &&
+        _deepEquals(widthPx, other.widthPx) &&
+        _deepEquals(heightPx, other.heightPx) &&
+        _deepEquals(densityPpi, other.densityPpi) &&
+        _deepEquals(inches, other.inches) &&
+        _deepEquals(refreshRates, other.refreshRates) &&
+        _deepEquals(cameras, other.cameras) &&
+        _deepEquals(batteryCapacityMah, other.batteryCapacityMah) &&
+        _deepEquals(accelerometer, other.accelerometer) &&
+        _deepEquals(gyroscope, other.gyroscope) &&
+        _deepEquals(compass, other.compass) &&
+        _deepEquals(light, other.light) &&
+        _deepEquals(androidVersion, other.androidVersion) &&
+        _deepEquals(skin, other.skin) &&
+        _deepEquals(securityPatch, other.securityPatch) &&
+        _deepEquals(route, other.route) &&
+        _deepEquals(rootDetected, other.rootDetected);
   }
 
   @override
@@ -3391,11 +3438,7 @@ class DeviceDetails {
 }
 
 class CpuLive {
-  CpuLive({
-    required this.khz,
-    required this.thermalStatus,
-    this.gpuLoad,
-  });
+  CpuLive({required this.khz, required this.thermalStatus, this.gpuLoad});
 
   /// Seurut dengan [DeviceDetails.cores]. Null bila intinya mati atau ditutup.
   List<int?> khz;
@@ -3406,15 +3449,12 @@ class CpuLive {
   int? gpuLoad;
 
   List<Object?> _toList() {
-    return <Object?>[
-      khz,
-      thermalStatus,
-      gpuLoad,
-    ];
+    return <Object?>[khz, thermalStatus, gpuLoad];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static CpuLive decode(Object result) {
     result as List<Object?>;
@@ -3434,7 +3474,9 @@ class CpuLive {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(khz, other.khz) && _deepEquals(thermalStatus, other.thermalStatus) && _deepEquals(gpuLoad, other.gpuLoad);
+    return _deepEquals(khz, other.khz) &&
+        _deepEquals(thermalStatus, other.thermalStatus) &&
+        _deepEquals(gpuLoad, other.gpuLoad);
   }
 
   @override
@@ -3467,17 +3509,12 @@ class MemoryLive {
   int? swapFree;
 
   List<Object?> _toList() {
-    return <Object?>[
-      total,
-      available,
-      threshold,
-      swapTotal,
-      swapFree,
-    ];
+    return <Object?>[total, available, threshold, swapTotal, swapFree];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static MemoryLive decode(Object result) {
     result as List<Object?>;
@@ -3499,7 +3536,11 @@ class MemoryLive {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(total, other.total) && _deepEquals(available, other.available) && _deepEquals(threshold, other.threshold) && _deepEquals(swapTotal, other.swapTotal) && _deepEquals(swapFree, other.swapFree);
+    return _deepEquals(total, other.total) &&
+        _deepEquals(available, other.available) &&
+        _deepEquals(threshold, other.threshold) &&
+        _deepEquals(swapTotal, other.swapTotal) &&
+        _deepEquals(swapFree, other.swapFree);
   }
 
   @override
@@ -3565,7 +3606,8 @@ class BatteryLive {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static BatteryLive decode(Object result) {
     result as List<Object?>;
@@ -3592,7 +3634,16 @@ class BatteryLive {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(percent, other.percent) && _deepEquals(tenthsCelsius, other.tenthsCelsius) && _deepEquals(milliVolts, other.milliVolts) && _deepEquals(milliAmps, other.milliAmps) && _deepEquals(charging, other.charging) && _deepEquals(plugged, other.plugged) && _deepEquals(health, other.health) && _deepEquals(technology, other.technology) && _deepEquals(cycles, other.cycles) && _deepEquals(source, other.source);
+    return _deepEquals(percent, other.percent) &&
+        _deepEquals(tenthsCelsius, other.tenthsCelsius) &&
+        _deepEquals(milliVolts, other.milliVolts) &&
+        _deepEquals(milliAmps, other.milliAmps) &&
+        _deepEquals(charging, other.charging) &&
+        _deepEquals(plugged, other.plugged) &&
+        _deepEquals(health, other.health) &&
+        _deepEquals(technology, other.technology) &&
+        _deepEquals(cycles, other.cycles) &&
+        _deepEquals(source, other.source);
   }
 
   @override
@@ -3626,17 +3677,12 @@ class ChargeRun {
   ChargeMethod method;
 
   List<Object?> _toList() {
-    return <Object?>[
-      endedMs,
-      fromPercent,
-      toPercent,
-      milliAmpHours,
-      method,
-    ];
+    return <Object?>[endedMs, fromPercent, toPercent, milliAmpHours, method];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static ChargeRun decode(Object result) {
     result as List<Object?>;
@@ -3658,7 +3704,11 @@ class ChargeRun {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(endedMs, other.endedMs) && _deepEquals(fromPercent, other.fromPercent) && _deepEquals(toPercent, other.toPercent) && _deepEquals(milliAmpHours, other.milliAmpHours) && _deepEquals(method, other.method);
+    return _deepEquals(endedMs, other.endedMs) &&
+        _deepEquals(fromPercent, other.fromPercent) &&
+        _deepEquals(toPercent, other.toPercent) &&
+        _deepEquals(milliAmpHours, other.milliAmpHours) &&
+        _deepEquals(method, other.method);
   }
 
   @override
@@ -3672,24 +3722,19 @@ class ChargeRun {
 }
 
 class ChargeRunning {
-  ChargeRunning({
-    required this.fromPercent,
-    required this.percent,
-  });
+  ChargeRunning({required this.fromPercent, required this.percent});
 
   int fromPercent;
 
   int percent;
 
   List<Object?> _toList() {
-    return <Object?>[
-      fromPercent,
-      percent,
-    ];
+    return <Object?>[fromPercent, percent];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static ChargeRunning decode(Object result) {
     result as List<Object?>;
@@ -3708,7 +3753,8 @@ class ChargeRunning {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(fromPercent, other.fromPercent) && _deepEquals(percent, other.percent);
+    return _deepEquals(fromPercent, other.fromPercent) &&
+        _deepEquals(percent, other.percent);
   }
 
   @override
@@ -3767,7 +3813,8 @@ class BatteryHealth {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static BatteryHealth decode(Object result) {
     result as List<Object?>;
@@ -3792,7 +3839,14 @@ class BatteryHealth {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(designMah, other.designMah) && _deepEquals(designChosen, other.designChosen) && _deepEquals(capacityMah, other.capacityMah) && _deepEquals(valid, other.valid) && _deepEquals(discarded, other.discarded) && _deepEquals(runs, other.runs) && _deepEquals(running, other.running) && _deepEquals(problem, other.problem);
+    return _deepEquals(designMah, other.designMah) &&
+        _deepEquals(designChosen, other.designChosen) &&
+        _deepEquals(capacityMah, other.capacityMah) &&
+        _deepEquals(valid, other.valid) &&
+        _deepEquals(discarded, other.discarded) &&
+        _deepEquals(runs, other.runs) &&
+        _deepEquals(running, other.running) &&
+        _deepEquals(problem, other.problem);
   }
 
   @override
@@ -3807,11 +3861,7 @@ class BatteryHealth {
 
 /// Catatan Android sendiri, dibaca lewat jalur pembersih.
 class LearnedBattery {
-  LearnedBattery({
-    this.last,
-    this.min,
-    this.max,
-  });
+  LearnedBattery({this.last, this.min, this.max});
 
   int? last;
 
@@ -3820,15 +3870,12 @@ class LearnedBattery {
   int? max;
 
   List<Object?> _toList() {
-    return <Object?>[
-      last,
-      min,
-      max,
-    ];
+    return <Object?>[last, min, max];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static LearnedBattery decode(Object result) {
     result as List<Object?>;
@@ -3848,7 +3895,9 @@ class LearnedBattery {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(last, other.last) && _deepEquals(min, other.min) && _deepEquals(max, other.max);
+    return _deepEquals(last, other.last) &&
+        _deepEquals(min, other.min) &&
+        _deepEquals(max, other.max);
   }
 
   @override
@@ -3862,11 +3911,7 @@ class LearnedBattery {
 }
 
 class DisplayLive {
-  DisplayLive({
-    required this.refreshRate,
-    this.brightness,
-    this.brightnessMax,
-  });
+  DisplayLive({required this.refreshRate, this.brightness, this.brightnessMax});
 
   double refreshRate;
 
@@ -3875,15 +3920,12 @@ class DisplayLive {
   int? brightnessMax;
 
   List<Object?> _toList() {
-    return <Object?>[
-      refreshRate,
-      brightness,
-      brightnessMax,
-    ];
+    return <Object?>[refreshRate, brightness, brightnessMax];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static DisplayLive decode(Object result) {
     result as List<Object?>;
@@ -3903,7 +3945,9 @@ class DisplayLive {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(refreshRate, other.refreshRate) && _deepEquals(brightness, other.brightness) && _deepEquals(brightnessMax, other.brightnessMax);
+    return _deepEquals(refreshRate, other.refreshRate) &&
+        _deepEquals(brightness, other.brightness) &&
+        _deepEquals(brightnessMax, other.brightnessMax);
   }
 
   @override
@@ -3917,12 +3961,7 @@ class DisplayLive {
 }
 
 class SensorLive {
-  SensorLive({
-    this.x,
-    this.y,
-    this.z,
-    this.lux,
-  });
+  SensorLive({this.x, this.y, this.z, this.lux});
 
   double? x;
 
@@ -3933,16 +3972,12 @@ class SensorLive {
   double? lux;
 
   List<Object?> _toList() {
-    return <Object?>[
-      x,
-      y,
-      z,
-      lux,
-    ];
+    return <Object?>[x, y, z, lux];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static SensorLive decode(Object result) {
     result as List<Object?>;
@@ -3963,7 +3998,10 @@ class SensorLive {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(x, other.x) && _deepEquals(y, other.y) && _deepEquals(z, other.z) && _deepEquals(lux, other.lux);
+    return _deepEquals(x, other.x) &&
+        _deepEquals(y, other.y) &&
+        _deepEquals(z, other.z) &&
+        _deepEquals(lux, other.lux);
   }
 
   @override
@@ -4020,7 +4058,8 @@ class GameSettings {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static GameSettings decode(Object result) {
     result as List<Object?>;
@@ -4045,7 +4084,14 @@ class GameSettings {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(category, other.category) && _deepEquals(categoryChosen, other.categoryChosen) && _deepEquals(scale, other.scale) && _deepEquals(scaleChosen, other.scaleChosen) && _deepEquals(closeApps, other.closeApps) && _deepEquals(performance, other.performance) && _deepEquals(saverOff, other.saverOff) && _deepEquals(overlay, other.overlay);
+    return _deepEquals(category, other.category) &&
+        _deepEquals(categoryChosen, other.categoryChosen) &&
+        _deepEquals(scale, other.scale) &&
+        _deepEquals(scaleChosen, other.scaleChosen) &&
+        _deepEquals(closeApps, other.closeApps) &&
+        _deepEquals(performance, other.performance) &&
+        _deepEquals(saverOff, other.saverOff) &&
+        _deepEquals(overlay, other.overlay);
   }
 
   @override
@@ -4075,16 +4121,12 @@ class GameEntry {
   int? lastPlayedMs;
 
   List<Object?> _toList() {
-    return <Object?>[
-      packageName,
-      label,
-      settings,
-      lastPlayedMs,
-    ];
+    return <Object?>[packageName, label, settings, lastPlayedMs];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static GameEntry decode(Object result) {
     result as List<Object?>;
@@ -4105,7 +4147,10 @@ class GameEntry {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(settings, other.settings) && _deepEquals(lastPlayedMs, other.lastPlayedMs);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(settings, other.settings) &&
+        _deepEquals(lastPlayedMs, other.lastPlayedMs);
   }
 
   @override
@@ -4141,17 +4186,12 @@ class GameApp {
   bool fixed;
 
   List<Object?> _toList() {
-    return <Object?>[
-      packageName,
-      label,
-      isGame,
-      selected,
-      fixed,
-    ];
+    return <Object?>[packageName, label, isGame, selected, fixed];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static GameApp decode(Object result) {
     result as List<Object?>;
@@ -4173,7 +4213,11 @@ class GameApp {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(label, other.label) && _deepEquals(isGame, other.isGame) && _deepEquals(selected, other.selected) && _deepEquals(fixed, other.fixed);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(label, other.label) &&
+        _deepEquals(isGame, other.isGame) &&
+        _deepEquals(selected, other.selected) &&
+        _deepEquals(fixed, other.fixed);
   }
 
   @override
@@ -4217,7 +4261,8 @@ class GameOverview {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static GameOverview decode(Object result) {
     result as List<Object?>;
@@ -4239,7 +4284,11 @@ class GameOverview {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(games, other.games) && _deepEquals(usageAccess, other.usageAccess) && _deepEquals(shellReady, other.shellReady) && _deepEquals(overlayAllowed, other.overlayAllowed) && _deepEquals(restoreProblem, other.restoreProblem);
+    return _deepEquals(games, other.games) &&
+        _deepEquals(usageAccess, other.usageAccess) &&
+        _deepEquals(shellReady, other.shellReady) &&
+        _deepEquals(overlayAllowed, other.overlayAllowed) &&
+        _deepEquals(restoreProblem, other.restoreProblem);
   }
 
   @override
@@ -4254,11 +4303,7 @@ class GameOverview {
 
 /// Keadaan sebelum mulai. Null berarti tidak terbaca.
 class GameCheck {
-  GameCheck({
-    this.backgroundApps,
-    this.performance,
-    required this.freeRam,
-  });
+  GameCheck({this.backgroundApps, this.performance, required this.freeRam});
 
   int? backgroundApps;
 
@@ -4267,15 +4312,12 @@ class GameCheck {
   int freeRam;
 
   List<Object?> _toList() {
-    return <Object?>[
-      backgroundApps,
-      performance,
-      freeRam,
-    ];
+    return <Object?>[backgroundApps, performance, freeRam];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static GameCheck decode(Object result) {
     result as List<Object?>;
@@ -4295,7 +4337,9 @@ class GameCheck {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(backgroundApps, other.backgroundApps) && _deepEquals(performance, other.performance) && _deepEquals(freeRam, other.freeRam);
+    return _deepEquals(backgroundApps, other.backgroundApps) &&
+        _deepEquals(performance, other.performance) &&
+        _deepEquals(freeRam, other.freeRam);
   }
 
   @override
@@ -4365,7 +4409,8 @@ class GameStatus {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static GameStatus decode(Object result) {
     result as List<Object?>;
@@ -4393,7 +4438,17 @@ class GameStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(phase, other.phase) && _deepEquals(packageName, other.packageName) && _deepEquals(withMode, other.withMode) && _deepEquals(closedApps, other.closedApps) && _deepEquals(mode, other.mode) && _deepEquals(scale, other.scale) && _deepEquals(ramBefore, other.ramBefore) && _deepEquals(ramAfter, other.ramAfter) && _deepEquals(fps, other.fps) && _deepEquals(problem, other.problem) && _deepEquals(report, other.report);
+    return _deepEquals(phase, other.phase) &&
+        _deepEquals(packageName, other.packageName) &&
+        _deepEquals(withMode, other.withMode) &&
+        _deepEquals(closedApps, other.closedApps) &&
+        _deepEquals(mode, other.mode) &&
+        _deepEquals(scale, other.scale) &&
+        _deepEquals(ramBefore, other.ramBefore) &&
+        _deepEquals(ramAfter, other.ramAfter) &&
+        _deepEquals(fps, other.fps) &&
+        _deepEquals(problem, other.problem) &&
+        _deepEquals(report, other.report);
   }
 
   @override
@@ -4491,7 +4546,8 @@ class GameReport {
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static GameReport decode(Object result) {
     result as List<Object?>;
@@ -4526,7 +4582,24 @@ class GameReport {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(packageName, other.packageName) && _deepEquals(withMode, other.withMode) && _deepEquals(startedMs, other.startedMs) && _deepEquals(playedMs, other.playedMs) && _deepEquals(interrupted, other.interrupted) && _deepEquals(averageFps, other.averageFps) && _deepEquals(lowestFps, other.lowestFps) && _deepEquals(fps, other.fps) && _deepEquals(pointMs, other.pointMs) && _deepEquals(startTenthsCelsius, other.startTenthsCelsius) && _deepEquals(endTenthsCelsius, other.endTenthsCelsius) && _deepEquals(batteryUsed, other.batteryUsed) && _deepEquals(notifications, other.notifications) && _deepEquals(closedApps, other.closedApps) && _deepEquals(mode, other.mode) && _deepEquals(scale, other.scale) && _deepEquals(ramBefore, other.ramBefore) && _deepEquals(ramAfter, other.ramAfter);
+    return _deepEquals(packageName, other.packageName) &&
+        _deepEquals(withMode, other.withMode) &&
+        _deepEquals(startedMs, other.startedMs) &&
+        _deepEquals(playedMs, other.playedMs) &&
+        _deepEquals(interrupted, other.interrupted) &&
+        _deepEquals(averageFps, other.averageFps) &&
+        _deepEquals(lowestFps, other.lowestFps) &&
+        _deepEquals(fps, other.fps) &&
+        _deepEquals(pointMs, other.pointMs) &&
+        _deepEquals(startTenthsCelsius, other.startTenthsCelsius) &&
+        _deepEquals(endTenthsCelsius, other.endTenthsCelsius) &&
+        _deepEquals(batteryUsed, other.batteryUsed) &&
+        _deepEquals(notifications, other.notifications) &&
+        _deepEquals(closedApps, other.closedApps) &&
+        _deepEquals(mode, other.mode) &&
+        _deepEquals(scale, other.scale) &&
+        _deepEquals(ramBefore, other.ramBefore) &&
+        _deepEquals(ramAfter, other.ramAfter);
   }
 
   @override
@@ -4540,24 +4613,19 @@ class GameReport {
 }
 
 class GameReports {
-  GameReports({
-    this.withMode,
-    this.withoutMode,
-  });
+  GameReports({this.withMode, this.withoutMode});
 
   GameReport? withMode;
 
   GameReport? withoutMode;
 
   List<Object?> _toList() {
-    return <Object?>[
-      withMode,
-      withoutMode,
-    ];
+    return <Object?>[withMode, withoutMode];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static GameReports decode(Object result) {
     result as List<Object?>;
@@ -4576,7 +4644,8 @@ class GameReports {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(withMode, other.withMode) && _deepEquals(withoutMode, other.withoutMode);
+    return _deepEquals(withMode, other.withMode) &&
+        _deepEquals(withoutMode, other.withoutMode);
   }
 
   @override
@@ -4589,7 +4658,6 @@ class GameReports {
   }
 }
 
-
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -4597,226 +4665,226 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is JunkKind) {
+    } else if (value is JunkKind) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is ShellPath) {
+    } else if (value is ShellPath) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    }    else if (value is PathChoice) {
+    } else if (value is PathChoice) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    }    else if (value is CleanMode) {
+    } else if (value is CleanMode) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    }    else if (value is HistorySource) {
+    } else if (value is HistorySource) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    }    else if (value is FileOutcome) {
+    } else if (value is FileOutcome) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    }    else if (value is AppRisk) {
+    } else if (value is AppRisk) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    }    else if (value is WorkPhase) {
+    } else if (value is WorkPhase) {
       buffer.putUint8(136);
       writeValue(buffer, value.index);
-    }    else if (value is StorageCategory) {
+    } else if (value is StorageCategory) {
       buffer.putUint8(137);
       writeValue(buffer, value.index);
-    }    else if (value is AnalyzePhase) {
+    } else if (value is AnalyzePhase) {
       buffer.putUint8(138);
       writeValue(buffer, value.index);
-    }    else if (value is VolumeKind) {
+    } else if (value is VolumeKind) {
       buffer.putUint8(139);
       writeValue(buffer, value.index);
-    }    else if (value is CopyPlace) {
+    } else if (value is CopyPlace) {
       buffer.putUint8(140);
       writeValue(buffer, value.index);
-    }    else if (value is PowerSource) {
+    } else if (value is PowerSource) {
       buffer.putUint8(141);
       writeValue(buffer, value.index);
-    }    else if (value is ChargeMethod) {
+    } else if (value is ChargeMethod) {
       buffer.putUint8(142);
       writeValue(buffer, value.index);
-    }    else if (value is GameCategory) {
+    } else if (value is GameCategory) {
       buffer.putUint8(143);
       writeValue(buffer, value.index);
-    }    else if (value is GamePhase) {
+    } else if (value is GamePhase) {
       buffer.putUint8(144);
       writeValue(buffer, value.index);
-    }    else if (value is GameModeResult) {
+    } else if (value is GameModeResult) {
       buffer.putUint8(145);
       writeValue(buffer, value.index);
-    }    else if (value is StorageInfo) {
+    } else if (value is StorageInfo) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    }    else if (value is FolderSize) {
+    } else if (value is FolderSize) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    }    else if (value is AppCache) {
+    } else if (value is AppCache) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    }    else if (value is JunkFile) {
+    } else if (value is JunkFile) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    }    else if (value is PermissionStatus) {
+    } else if (value is PermissionStatus) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    }    else if (value is ScanResult) {
+    } else if (value is ScanResult) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    }    else if (value is CleanRequest) {
+    } else if (value is CleanRequest) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    }    else if (value is FailedItem) {
+    } else if (value is FailedItem) {
       buffer.putUint8(153);
       writeValue(buffer, value.encode());
-    }    else if (value is FolderChange) {
+    } else if (value is FolderChange) {
       buffer.putUint8(154);
       writeValue(buffer, value.encode());
-    }    else if (value is AppChange) {
+    } else if (value is AppChange) {
       buffer.putUint8(155);
       writeValue(buffer, value.encode());
-    }    else if (value is KindChange) {
+    } else if (value is KindChange) {
       buffer.putUint8(156);
       writeValue(buffer, value.encode());
-    }    else if (value is CleanResult) {
+    } else if (value is CleanResult) {
       buffer.putUint8(157);
       writeValue(buffer, value.encode());
-    }    else if (value is ConnectionTest) {
+    } else if (value is ConnectionTest) {
       buffer.putUint8(158);
       writeValue(buffer, value.encode());
-    }    else if (value is WorkProgress) {
+    } else if (value is WorkProgress) {
       buffer.putUint8(159);
       writeValue(buffer, value.encode());
-    }    else if (value is AnalyzeProgress) {
+    } else if (value is AnalyzeProgress) {
       buffer.putUint8(160);
       writeValue(buffer, value.encode());
-    }    else if (value is CategoryTotal) {
+    } else if (value is CategoryTotal) {
       buffer.putUint8(161);
       writeValue(buffer, value.encode());
-    }    else if (value is StorageVolumeInfo) {
+    } else if (value is StorageVolumeInfo) {
       buffer.putUint8(162);
       writeValue(buffer, value.encode());
-    }    else if (value is SpaceChange) {
+    } else if (value is SpaceChange) {
       buffer.putUint8(163);
       writeValue(buffer, value.encode());
-    }    else if (value is StorageOverview) {
+    } else if (value is StorageOverview) {
       buffer.putUint8(164);
       writeValue(buffer, value.encode());
-    }    else if (value is AppUsage) {
+    } else if (value is AppUsage) {
       buffer.putUint8(165);
       writeValue(buffer, value.encode());
-    }    else if (value is StorageItem) {
+    } else if (value is StorageItem) {
       buffer.putUint8(166);
       writeValue(buffer, value.encode());
-    }    else if (value is DeletePlan) {
+    } else if (value is DeletePlan) {
       buffer.putUint8(167);
       writeValue(buffer, value.encode());
-    }    else if (value is DeleteReport) {
+    } else if (value is DeleteReport) {
       buffer.putUint8(168);
       writeValue(buffer, value.encode());
-    }    else if (value is DuplicateCopy) {
+    } else if (value is DuplicateCopy) {
       buffer.putUint8(169);
       writeValue(buffer, value.encode());
-    }    else if (value is DuplicateGroup) {
+    } else if (value is DuplicateGroup) {
       buffer.putUint8(170);
       writeValue(buffer, value.encode());
-    }    else if (value is DuplicateResult) {
+    } else if (value is DuplicateResult) {
       buffer.putUint8(171);
       writeValue(buffer, value.encode());
-    }    else if (value is DuplicatePlanItem) {
+    } else if (value is DuplicatePlanItem) {
       buffer.putUint8(172);
       writeValue(buffer, value.encode());
-    }    else if (value is DuplicatePlan) {
+    } else if (value is DuplicatePlan) {
       buffer.putUint8(173);
       writeValue(buffer, value.encode());
-    }    else if (value is ManagedApp) {
+    } else if (value is ManagedApp) {
       buffer.putUint8(174);
       writeValue(buffer, value.encode());
-    }    else if (value is ManagedApps) {
+    } else if (value is ManagedApps) {
       buffer.putUint8(175);
       writeValue(buffer, value.encode());
-    }    else if (value is AppActionItem) {
+    } else if (value is AppActionItem) {
       buffer.putUint8(176);
       writeValue(buffer, value.encode());
-    }    else if (value is AppActionReport) {
+    } else if (value is AppActionReport) {
       buffer.putUint8(177);
       writeValue(buffer, value.encode());
-    }    else if (value is HistorySummary) {
+    } else if (value is HistorySummary) {
       buffer.putUint8(178);
       writeValue(buffer, value.encode());
-    }    else if (value is HistoryApp) {
+    } else if (value is HistoryApp) {
       buffer.putUint8(179);
       writeValue(buffer, value.encode());
-    }    else if (value is HistoryFile) {
+    } else if (value is HistoryFile) {
       buffer.putUint8(180);
       writeValue(buffer, value.encode());
-    }    else if (value is HistoryEntry) {
+    } else if (value is HistoryEntry) {
       buffer.putUint8(181);
       writeValue(buffer, value.encode());
-    }    else if (value is HistoryList) {
+    } else if (value is HistoryList) {
       buffer.putUint8(182);
       writeValue(buffer, value.encode());
-    }    else if (value is CpuCoreInfo) {
+    } else if (value is CpuCoreInfo) {
       buffer.putUint8(183);
       writeValue(buffer, value.encode());
-    }    else if (value is CameraInfo) {
+    } else if (value is CameraInfo) {
       buffer.putUint8(184);
       writeValue(buffer, value.encode());
-    }    else if (value is DeviceDetails) {
+    } else if (value is DeviceDetails) {
       buffer.putUint8(185);
       writeValue(buffer, value.encode());
-    }    else if (value is CpuLive) {
+    } else if (value is CpuLive) {
       buffer.putUint8(186);
       writeValue(buffer, value.encode());
-    }    else if (value is MemoryLive) {
+    } else if (value is MemoryLive) {
       buffer.putUint8(187);
       writeValue(buffer, value.encode());
-    }    else if (value is BatteryLive) {
+    } else if (value is BatteryLive) {
       buffer.putUint8(188);
       writeValue(buffer, value.encode());
-    }    else if (value is ChargeRun) {
+    } else if (value is ChargeRun) {
       buffer.putUint8(189);
       writeValue(buffer, value.encode());
-    }    else if (value is ChargeRunning) {
+    } else if (value is ChargeRunning) {
       buffer.putUint8(190);
       writeValue(buffer, value.encode());
-    }    else if (value is BatteryHealth) {
+    } else if (value is BatteryHealth) {
       buffer.putUint8(191);
       writeValue(buffer, value.encode());
-    }    else if (value is LearnedBattery) {
+    } else if (value is LearnedBattery) {
       buffer.putUint8(192);
       writeValue(buffer, value.encode());
-    }    else if (value is DisplayLive) {
+    } else if (value is DisplayLive) {
       buffer.putUint8(193);
       writeValue(buffer, value.encode());
-    }    else if (value is SensorLive) {
+    } else if (value is SensorLive) {
       buffer.putUint8(194);
       writeValue(buffer, value.encode());
-    }    else if (value is GameSettings) {
+    } else if (value is GameSettings) {
       buffer.putUint8(195);
       writeValue(buffer, value.encode());
-    }    else if (value is GameEntry) {
+    } else if (value is GameEntry) {
       buffer.putUint8(196);
       writeValue(buffer, value.encode());
-    }    else if (value is GameApp) {
+    } else if (value is GameApp) {
       buffer.putUint8(197);
       writeValue(buffer, value.encode());
-    }    else if (value is GameOverview) {
+    } else if (value is GameOverview) {
       buffer.putUint8(198);
       writeValue(buffer, value.encode());
-    }    else if (value is GameCheck) {
+    } else if (value is GameCheck) {
       buffer.putUint8(199);
       writeValue(buffer, value.encode());
-    }    else if (value is GameStatus) {
+    } else if (value is GameStatus) {
       buffer.putUint8(200);
       writeValue(buffer, value.encode());
-    }    else if (value is GameReport) {
+    } else if (value is GameReport) {
       buffer.putUint8(201);
       writeValue(buffer, value.encode());
-    }    else if (value is GameReports) {
+    } else if (value is GameReports) {
       buffer.putUint8(202);
       writeValue(buffer, value.encode());
     } else {
@@ -5003,20 +5071,21 @@ class CleanerHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   CleanerHostApi({
-      BinaryMessenger? binaryMessenger, 
-      String messageChannelSuffix = '', 
-      })
-      : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) : pigeonVar_binaryMessenger = binaryMessenger,
+       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
+           ? '.$messageChannelSuffix'
+           : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-
   Future<PermissionStatus> permissions() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.permissions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.permissions$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5025,17 +5094,17 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as PermissionStatus;
   }
 
   /// Nama dan nomor versi dari paket yang terpasang.
   Future<String> appVersion() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.appVersion$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.appVersion$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5044,16 +5113,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as String;
   }
 
   Future<void> openUsageAccess() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openUsageAccess$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openUsageAccess$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5062,15 +5131,15 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> openAllFilesAccess() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openAllFilesAccess$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openAllFilesAccess$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5079,15 +5148,15 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> openShizuku() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openShizuku$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openShizuku$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5096,32 +5165,34 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<void> openAppInfo(String packageName) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openAppInfo$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openAppInfo$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packageName]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<bool> requestShizuku() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.requestShizuku$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.requestShizuku$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5130,16 +5201,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   Future<bool> isReviewApproved() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.isReviewApproved$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.isReviewApproved$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5148,16 +5219,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> setReviewApproved() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setReviewApproved$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setReviewApproved$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5166,15 +5237,15 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<bool> isWelcomeSeen() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.isWelcomeSeen$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.isWelcomeSeen$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5183,16 +5254,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> setWelcomeSeen() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setWelcomeSeen$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setWelcomeSeen$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5201,15 +5272,15 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<CleanMode> cleanMode() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.cleanMode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.cleanMode$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5218,36 +5289,38 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as CleanMode;
   }
 
   /// Null bila berhasil, selain itu alasannya. Mode Lengkap ditolak bila
   /// [understood] salah, dan mode tidak bisa berubah selama menghapus.
   Future<String?> setCleanMode(CleanMode mode, bool understood) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setCleanMode$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setCleanMode$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[mode, understood]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[mode, understood],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Future<HistoryList> history() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.history$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.history$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5256,36 +5329,38 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as HistoryList;
   }
 
   /// Null bila catatannya sudah tidak ada atau rusak.
   Future<HistoryEntry?> historyEntry(int id) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.historyEntry$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.historyEntry$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[id]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[id],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as HistoryEntry?;
   }
 
   /// Hanya menghapus catatannya. Null bila berhasil.
   Future<String?> clearHistory() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clearHistory$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clearHistory$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5294,52 +5369,56 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Future<ScanResult> scan(bool startedByUser) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.scan$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.scan$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[startedByUser]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[startedByUser],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as ScanResult;
   }
 
   Future<void> setPathChoice(PathChoice choice) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setPathChoice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setPathChoice$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[choice]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[choice],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Hanya menanyakan identitas proses. Tidak menghapus apa pun.
   Future<ConnectionTest> testConnection() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.testConnection$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.testConnection$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5348,17 +5427,17 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as ConnectionTest;
   }
 
   /// Menunggu kode lewat notifikasi. Salah bila notifikasi tidak diizinkan.
   Future<bool> startPairing() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.startPairing$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.startPairing$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5367,16 +5446,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> openWirelessDebugging() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openWirelessDebugging$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openWirelessDebugging$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5385,89 +5464,97 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Null bila berhasil, selain itu alasannya. [connectPort] nol berarti dicari.
   Future<String?> pairManually(int port, String code, int connectPort) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.pairManually$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.pairManually$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[port, code, connectPort]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[port, code, connectPort],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Future<String?> setAutoConnect(bool enabled) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setAutoConnect$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setAutoConnect$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[enabled]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[enabled],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Future<String?> setRootApproved(bool approved) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setRootApproved$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setRootApproved$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[approved]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[approved],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Future<CleanResult> clean(CleanRequest request) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clean$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clean$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[request]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[request],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as CleanResult;
   }
 
   /// Hasil pembersihan terakhir yang tersimpan di HP, bila ada.
   Future<CleanResult?> lastResult() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.lastResult$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.lastResult$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5476,17 +5563,17 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as CleanResult?;
   }
 
   /// Penyimpanan yang sedang terpasang, memori internal lebih dulu.
   Future<List<StorageVolumeInfo>> volumes() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.volumes$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.volumes$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5495,35 +5582,37 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<StorageVolumeInfo>();
   }
 
   /// Null bila dibatalkan. [root] harus salah satu dari [volumes].
   Future<StorageOverview?> analyzeStorage(String root) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.analyzeStorage$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.analyzeStorage$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[root]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[root],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as StorageOverview?;
   }
 
   Future<void> cancelAnalysis() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.cancelAnalysis$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.cancelAnalysis$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5532,15 +5621,15 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<List<AppUsage>> appUsage() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.appUsage$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.appUsage$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5549,109 +5638,125 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<AppUsage>();
   }
 
   /// Isi satu folder dari analisis terakhir. [category] menyaring isinya.
-  Future<List<StorageItem>> listFolder(String path, StorageCategory? category) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.listFolder$pigeonVar_messageChannelSuffix';
+  Future<List<StorageItem>> listFolder(
+    String path,
+    StorageCategory? category,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.listFolder$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[path, category]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[path, category],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<StorageItem>();
   }
 
   Future<List<StorageItem>> largestFiles(String root, int limit) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.largestFiles$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.largestFiles$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[root, limit]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[root, limit],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<StorageItem>();
   }
 
-  Future<DeletePlan> planDelete(List<String> paths, StorageCategory? category) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.planDelete$pigeonVar_messageChannelSuffix';
+  Future<DeletePlan> planDelete(
+    List<String> paths,
+    StorageCategory? category,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.planDelete$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[paths, category]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[paths, category],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as DeletePlan;
   }
 
   Future<DeleteReport> runDelete(int planId) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.runDelete$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.runDelete$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[planId]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[planId],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as DeleteReport;
   }
 
   /// Null bila dibatalkan. [fresh] salah memakai hasil analisis bila ada.
   Future<DuplicateResult?> findDuplicates(bool fresh) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.findDuplicates$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.findDuplicates$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[fresh]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[fresh],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as DuplicateResult?;
   }
 
   /// Hasil terakhir tanpa yang sudah dihapus.
   Future<DuplicateResult> currentDuplicates() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.currentDuplicates$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.currentDuplicates$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5660,54 +5765,58 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as DuplicateResult;
   }
 
   /// Ditolak bila ada kelompok yang semua salinannya dipilih.
   Future<DuplicatePlan> planDuplicates(List<String> paths) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.planDuplicates$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.planDuplicates$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[paths]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[paths],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as DuplicatePlan;
   }
 
   Future<DeleteReport> runDuplicates(int planId) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.runDuplicates$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.runDuplicates$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[planId]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[planId],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as DeleteReport;
   }
 
   /// Semua aplikasi, termasuk bawaan yang sudah dihapus untuk pengguna ini.
   Future<ManagedApps> managedApps() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.managedApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.managedApps$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5716,129 +5825,144 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as ManagedApps;
   }
 
   /// PNG kecil, atau null.
   Future<Uint8List?> appIcon(String packageName) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.appIcon$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.appIcon$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packageName]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as Uint8List?;
   }
 
   /// [consented] berisi paket berisiko yang disetujui satu per satu.
-  Future<AppActionReport> removeApps(List<String> packages, List<String> consented) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.removeApps$pigeonVar_messageChannelSuffix';
+  Future<AppActionReport> removeApps(
+    List<String> packages,
+    List<String> consented,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.removeApps$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packages, consented]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packages, consented],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as AppActionReport;
   }
 
   Future<AppActionReport> restoreApps(List<String> packages) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.restoreApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.restoreApps$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packages]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packages],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as AppActionReport;
   }
 
   /// JPEG kecil untuk foto dan video, atau null.
   Future<Uint8List?> preview(String path, int size) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.preview$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.preview$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[path, size]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[path, size],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as Uint8List?;
   }
 
   /// Null bila terbuka di aplikasi lain, selain itu alasannya.
   Future<String?> openFile(String path) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openFile$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openFile$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[path]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[path],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   /// Hanya alamat di halaman Dukung pengembang. Salah bila tidak bisa dibuka.
   Future<bool> openLink(String address) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openLink$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openLink$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[address]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[address],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   Future<DeviceDetails> deviceDetails() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.deviceDetails$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.deviceDetails$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5847,16 +5971,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as DeviceDetails;
   }
 
   Future<CpuLive> cpuLive() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.cpuLive$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.cpuLive$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5865,16 +5989,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as CpuLive;
   }
 
   Future<MemoryLive> memoryLive() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.memoryLive$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.memoryLive$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5883,16 +6007,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as MemoryLive;
   }
 
   Future<BatteryLive> batteryLive() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.batteryLive$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.batteryLive$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5901,16 +6025,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as BatteryLive;
   }
 
   Future<DisplayLive> displayLive() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.displayLive$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.displayLive$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5919,16 +6043,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as DisplayLive;
   }
 
   Future<BatteryHealth> batteryHealth() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.batteryHealth$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.batteryHealth$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5937,36 +6061,38 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as BatteryHealth;
   }
 
   /// Null kembali ke nilai dari HP.
   Future<BatteryHealth> setDesignCapacity(int? milliAmpHours) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setDesignCapacity$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setDesignCapacity$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[milliAmpHours]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[milliAmpHours],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as BatteryHealth;
   }
 
   /// Null bila mulai, selain itu alasannya.
   Future<String?> startCharge() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.startCharge$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.startCharge$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5975,16 +6101,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Future<void> stopCharge() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.stopCharge$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.stopCharge$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -5993,15 +6119,15 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<BatteryHealth> clearCharges() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clearCharges$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clearCharges$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6010,17 +6136,17 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as BatteryHealth;
   }
 
   /// Null bila tidak ada jalur, atau Android tidak mencatatnya.
   Future<LearnedBattery?> learnedCapacity() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.learnedCapacity$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.learnedCapacity$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6029,16 +6155,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as LearnedBattery?;
   }
 
   Future<int> uptimeMs() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.uptimeMs$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.uptimeMs$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6047,16 +6173,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as int;
   }
 
   Future<GameOverview> gameOverview() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameOverview$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameOverview$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6065,17 +6191,17 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as GameOverview;
   }
 
   /// Semua aplikasi yang bisa dibuka, game lebih dulu.
   Future<List<GameApp>> gameChoices() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameChoices$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameChoices$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6084,52 +6210,59 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<GameApp>();
   }
 
   Future<void> setGame(String packageName, bool selected) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setGame$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setGame$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packageName, selected]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName, selected],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
-  Future<GameSettings> saveGameSettings(String packageName, GameSettings settings) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.saveGameSettings$pigeonVar_messageChannelSuffix';
+  Future<GameSettings> saveGameSettings(
+    String packageName,
+    GameSettings settings,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.saveGameSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packageName, settings]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName, settings],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as GameSettings;
   }
 
   /// Aplikasi yang tidak pernah ditutup, dan yang bisa ditambahkan.
   Future<List<GameApp>> keptApps() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.keptApps$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.keptApps$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6138,71 +6271,77 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<GameApp>();
   }
 
   Future<void> setKept(String packageName, bool kept) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setKept$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setKept$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packageName, kept]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName, kept],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Hanya membaca, tanpa menyalakan debugging nirkabel.
   Future<GameCheck> gameCheck(String packageName) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameCheck$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameCheck$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packageName]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as GameCheck;
   }
 
   /// Null bila mulai, selain itu alasannya. [withMode] salah hanya mengukur.
   Future<String?> startGame(String packageName, bool withMode) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.startGame$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.startGame$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packageName, withMode]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName, withMode],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Future<bool> openGame() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openGame$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openGame$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6211,16 +6350,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as bool;
   }
 
   Future<void> endGame() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.endGame$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.endGame$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6229,33 +6368,35 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   Future<GameReports> gameReports(String packageName) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameReports$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameReports$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[packageName]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[packageName],
+    );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as GameReports;
   }
 
   Future<void> openOverlaySettings() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openOverlaySettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openOverlaySettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6264,16 +6405,16 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
   }
 
   /// Null bila setelan HP dari sesi lama sudah kembali.
   Future<String?> retryGameRestore() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.retryGameRestore$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.retryGameRestore$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -6282,27 +6423,29 @@ class CleanerHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
     return pigeonVar_replyValue as String?;
   }
 
   Stream<WorkProgress> progress() {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.progress$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.progress$pigeonVar_messageChannelSuffix';
     return _pigeonChannelStream<WorkProgress>(
       controlChannelName: pigeonVar_channelName,
       codec: pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
       arguments: const <Object?>[],
-      decodeEvent: (Object? pigeonVar_event) => pigeonVar_event! as WorkProgress,
+      decodeEvent: (Object? pigeonVar_event) =>
+          pigeonVar_event! as WorkProgress,
     );
   }
 
   Stream<GameStatus> gameStatus() {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.gameStatus$pigeonVar_messageChannelSuffix';
     return _pigeonChannelStream<GameStatus>(
       controlChannelName: pigeonVar_channelName,
       codec: pigeonChannelCodec,
@@ -6313,19 +6456,22 @@ class CleanerHostApi {
   }
 
   Stream<AnalyzeProgress> analyzeProgress() {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.analyzeProgress$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.analyzeProgress$pigeonVar_messageChannelSuffix';
     return _pigeonChannelStream<AnalyzeProgress>(
       controlChannelName: pigeonVar_channelName,
       codec: pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
       arguments: const <Object?>[],
-      decodeEvent: (Object? pigeonVar_event) => pigeonVar_event! as AnalyzeProgress,
+      decodeEvent: (Object? pigeonVar_event) =>
+          pigeonVar_event! as AnalyzeProgress,
     );
   }
 
   /// Kabar bahwa ada penyimpanan yang dipasang atau dilepas.
   Stream<bool> volumeChanges() {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.volumeChanges$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.volumeChanges$pigeonVar_messageChannelSuffix';
     return _pigeonChannelStream<bool>(
       controlChannelName: pigeonVar_channelName,
       codec: pigeonChannelCodec,
@@ -6337,7 +6483,8 @@ class CleanerHostApi {
 
   /// Sensor hanya menyala selama ada yang mendengarkan.
   Stream<SensorLive> sensors() {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.sensors$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.sensors$pigeonVar_messageChannelSuffix';
     return _pigeonChannelStream<SensorLive>(
       controlChannelName: pigeonVar_channelName,
       codec: pigeonChannelCodec,

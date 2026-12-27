@@ -181,11 +181,18 @@ class BreakdownRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Text(
-                          value,
-                          style: child
-                              ? text.bodyMedium
-                              : text.titleMedium?.copyWith(fontSize: 16),
+                        // Nilai panjang di layar sempit turun baris, tidak keluar layar.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.sizeOf(context).width * 0.45,
+                          ),
+                          child: Text(
+                            value,
+                            textAlign: TextAlign.end,
+                            style: child
+                                ? text.bodyMedium
+                                : text.titleMedium?.copyWith(fontSize: 16),
+                          ),
                         ),
                       ],
                     ),

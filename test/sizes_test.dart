@@ -1,0 +1,140 @@
+import 'package:aktype_clean_pro/data/cleaner_repository.dart';
+import 'package:aktype_clean_pro/ui/about_screen.dart';
+import 'package:aktype_clean_pro/ui/analyzer/apps_screen.dart';
+import 'package:aktype_clean_pro/ui/analyzer/duplicates_screen.dart';
+import 'package:aktype_clean_pro/ui/analyzer/overview_screen.dart';
+import 'package:aktype_clean_pro/ui/apps/apps_manager_screen.dart';
+import 'package:aktype_clean_pro/ui/apps/trouble_screen.dart';
+import 'package:aktype_clean_pro/ui/battery/battery_screen.dart';
+import 'package:aktype_clean_pro/ui/cleaner_view_model.dart';
+import 'package:aktype_clean_pro/ui/details_screen.dart';
+import 'package:aktype_clean_pro/ui/device/device_screen.dart';
+import 'package:aktype_clean_pro/ui/game/game_report_screen.dart';
+import 'package:aktype_clean_pro/ui/game/game_screen.dart';
+import 'package:aktype_clean_pro/ui/history_screen.dart';
+import 'package:aktype_clean_pro/ui/mode_screen.dart';
+import 'package:aktype_clean_pro/ui/pairing_screen.dart';
+import 'package:aktype_clean_pro/ui/permissions_screen.dart';
+import 'package:aktype_clean_pro/ui/shell/core_shell.dart';
+import 'package:aktype_clean_pro/ui/support_screen.dart';
+import 'package:aktype_clean_pro/ui/theme.dart';
+import 'package:aktype_clean_pro/ui/welcome_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake_repository.dart';
+import 'screen_helpers.dart';
+
+/// HP kecil, HP besar dengan lubang kamera dan tiga tombol, layar lipat terbuka, tablet tegak dan rebah.
+const _screens = [
+  (Size(320, 568), 24.0, 0.0),
+  (Size(360, 640), 24.0, 48.0),
+  (Size(412, 915), 48.0, 24.0),
+  (Size(673, 841), 24.0, 24.0),
+  (Size(800, 1280), 24.0, 24.0),
+  (Size(1280, 800), 24.0, 48.0),
+];
+
+typedef _Build = Widget Function(
+  FakeRepository repository,
+  CleanerViewModel model,
+);
+
+final Map<String, _Build> _pages = {
+  'Beranda': (_, model) => CoreShell(model: model),
+  'Selamat datang': (_, _) => const WelcomeScreen(mode: CleanMode.cacheOnly),
+  'Mode': (_, model) => ModeScreen(model: model),
+  'Izin': (_, model) => PermissionsScreen(model: model),
+  'Sandingkan': (_, model) => PairingScreen(model: model),
+  'Rincian': (_, model) => DetailsScreen(model: model),
+  'File sisa': (_, model) => DetailsScreen(model: model, filesOnly: true),
+  'Riwayat': (_, model) => HistoryScreen(model: model),
+  'Dukung': (repository, _) => SupportScreen(repository: repository),
+  'Tentang': (repository, _) =>
+      AboutScreen(version: '1.10.0', onSupport: () {}, repository: repository),
+  'Analisis': (repository, _) => OverviewScreen(
+    repository: repository,
+    onPermissions: () async {},
+    cacheOnly: () => false,
+    onMode: () async {},
+  ),
+  'Ukuran aplikasi': (repository, _) => AppsScreen(repository: repository),
+  'Duplikat': (repository, _) => DuplicatesScreen(
+    repository: repository,
+    fresh: true,
+    cacheOnly: () => false,
+    onMode: () async {},
+    onPermissions: () async {},
+  ),
+  'Manajer aplikasi': (repository, _) => AppsManagerScreen(
+    repository: repository,
+    cacheOnly: () => false,
+    onMode: () async {},
+    onPermissions: () async {},
+  ),
+  'HP bermasalah': (_, _) => const TroubleScreen(),
+  'Info HP': (repository, _) => DeviceScreen(repository: repository),
+  'Info baterai': (repository, _) => BatteryScreen(repository: repository),
+  'Mode Gaming': (repository, _) =>
+      GameScreen(repository: repository, onPermissions: () async {}),
+  'Laporan main': (repository, _) => GameReportScreen(
+    repository: repository,
+    packageName: 'g.Mobile Legends',
+    label: 'Mobile Legends',
+  ),
+};
+
+void main() {
+  setUpAll(loadFonts);
+
+  for (final MapEntry(key: name, value: build) in _pages.entries) {
+    testWidgets('$name utuh di semua ukuran layar dan teks', (tester) async {
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      tester.view.devicePixelRatio = 1;
+      for (final (size, top, bottom) in _screens) {
+        for (final scale in const [1.0, 1.3, 2.0]) {
+          tester.view.physicalSize = size;
+          tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          final repository = FakeRepository(reviewed: true)
+            ..entries = sampleHistory()
+            ..addGame('Mobile Legends', GameCategory.moba)
+            ..reports['g.Mobile Legends'] = GameReports(
+              withMode: gameReport(),
+              withoutMode: gameReport(withMode: false),
+            );
+          final model = CleanerViewModel(repository);
+          await tester.pumpWidget(
+            MaterialApp(
+              key: UniqueKey(),
+              theme: Neon.theme(),
+              home: build(repository, model),
+            ),
+          );
+          await run(tester, 800);
+          final where =
+              '$name ${size.width.round()}x${size.height.round()} ×$scale';
+          expect(tester.takeException(), isNull, reason: where);
+          final lists = find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          );
+          if (lists.evaluate().isNotEmpty) {
+            for (var i = 0; i < 6; i++) {
+              await tester.drag(
+                lists.last,
+                const Offset(0, -400),
+                warnIfMissed: false,
+              );
+              await tester.pump(const Duration(milliseconds: 300));
+            }
+          }
+          expect(tester.takeException(), isNull, reason: '$where, digulir');
+          await tester.pumpWidget(const SizedBox());
+          model.dispose();
+          await tester.pump(const Duration(seconds: 2));
+        }
+      }
+    });
+  }
+}

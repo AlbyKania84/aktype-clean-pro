@@ -401,9 +401,12 @@ class _CoreShellState extends State<CoreShell>
                         SizedBox(
                           height: coreHeight,
                           child: Center(
-                            child: RingLabel(
-                              model: _model,
-                              width: radius * 1.35,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: RingLabel(
+                                model: _model,
+                                width: radius * 1.35,
+                              ),
                             ),
                           ),
                         ),
