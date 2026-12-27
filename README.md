@@ -51,7 +51,11 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
-Versi 1.10.0 (Info baterai) baru diuji di emulator Android 17 dan lewat tes otomatis. Semua fitur dijalankan di emulator itu lewat ADB bawaan. Jalur Shizuku dan root tidak diuji di versi ini. Penanganan Shizuku yang berhenti di tengah perintah hanya diperiksa lewat tes otomatis. Yang belum terbukti di HP sungguhan:
+Versi 1.10.1 membuat jalur ADB menyambung sendiri saat menyiapkan game, mengukur tanpa Mode Gaming, dan membuka File sisa. Ini diuji di emulator Android 17 dari keadaan debugging nirkabel mati, dan lewat tes otomatis. Perbaikannya belum dicoba di HP sungguhan.
+
+Versi 1.10.0 sudah dicoba di Poco M5s (Android 13). Hasilnya cukup bagus, dengan satu cacat: jalur ADB tidak terpicu saat menyiapkan game. Rincian fitur yang dicoba tidak dicatat, jadi daftar di bawah tetap berlaku.
+
+Versi 1.10.0 (Info baterai) diuji di emulator Android 17 dan lewat tes otomatis. Semua fitur dijalankan di emulator itu lewat ADB bawaan. Jalur Shizuku dan root tidak diuji di versi ini. Penanganan Shizuku yang berhenti di tengah perintah hanya diperiksa lewat tes otomatis. Yang belum dipastikan di HP sungguhan:
 
 - Angka arus yang sebenarnya. Emulator selalu menjawab 900 mA, dan sebagian HP memakai satuan atau tanda yang berbeda; aturannya baru diuji lewat tes.
 - Kesehatan dari penghitung muatan. Di emulator, persen baterai diubah dengan perintah dan yang teruji adalah cara menjumlahkan arus.

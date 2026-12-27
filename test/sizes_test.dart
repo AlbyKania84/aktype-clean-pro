@@ -51,7 +51,7 @@ final Map<String, _Build> _pages = {
   'Riwayat': (_, model) => HistoryScreen(model: model),
   'Dukung': (repository, _) => SupportScreen(repository: repository),
   'Tentang': (repository, _) =>
-      AboutScreen(version: '1.10.0', onSupport: () {}, repository: repository),
+      AboutScreen(version: '1.10.1', onSupport: () {}, repository: repository),
   'Analisis': (repository, _) => OverviewScreen(
     repository: repository,
     onPermissions: () async {},
