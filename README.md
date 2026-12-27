@@ -2,7 +2,8 @@
 
 Pembersih cache dan file sisa untuk HP pribadi (Android 11 ke atas). Cache semua
 aplikasi dihapus sekali tekan lewat Shizuku, ADB bawaan, atau root. Ada juga Manajer
-aplikasi untuk menghapus dan memulihkan aplikasi bawaan. Tidak untuk Play Store.
+aplikasi untuk menghapus dan memulihkan aplikasi bawaan, Info HP yang menampilkan keadaan HP
+yang terukur, dan Mode Gaming. Tidak untuk Play Store.
 
 APK ada di [halaman rilis](https://github.com/AlbyKania84/aktype-clean-pro/releases). Pilih
 `arm64-v8a` untuk kebanyakan HP sekarang, dan pasang di atas versi lama tanpa mencopotnya.
@@ -50,6 +51,13 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
+Versi 1.9.0 (Info HP dan Mode Gaming) baru diuji di emulator Android 17 dengan game contoh, lewat ADB bawaan, dan lewat tes otomatis. Yang belum terbukti di HP sungguhan:
+
+- Ketajaman gambar. Android 17 menolak perubahan ini dari shell, jadi cara untuk Android 12 dan 13 baru diuji lewat tes otomatis.
+- Pembacaan FPS pada game sungguhan, dan apakah Mode Gaming membantu. Laporan perbandingan dibuat untuk menjawabnya di tiap HP.
+- Mode Gaming lewat Shizuku dan root.
+- Kecepatan inti, beban GPU, dan sensor di Info HP. Emulator tidak membuka sebagian nilainya.
+
 Versi 1.8.0 (file sisa di `Android/media`, folder kosong, dan grid fitur) baru diuji di emulator Android 17 dan lewat tes otomatis, belum di Poco M5s.
 
 Pemilik mencoba 1.7.1 di Poco M5s (MIUI 14, Android 13) dan menyatakan berfungsi baik, tanpa
@@ -84,6 +92,10 @@ belum dicatat satu per satu untuk hal berikut:
 - `ShellLink.kt` bahasa antara aplikasi dan `ShellMain`, proses `app_process` untuk jalur ADB dan root.
 - `AdbClient.kt` kunci ADB, penyandingan, dan batas 127.0.0.1; `PairingService.kt` menerima kode lewat notifikasi.
 - `EmptyFolders.kt` mencari folder kosong dan memeriksanya lagi sebelum dihapus.
+- `lib/ui/device` layar Info HP; `DeviceInfo.kt`, `CpuReading.kt`, dan `BatteryInfo.kt` membaca nilainya.
+- `lib/ui/game` layar Mode Gaming. `GameSession.kt` alur satu sesi, `GameService.kt` layanan dan angka FPS selama main, `GameStore.kt` setelan, keadaan awal HP, dan laporan.
+- `GameRules.kt` kategori, setelan awal, dan aplikasi yang boleh ditutup; `GameShell.kt` dan `FrameReading.kt` pekerjaannya di proses shell.
+- `PhoneRoles.kt` aplikasi bawaan yang sedang dipakai HP (telepon, pesan, papan ketik, dan lainnya), dipakai Manajer aplikasi dan Mode Gaming.
 - `lib/ui/shell` Beranda: cincin, dua tombol, dan grid semua fitur (`feature_grid.dart`).
 - `SafeFileRules.kt` satu-satunya penentu file sampah; `StorageRules.kt` membatasi penghapusan dari penganalisis.
 
@@ -137,6 +149,23 @@ belum dicatat satu per satu untuk hal berikut:
 - Berisiko dan Belum dikenal perlu persetujuan per aplikasi. Paket yang tidak ada di daftar tidak pernah disebut aman; bila daftarnya rusak, semuanya Belum dikenal.
 - Tingkat risiko berasal dari `android/app/src/main/res/raw/uad_lists.json`, salinan utuh `resources/assets/uad_lists.json` dari [Universal Android Debloater NG](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation) pada commit `3ad76093ac019a39a71a0bb36c34fcd348031762` (23 Desember 2026), SHA-256 `bf4afd3107a6fe3c8dcce4835b563dcc9a7257b962cb0c9a8b75aad1749a3015`. Lisensinya GPL-3.0, teksnya di `assets/licenses/uad-ng-gpl-3.0.txt`. Tidak ada yang diunduh saat aplikasi berjalan.
 - `AppChanger.kt` menjalankan dan mencatat Riwayat; `AppManager.kt` membaca daftar aplikasi dari Android; layarnya di `lib/ui/apps`.
+
+## Info HP
+
+- Semua nilai dibaca dari HP saat layarnya terbuka. Yang ditolak HP ditulis "Tidak dibuka oleh HP ini", tidak ditebak.
+- Tidak ada yang dikirim atau disimpan.
+
+## Mode Gaming
+
+- Tidak menghapus apa pun. Yang dilakukan: menutup aplikasi latar dengan `am kill`, meminta mode performa Android untuk game itu, mematikan penghemat baterai, lalu mengukur.
+- Mode ini tidak menaikkan kecepatan CPU atau GPU, tidak menghilangkan batas panas, dan tidak melewati kecepatan layar.
+- Notifikasi tidak dibisukan. Aplikasi yang ditutup dengan `am kill` tetap bisa menerima pesan, dan yang ada di "Tidak pernah ditutup" tidak disentuh. Aplikasi bawaan HP, telepon, pesan, papan ketik, aksesibilitas, VPN aktif, dan Shizuku selalu dijaga. Bila daftar itu tidak terbaca lengkap, tidak ada yang ditutup.
+- Jumlah yang ditutup hanya menghitung proses yang terbukti hilang.
+- Keadaan awal HP disimpan ke disk sebelum diubah, dan dikembalikan setelah selesai atau lima menit di luar game. Bila aplikasi ini mati di tengah sesi, pengembalian dilakukan saat aplikasi dibuka lagi.
+- Mode performa hanya berlaku pada game yang mendukungnya, dan dibaca ulang dari Android sebelum disebut aktif. Ketajaman gambar hanya bisa diatur bila Android mengizinkannya.
+- Empat kategori: MOBA, Shooter, Racing, dan Sport. Game yang tidak dikenal masuk "Tanpa kategori". Pilihan sendiri selalu menang.
+- FPS dihitung dari waktu tampil tiap frame di SurfaceFlinger. Layar yang diam tidak dihitung sebagai 0 FPS.
+- Angka FPS di pojok layar mati sejak awal, dan izinnya baru diminta saat dinyalakan.
 
 ## Dukung pengembang
 

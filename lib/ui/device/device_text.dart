@@ -29,7 +29,9 @@ class CoreGroup {
 
   String describe() {
     final types = {for (final core in cores) ?core.type};
-    final speed = maxKhz == null ? refused : '${decimal(maxKhz! / 1e6, 2)} GHz';
+    final speed = maxKhz == null
+        ? 'kecepatan tidak dibuka'
+        : '${decimal(maxKhz! / 1e6, 2)} GHz';
     return types.isEmpty
         ? '${cores.length} inti, $speed'
         : '${cores.length} × ${types.join(' dan ')}, $speed';
