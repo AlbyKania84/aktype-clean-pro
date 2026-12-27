@@ -51,6 +51,8 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
+Versi 1.11.0 (Tampilan FPS yang bisa diatur) diuji di emulator Android 17 dengan game contoh: geser, kunci, putar layar, lubang kamera tiruan, dan huruf besar. Belum dicoba di atas game sungguhan atau di HP sungguhan.
+
 Versi 1.10.1 membuat jalur ADB menyambung sendiri saat menyiapkan game, mengukur tanpa Mode Gaming, dan membuka File sisa. Ini diuji di emulator Android 17 dari keadaan debugging nirkabel mati, dan lewat tes otomatis.
 
 Versi 1.10 sudah dicoba di Poco M5s (Android 13). Hasilnya cukup bagus, dengan satu cacat: jalur ADB tidak terpicu saat menyiapkan game. Cacat itu diperbaiki di 1.10.1. Rincian fitur yang dicoba tidak dicatat, jadi daftar di bawah tetap berlaku.
@@ -105,7 +107,7 @@ belum dicatat satu per satu untuk hal berikut:
 - `EmptyFolders.kt` mencari folder kosong dan memeriksanya lagi sebelum dihapus.
 - `lib/ui/device` layar Info HP; `DeviceInfo.kt` dan `CpuReading.kt` membaca nilainya.
 - `lib/ui/battery` layar Info baterai; `BatteryInfo.kt` membaca nilainya, `BatteryRules.kt` aturan mengukur, `Charging.kt` layanan dan penyimpanan sesi.
-- `lib/ui/game` layar Mode Gaming. `GameSession.kt` alur satu sesi, `GameService.kt` layanan dan angka FPS selama main, `GameStore.kt` setelan, keadaan awal HP, dan laporan.
+- `lib/ui/game` layar Mode Gaming. `GameSession.kt` alur satu sesi, `GameService.kt` layanan dan angka FPS selama main, `FpsOverlay.kt` dan `FpsRules.kt` tampilan FPS di atas game, `GameStore.kt` setelan, keadaan awal HP, dan laporan.
 - `GameRules.kt` kategori, setelan awal, dan aplikasi yang boleh ditutup; `GameShell.kt` dan `FrameReading.kt` pekerjaannya di proses shell.
 - `PhoneRoles.kt` aplikasi bawaan yang sedang dipakai HP (telepon, pesan, papan ketik, dan lainnya), dipakai Manajer aplikasi dan Mode Gaming.
 - `lib/ui/shell` Beranda: cincin, dua tombol, dan grid semua fitur (`feature_grid.dart`).
@@ -193,6 +195,7 @@ belum dicatat satu per satu untuk hal berikut:
 - Empat kategori: MOBA, Shooter, Racing, dan Sport. Game yang tidak dikenal masuk "Tanpa kategori". Pilihan sendiri selalu menang.
 - FPS dihitung dari waktu tampil tiap frame di SurfaceFlinger. Layar yang diam tidak dihitung sebagai 0 FPS.
 - Angka FPS di pojok layar mati sejak awal, dan izinnya baru diminta saat dinyalakan.
+- Tampilan FPS diatur di satu halaman untuk semua game: ukuran, transparansi, isi, posisi, dan kunci. Posisi tegak dan mendatar disimpan terpisah. Kepekatannya paling tinggi 80%, karena di atas itu Android 12 ke atas menahan sentuhan ke game. Saat tidak dikunci, sentuhan tepat di angkanya dipakai untuk menggeser.
 
 ## Dukung pengembang
 

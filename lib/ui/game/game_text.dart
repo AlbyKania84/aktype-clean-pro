@@ -138,13 +138,16 @@ class GameChip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 50, minWidth: 72),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           alignment: Alignment.center,
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: onTap == null ? Neon.textSoft : Neon.text,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: onTap == null ? Neon.textSoft : Neon.text,
+              ),
             ),
           ),
         ),

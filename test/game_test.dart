@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:aktype_clean_pro/data/cleaner_repository.dart';
 import 'package:aktype_clean_pro/ui/device/device_text.dart';
 import 'package:aktype_clean_pro/ui/game/game_text.dart';
@@ -410,6 +411,17 @@ void main() {
       expect(fake.look.portrait, FpsSpot.bottomLeft);
     },
   );
+
+  testWidgets('tampilan FPS: nama posisi tidak terpotong', (tester) async {
+    await look(tester);
+    for (final name in ['Tengah atas', 'Kanan bawah', 'Hasil geser']) {
+      await _scrollTo(tester, find.text(name));
+      final words = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(name), matching: find.byType(RichText)),
+      );
+      expect(words.didExceedMaxLines, isFalse, reason: name);
+    }
+  });
 
   testWidgets('tampilan FPS bisa diatur selagi game berjalan', (tester) async {
     final fake = await _open(tester);
