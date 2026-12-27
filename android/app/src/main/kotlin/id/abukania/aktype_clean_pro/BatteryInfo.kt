@@ -30,8 +30,9 @@ class BatteryInfo(private val context: Context) {
         val state = state()
         fun number(key: String) = state?.getIntExtra(key, -1)?.takeIf { it > 0 }?.toLong()
         val status = state?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING
         val source = state?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+        // Sesaat setelah dicabut, status bisa masih "diisi".
+        val charging = source != 0 && status == BatteryManager.BATTERY_STATUS_CHARGING
         val filling = charging || status == BatteryManager.BATTERY_STATUS_FULL
         val raw = manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
         val rule = store.rule.learn(raw, source != 0, filling).also { store.rule = it }
