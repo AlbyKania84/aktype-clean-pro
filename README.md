@@ -51,7 +51,7 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
-Versi 1.10.0 (Info baterai) baru diuji di emulator Android 17 dan lewat tes otomatis. Semua fitur dijalankan ulang di emulator itu lewat ADB bawaan; Shizuku dan root tidak. Yang belum terbukti di HP sungguhan:
+Versi 1.10.0 (Info baterai) baru diuji di emulator Android 17 dan lewat tes otomatis. Semua fitur dijalankan di emulator itu lewat ADB bawaan. Jalur Shizuku dan root tidak diuji di versi ini. Penanganan Shizuku yang berhenti di tengah perintah hanya diperiksa lewat tes otomatis. Yang belum terbukti di HP sungguhan:
 
 - Angka arus yang sebenarnya. Emulator selalu menjawab 900 mA, dan sebagian HP memakai satuan atau tanda yang berbeda; aturannya baru diuji lewat tes.
 - Kesehatan dari penghitung muatan. Di emulator, persen baterai diubah dengan perintah dan yang teruji adalah cara menjumlahkan arus.
