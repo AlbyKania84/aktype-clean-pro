@@ -60,7 +60,15 @@ class _GameRingState extends State<GameRing>
     child: AspectRatio(
       aspectRatio: 1,
       child: Center(
-        child: FractionallySizedBox(widthFactor: 0.62, child: widget.child),
+        // Mengecil bersama cincinnya, supaya nama game tidak terpotong.
+        child: FractionallySizedBox(
+          widthFactor: 0.62,
+          heightFactor: 0.62,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(width: 181, child: widget.child),
+          ),
+        ),
       ),
     ),
   );

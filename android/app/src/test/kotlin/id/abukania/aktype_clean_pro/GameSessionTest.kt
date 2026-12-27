@@ -137,6 +137,16 @@ class GameSessionTest {
     }
 
     @Test
+    fun `potongan akhir yang sangat pendek tidak menjadi FPS terendah`() {
+        val normal = shell.frames
+        phone.front = { it in 5_000..36_000 }
+        // Game tersendat hanya di dua detik terakhir, saat pemainnya sudah menutupnya.
+        shell.frames = { if (phone.time < 35_000) normal() else listOf("lapisan") + (0L..2L).map { "0\t${(phone.time - 1_000 + it * 500) * 1_000_000}\t0" } }
+        play()
+        assertTrue("${report().lowestFps}", report().lowestFps!! > 40)
+    }
+
+    @Test
     fun `waktu di luar game tidak dihitung dan lima menit mengakhiri sesi`() {
         phone.front = { it in 5_000..15_000 || it in 100_000..110_000 }
         play()

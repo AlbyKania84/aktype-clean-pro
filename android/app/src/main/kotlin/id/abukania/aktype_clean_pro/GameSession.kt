@@ -179,7 +179,9 @@ class GameSession(
         phone.watch()
 
         fun report(): GameReport {
-            val filled = if (current.isEmpty()) buckets else buckets + current.sum()
+            // Potongan akhir yang pendek terlalu goyah untuk disebut FPS terendah.
+            val rest = played - buckets.size * BUCKET_MS
+            val filled = if (current.isEmpty() || (buckets.isNotEmpty() && rest < BUCKET_MS / 2)) buckets else buckets + current.sum()
             val points = FpsPoints.of(filled, BUCKET_MS)
             return GameReport(
                 packageName = packageName, withMode = withMode, startedMs = startedMs, playedMs = played,

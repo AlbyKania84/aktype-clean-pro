@@ -149,6 +149,13 @@ class GameRulesTest {
     // Aplikasi di depan
 
     @Test
+    fun `notifikasi sistem dan milik aplikasi ini tidak dihitung`() {
+        assertTrue(GameRules.isMessage("com.whatsapp", own = "id.saya"))
+        assertFalse(GameRules.isMessage("id.saya", own = "id.saya"))
+        assertFalse(GameRules.isMessage("android", own = "id.saya"))
+    }
+
+    @Test
     fun `aplikasi di depan mengikuti activity yang aktif`() {
         val front = FrontApps()
         front.add(FrontApps.RESUMED, "a.game", "Satu")

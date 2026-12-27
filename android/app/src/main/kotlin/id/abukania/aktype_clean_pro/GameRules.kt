@@ -64,6 +64,9 @@ object GameRules {
         return own.flatMap { it.packages }.distinct().filter { it in ordinary && it !in protected && it !in busy }
     }
 
+    /** Pemberitahuan sistem, seperti "tampil di atas aplikasi lain", bukan pesan untuk pemain. */
+    fun isMessage(packageName: String, own: String) = packageName != own && packageName != "android"
+
     private const val PER_USER = 100_000
 
     /** `RunningAppProcessInfo.IMPORTANCE_SERVICE`. */

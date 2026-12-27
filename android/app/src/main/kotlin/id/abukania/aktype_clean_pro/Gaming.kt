@@ -244,7 +244,7 @@ private class AndroidGamePhone(private val context: Context, private val roles: 
         while (events.getNextEvent(event)) {
             newest = maxOf(newest, event.timeStamp)
             val name = event.packageName ?: continue
-            if (event.eventType == NOTIFICATION && name != context.packageName) arrived++
+            if (event.eventType == NOTIFICATION && GameRules.isMessage(name, context.packageName)) arrived++
             front.add(event.eventType, name, event.className)
         }
     }
