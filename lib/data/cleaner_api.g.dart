@@ -308,7 +308,8 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-enum JunkKind { apk, logTemp, orphan }
+/// Urutannya tersimpan di hasil terakhir, jadi yang baru ditambahkan di belakang.
+enum JunkKind { apk, logTemp, orphan, orphanMedia, emptyFolder }
 
 enum ShellPath { shizuku, adb, root }
 
@@ -539,6 +540,9 @@ class JunkFile {
     required this.bytes,
     required this.kind,
     required this.modifiedMs,
+    this.title,
+    this.note,
+    this.innerCount,
   });
 
   String path;
@@ -551,8 +555,27 @@ class JunkFile {
 
   int modifiedMs;
 
+  /// Nama dan versi aplikasi dari isi file APK.
+  String? title;
+
+  /// Status pemasangan file APK.
+  String? note;
+
+  /// Jumlah foto, video, dan audio di folder sisa, atau jumlah folder kosong di dalamnya
+  /// termasuk dirinya sendiri.
+  int? innerCount;
+
   List<Object?> _toList() {
-    return <Object?>[path, name, bytes, kind, modifiedMs];
+    return <Object?>[
+      path,
+      name,
+      bytes,
+      kind,
+      modifiedMs,
+      title,
+      note,
+      innerCount,
+    ];
   }
 
   Object encode() {
@@ -567,6 +590,9 @@ class JunkFile {
       bytes: result[2]! as int,
       kind: result[3]! as JunkKind,
       modifiedMs: result[4]! as int,
+      title: result[5] as String?,
+      note: result[6] as String?,
+      innerCount: result[7] as int?,
     );
   }
 
@@ -583,7 +609,10 @@ class JunkFile {
         _deepEquals(name, other.name) &&
         _deepEquals(bytes, other.bytes) &&
         _deepEquals(kind, other.kind) &&
-        _deepEquals(modifiedMs, other.modifiedMs);
+        _deepEquals(modifiedMs, other.modifiedMs) &&
+        _deepEquals(title, other.title) &&
+        _deepEquals(note, other.note) &&
+        _deepEquals(innerCount, other.innerCount);
   }
 
   @override
@@ -592,7 +621,7 @@ class JunkFile {
 
   @override
   String toString() {
-    return 'JunkFile(path: $path, name: $name, bytes: $bytes, kind: $kind, modifiedMs: $modifiedMs)';
+    return 'JunkFile(path: $path, name: $name, bytes: $bytes, kind: $kind, modifiedMs: $modifiedMs, title: $title, note: $note, innerCount: $innerCount)';
   }
 }
 

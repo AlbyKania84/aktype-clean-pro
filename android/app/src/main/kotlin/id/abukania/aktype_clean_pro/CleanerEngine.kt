@@ -66,7 +66,7 @@ class CleanerEngine(
             val measured = measureCaches(WorkPhase.SCAN_APPS)
             val foldersMeasured = measured != null && shellProblem == null
             val apps = measured?.map(stuckCache::withoutStuck)
-            val files = if (hasAllFiles) scanFiles() else null
+            val files = if (hasAllFiles) scanFiles().map(::describe) + scanEmptyFolders() else null
             val orphans = scanOrphans()
             val all = files.orEmpty() + orphans.orEmpty()
             known = all.associateBy { it.path }
@@ -137,7 +137,7 @@ class CleanerEngine(
                 } else {
                     emptyList()
                 },
-                kinds = if (request.paths.isEmpty()) emptyList() else compareFiles(),
+                kinds = if (request.paths.isEmpty()) emptyList() else compareFiles(failed),
                 cacheError = cacheError,
                 commandOutput = commandOutput,
                 path = path,
@@ -179,13 +179,13 @@ class CleanerEngine(
 
     suspend fun lastResult(): CleanResult? = withContext(Dispatchers.IO) { resultStore.load() }
 
-    private suspend fun compareFiles(): List<KindChange> {
-        val files = if (hasAllFiles) scanFiles() else return emptyList()
-        val hasOrphans = known.values.any { it.kind == JunkKind.ORPHAN }
+    private suspend fun compareFiles(failed: List<FailedItem>): List<KindChange> {
+        val files = if (hasAllFiles) scanFiles() + scanEmptyFolders() else return emptyList()
+        val hasOrphans = known.values.any(::needsShell)
         val orphans = if (hasOrphans) scanOrphans() else emptyList()
         // Tanpa pemindaian ulang yang berhasil, folder sisa tidak boleh terlihat terhapus.
-        val before = known.values.filter { orphans != null || it.kind != JunkKind.ORPHAN }
-        return CacheFolders.compareFiles(before, files + orphans.orEmpty())
+        val before = known.values.filter { orphans != null || !needsShell(it) }
+        return CacheFolders.compareFiles(before, files + orphans.orEmpty(), failed.map { it.path }.toSet())
     }
 
     // StorageStatsManager.getFreeBytes ikut menghitung cache sebagai ruang kosong,
@@ -271,23 +271,46 @@ class CleanerEngine(
         return found
     }
 
+    private fun needsShell(item: JunkFile) = item.kind == JunkKind.ORPHAN || item.kind == JunkKind.ORPHAN_MEDIA
+
+    /** Hanya memori internal. Ukurannya nol karena menghapusnya merapikan, bukan menambah ruang. */
+    private fun scanEmptyFolders(): List<JunkFile> =
+        EmptyFolders.find(File(SafeFileRules.STORAGE_ROOT).toPath(), System.currentTimeMillis()).map {
+            JunkFile(
+                path = it.path.toString(),
+                name = it.path.fileName.toString(),
+                bytes = 0,
+                kind = JunkKind.EMPTY_FOLDER,
+                modifiedMs = it.modifiedMs,
+                innerCount = it.folders.toLong(),
+            )
+        }
+
+    /** Nama, versi, dan status pemasangan dari isi APK. File yang rusak tetap tampil. */
+    private fun describe(item: JunkFile): JunkFile {
+        if (item.kind != JunkKind.APK) return item
+        val info = runCatching { packages.getPackageArchiveInfo(item.path, 0) }.getOrNull()
+        val installed = info?.let {
+            runCatching { packages.getPackageInfo(it.packageName, 0).longVersionCode }.getOrNull()
+        }
+        val title = info?.let {
+            val label = it.applicationInfo?.let { app ->
+                app.sourceDir = item.path
+                app.publicSourceDir = item.path
+                AppReading.label(packages, app)
+            } ?: it.packageName
+            listOfNotNull(label, it.versionName).joinToString(" ")
+        }
+        return item.copy(title = title, note = SafeFileRules.installerNote(info?.longVersionCode, installed))
+    }
+
     private suspend fun scanOrphans(): List<JunkFile>? {
         if (shellProblem != null) return null
         val installed = packages
             .getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES)
             .map { it.packageName }
         return try {
-            access.use { it.listOrphans(installed) }.mapNotNull { line ->
-                val (path, bytes, modified) = line.split('\t').takeIf { it.size == 3 }
-                    ?: return@mapNotNull null
-                JunkFile(
-                    path = path,
-                    name = path.substringAfterLast('/'),
-                    bytes = bytes.toLong(),
-                    kind = JunkKind.ORPHAN,
-                    modifiedMs = modified.toLong(),
-                )
-            }
+            access.use { it.listOrphans(installed) }.mapNotNull(SafeFileRules::orphan)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             null
@@ -316,6 +339,9 @@ class CleanerEngine(
             val reason = when {
                 item == null -> "Tidak ada di hasil pindai terakhir"
                 item.kind == JunkKind.ORPHAN -> deleteOrphan(path)
+                item.kind == JunkKind.ORPHAN_MEDIA ->
+                    SafeFileRules.changed(item, scanOrphans()?.find { it.path == path }) ?: deleteOrphan(path)
+                item.kind == JunkKind.EMPTY_FOLDER -> deleteEmpty(path)
                 else -> deleteFile(item)
             }
             if (reason != null) failed += FailedItem(path, reason)
@@ -329,6 +355,12 @@ class CleanerEngine(
     } catch (e: Exception) {
         if (e is CancellationException) throw e
         e.message ?: "Sambungan terputus"
+    }
+
+    private fun deleteEmpty(path: String): String? {
+        val root = File(SafeFileRules.STORAGE_ROOT).toPath()
+        val plan = EmptyFolders.plan(root, File(path).toPath(), System.currentTimeMillis())
+        return plan.problem ?: safety.remover.emptyTree(plan.folders)
     }
 
     private fun deleteFile(item: JunkFile): String? {

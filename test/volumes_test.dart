@@ -9,13 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'fake_repository.dart';
 import 'screen_helpers.dart';
 
-Future<void> _menu(WidgetTester tester, String item) async {
-  await tester.tap(find.byTooltip('Menu'));
-  await run(tester, 400);
-  await tester.tap(find.text(item));
-  await run(tester, 800);
-}
-
 Future<void> _bottom(WidgetTester tester) async {
   for (var i = 0; i < 2; i++) {
     await tester.drag(find.byType(ListView), const Offset(0, -2000));
@@ -70,7 +63,7 @@ void main() {
   testWidgets('tanpa kartu SD tidak ada pilihan', (tester) async {
     final repository = FakeRepository(reviewed: true);
     await openApp(tester, repository);
-    await _menu(tester, 'Analisis penyimpanan');
+    await openFeature(tester, 'Analisis penyimpanan');
     expect(find.byType(VolumePicker), findsNothing);
     expect(find.text('Aplikasi'), findsOneWidget);
   });
@@ -80,7 +73,7 @@ void main() {
   ) async {
     final repository = _withCard();
     await openApp(tester, repository);
-    await _menu(tester, 'Analisis penyimpanan');
+    await openFeature(tester, 'Analisis penyimpanan');
     await shot(tester, '60_volume_internal');
     await tester.tap(find.text('Kartu SD'));
     await run(tester, 800);
@@ -106,7 +99,7 @@ void main() {
   ) async {
     final repository = _withCard();
     await openApp(tester, repository);
-    await _menu(tester, 'Analisis penyimpanan');
+    await openFeature(tester, 'Analisis penyimpanan');
     await tester.tap(find.text('Kartu SD'));
     await run(tester, 800);
     await _bottom(tester);
@@ -128,7 +121,7 @@ void main() {
   ) async {
     final repository = _withCard();
     await openApp(tester, repository);
-    await _menu(tester, 'Analisis penyimpanan');
+    await openFeature(tester, 'Analisis penyimpanan');
     final hold = Completer<void>();
     repository.holdAnalysis = hold;
     await tester.tap(find.text('Kartu SD'));
@@ -152,7 +145,7 @@ void main() {
   ) async {
     final repository = _withCard(readOnly: true);
     await openApp(tester, repository);
-    await _menu(tester, 'Analisis penyimpanan');
+    await openFeature(tester, 'Analisis penyimpanan');
     await tester.tap(find.text('Kartu SD'));
     await run(tester, 800);
     await _bottom(tester);
@@ -180,7 +173,7 @@ void main() {
       goesToTrash: true,
     );
     await openApp(tester, repository);
-    await _menu(tester, 'File duplikat');
+    await openFeature(tester, 'File duplikat');
     expect(find.text('Kartu SD'), findsOneWidget);
     expect(find.text('Memori internal'), findsWidgets);
     expect(find.textContaining('mungkin cadangan'), findsOneWidget);
@@ -212,7 +205,7 @@ void main() {
     tester.view.devicePixelRatio = 2;
     await run(tester, 600);
     final items = find.byWidgetPredicate((w) => w is PopupMenuItem);
-    expect(items, findsNWidgets(8));
+    expect(items, findsNWidgets(4));
     final icons = <IconData?>{};
     for (final element in items.evaluate()) {
       expect(element.size!.height, greaterThanOrEqualTo(48));
@@ -227,7 +220,7 @@ void main() {
             .icon,
       );
     }
-    expect(icons, hasLength(8), reason: 'tiap menu ikonnya berbeda');
+    expect(icons, hasLength(4), reason: 'tiap menu ikonnya berbeda');
     await shot(tester, '64_menu_besar');
     expect(tester.takeException(), isNull);
   });

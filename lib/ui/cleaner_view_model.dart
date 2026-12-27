@@ -20,6 +20,7 @@ class CleanerViewModel extends ChangeNotifier {
   StreamSubscription<WorkProgress>? _progressSubscription;
   bool _disposed = false;
   bool _reviewed = false;
+  bool _filesReviewed = false;
   bool _loaded = false;
 
   /// Salinan untuk tampilan. Penentu sebenarnya ada di sisi Android.
@@ -196,10 +197,30 @@ class CleanerViewModel extends ChangeNotifier {
     await _attempt(_repository.setReviewApproved);
   }
 
+  /// Menghapus file sisa yang baru disetujui di layarnya, tanpa cache. Persetujuan
+  /// itu tidak berlaku untuk cache, yang daftarnya belum dilihat.
+  Future<void> filesOnly(Future<void> Function() action) async {
+    final before = includeCache;
+    includeCache = false;
+    try {
+      await action();
+    } finally {
+      includeCache = before;
+      _filesReviewed = false;
+      _notify();
+    }
+  }
+
+  void approveFiles() => _filesReviewed = true;
+
   CleanGate get gate {
-    if (!_reviewed || !hasSelection) return CleanGate.needsReview;
+    final reviewed = _reviewed || (_filesReviewed && !includeCache);
+    if (!reviewed || !hasSelection) return CleanGate.needsReview;
     final needsShell =
-        includeCache || selectedFiles.any((f) => f.kind == JunkKind.orphan);
+        includeCache ||
+        selectedFiles.any(
+          (f) => f.kind == JunkKind.orphan || f.kind == JunkKind.orphanMedia,
+        );
     if (needsShell && !(permissions?.shellReady ?? false)) {
       return CleanGate.needsPath;
     }

@@ -1,6 +1,11 @@
 package id.abukania.aktype_clean_pro
 
 import java.io.File
+import java.io.IOException
+import java.nio.file.DirectoryNotEmptyException
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
 
 /**
  * Penentu tunggal apakah file boleh dihapus. Dalam mode Hanya cache semua penghapusan file
@@ -66,6 +71,25 @@ class FileRemover(private val gate: DeletionGate) {
     /** Hanya folder kosong yang hilang; delete() menolak folder berisi. */
     fun emptyFolder(folder: File) {
         if (gate.refusal() == null && folder.isDirectory) folder.delete()
+    }
+
+    /**
+     * Susunan folder kosong, dari yang terdalam. Satu per satu dan tidak pernah beserta isinya:
+     * sistem menolak menghapus folder yang berisi, jadi file yang baru muncul tetap ada.
+     */
+    fun emptyTree(folders: List<Path>): String? {
+        for (folder in folders) {
+            gate.refusal()?.let { return it }
+            if (!Files.isDirectory(folder, NOFOLLOW_LINKS)) return "Folder sudah berubah"
+            try {
+                Files.delete(folder)
+            } catch (_: DirectoryNotEmptyException) {
+                return "Folder sudah berisi sesuatu"
+            } catch (_: IOException) {
+                return "Ditolak oleh sistem"
+            }
+        }
+        return null
     }
 
     /** Folder aplikasi yang sudah dicopot, dihapus proses shell. */

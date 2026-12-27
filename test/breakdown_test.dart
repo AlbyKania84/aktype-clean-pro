@@ -63,6 +63,30 @@ void main() {
     expect(groups.map((g) => folderTitle(g.path)), ['y', 'x']);
   });
 
+  test('folder kosong di hasil tidak mengaku menambah ruang', () {
+    final change = changesOf(
+      _result([], [
+        KindChange(
+          kind: JunkKind.emptyFolder,
+          beforeBytes: 0,
+          afterBytes: 0,
+          folders: [
+            FolderChange(
+              path: root,
+              beforeBytes: 0,
+              afterBytes: 0,
+              beforeFiles: 5,
+              afterFiles: 2,
+            ),
+          ],
+        ),
+      ]),
+    ).single;
+    expect(change.title, 'Folder kosong');
+    expect(change.outcome, '3 dihapus');
+    expect(change.children.single.title, 'Memori internal');
+  });
+
   test('perubahan diurutkan menurut yang dibebaskan', () {
     final changes = changesOf(
       _result(
@@ -85,7 +109,7 @@ void main() {
         ],
       ),
     );
-    expect(changes.map((c) => c.title), ['B', 'File APK di Download', 'A']);
+    expect(changes.map((c) => c.title), ['B', 'Sisa pemasangan (APK)', 'A']);
     expect(changes.map((c) => c.freed), [50 * mb, 30 * mb, 10 * mb]);
     expect(changes[1].children.single.title, 'Download');
     expect(changes[1].children.single.detail, '2 file, tersisa 0');

@@ -176,7 +176,8 @@ class ResultPanel extends StatelessWidget {
     return [
       if (result.apps.isNotEmpty && before != null && after != null)
         'Cache ${formatBytes(before)}, tersisa ${formatBytes(after)}',
-      if (result.deletedCount > 0) '${result.deletedCount} file sisa dihapus',
+      if (result.deletedCount > 0)
+        '${result.deletedCount} file atau folder sisa dihapus',
     ];
   }
 }
@@ -224,7 +225,7 @@ class _FailedList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ExpansionTile(
-      title: Text('${items.length} file tidak terhapus'),
+      title: Text('${items.length} tidak terhapus'),
       iconColor: Neon.orange,
       collapsedIconColor: Neon.orange,
       shape: const Border(),

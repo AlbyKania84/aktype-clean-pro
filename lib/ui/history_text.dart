@@ -23,6 +23,10 @@ extension HistoryText on HistorySummary {
       ? 'Cache dan file sisa'
       : 'Cache aplikasi';
 
+  /// File sisa juga bisa berupa folder kosong atau folder aplikasi yang dicopot.
+  String get _noun =>
+      source == HistorySource.clean ? 'file atau folder' : 'file';
+
   bool get running => !interrupted && finishedMs == null;
 
   /// Yang sudah hilang dari penyimpanan; sampah Android belum termasuk.
@@ -51,11 +55,11 @@ extension HistoryText on HistorySummary {
       if (pendingCount > 0) '$pendingCount aplikasi tidak tercatat hasilnya',
     ] else ...[
       if (deletedCount > 0)
-        '$deletedCount file dihapus permanen, ${formatBytes(deletedBytes)}',
+        '$deletedCount $_noun dihapus permanen, ${formatBytes(deletedBytes)}',
       if (trashedCount > 0)
         '$trashedCount file masuk sampah Android, ${formatBytes(trashedBytes)}',
-      if (failedCount > 0) '$failedCount file gagal dihapus',
-      if (pendingCount > 0) '$pendingCount file tidak tercatat hasilnya',
+      if (failedCount > 0) '$failedCount $_noun gagal dihapus',
+      if (pendingCount > 0) '$pendingCount $_noun tidak tercatat hasilnya',
     ],
   ];
 }

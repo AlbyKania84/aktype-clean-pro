@@ -88,7 +88,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Menu'));
     await run(tester, 400);
-    await tester.tap(find.text('Yang dihapus dan tidak'));
+    await tester.tap(find.text('Yang dihapus dan tidak disentuh'));
     await run(tester, 600);
     expect(find.text('Memindai tidak menghapus apa pun.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -113,9 +113,8 @@ void main() {
     final repository = cacheOnly();
     await openApp(tester, repository);
     expect(find.text('cache siap dihapus'), findsOneWidget);
-    expect(find.text('Belum ada'), findsOneWidget);
-    expect(find.text('File lain tidak bisa dihapus'), findsOneWidget);
-    expect(find.text('Analisis penyimpanan'), findsNothing);
+    expect(find.text('Belum ada catatan'), findsOneWidget);
+    expect(find.text('Hanya cache'), findsOneWidget);
     final buttons = [find.text('Pindai dulu'), find.text('Bersihkan')];
     expect(
       tester.getCenter(buttons[0]).dy,
@@ -124,8 +123,7 @@ void main() {
     );
     await shot(tester, '31_beranda_cache');
 
-    await tester.tap(find.text('Mode Hanya cache'));
-    await run(tester, 600);
+    await openFeature(tester, 'Mode pembersihan');
     expect(find.byType(OutlinedButton), findsNothing);
     await shot(tester, '32_mode');
     await tester.tap(find.text('Lengkap'));
@@ -141,8 +139,9 @@ void main() {
     await tester.tap(find.text('Aktifkan mode Lengkap'));
     await run(tester, 800);
     expect(repository.mode, CleanMode.full);
-    expect(find.text('Mode Lengkap'), findsOneWidget);
-    expect(find.text('4 file sisa, belum dipilih'), findsOneWidget);
+    expect(find.text('Lengkap'), findsOneWidget);
+    expect(find.textContaining('4 ditemukan'), findsOneWidget);
+    await toTop(tester);
     expect(find.text('bisa dibersihkan'), findsOneWidget);
     await shot(tester, '34_beranda_lengkap');
   });
@@ -164,10 +163,7 @@ void main() {
     await tester.pageBack();
     await run(tester, 600);
 
-    await tester.tap(find.byTooltip('Menu'));
-    await run(tester, 400);
-    await tester.tap(find.text('Analisis penyimpanan'));
-    await run(tester, 800);
+    await openFeature(tester, 'Analisis penyimpanan');
     await tester.drag(find.byType(ListView), const Offset(0, -2000));
     await run(tester, 600);
     await tester.tap(find.text('Semua folder'));
@@ -198,9 +194,8 @@ void main() {
       ..entries = sampleHistory()
       ..unreadable = 1;
     await openApp(tester, repository);
-    expect(find.text('5,72 GB'), findsWidgets);
-    await tester.tap(find.text('Riwayat'));
-    await run(tester, 600);
+    expect(find.textContaining('5,72 GB'), findsWidgets);
+    await openFeature(tester, 'Riwayat');
     expect(
       find.textContaining('Terputus, hasil tidak lengkap'),
       findsOneWidget,
@@ -261,17 +256,13 @@ void main() {
     await tester.pageBack();
     await run(tester, 600);
     await shot(tester, '41_kecil_beranda');
-    await tester.ensureVisible(find.text('Mode Hanya cache'));
-    await tester.tap(find.text('Mode Hanya cache'));
-    await run(tester, 600);
+    await openFeature(tester, 'Mode pembersihan');
     await tester.tap(find.text('Lengkap'));
     await run(tester, 300);
     await shot(tester, '42_kecil_mode');
     await tester.pageBack();
     await run(tester, 600);
-    await tester.ensureVisible(find.text('Riwayat'));
-    await tester.tap(find.text('Riwayat'));
-    await run(tester, 600);
+    await openFeature(tester, 'Riwayat');
     await shot(tester, '43_kecil_riwayat');
     await tester.tap(find.text('Analisis penyimpanan'));
     await run(tester, 600);

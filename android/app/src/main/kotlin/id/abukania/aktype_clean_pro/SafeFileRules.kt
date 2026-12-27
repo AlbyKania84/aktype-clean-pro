@@ -14,12 +14,14 @@ object SafeFileRules {
         "android", "dcim", "pictures", "movies", "music", "documents", "recordings",
         "ringtones", "alarms", "notifications", "podcasts", "audiobooks", "books",
     )
-    private val protectedAnywhere = listOf("whatsapp", "backup", "documents", "dcim")
+    private val protectedAnywhere = listOf("whatsapp", "backup", "cadangan", "documents", "dcim")
     private val apkExtensions = setOf("apk", "apks", "apkm", "xapk")
     private val logTempExtensions = setOf("log", "tmp", "temp")
 
     private val packageName = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
-    private val orphanParents = listOf("$STORAGE_ROOT/Android/data/", "$STORAGE_ROOT/Android/obb/")
+    private const val MEDIA_PARENT = "$STORAGE_ROOT/Android/media/"
+    private val orphanParents =
+        listOf("$STORAGE_ROOT/Android/data/", "$STORAGE_ROOT/Android/obb/", MEDIA_PARENT)
 
     /** Bagian path di bawah penyimpanan bersama, atau null bila path tidak wajar. */
     private fun segments(path: String): List<String>? {
@@ -37,8 +39,13 @@ object SafeFileRules {
     fun classify(path: String, modifiedMs: Long, nowMs: Long): JunkKind? {
         val parts = segments(path) ?: return null
         if (parts.size > 1 && !mayEnterDirectory(path.substringBeforeLast('/'))) return null
-        val extension = parts.last().substringAfterLast('.', "").lowercase()
+        val name = parts.last().lowercase()
+        // Unduhan yang belum selesai, dan yang sudah ada di sampah Android.
+        if (name.startsWith(".pending-") || name.startsWith(".trashed-")) return null
+        val extension = name.substringAfterLast('.', "")
         return when {
+            // Hanya Download di memori internal. APK di tempat lain dan di kartu SD disimpan
+            // pengguna dengan sengaja, jadi tidak pernah dianggap sisa.
             extension in apkExtensions && parts.size > 1 && parts.first() == "Download" ->
                 JunkKind.APK
             // File yang baru ditulis mungkin masih dipakai aplikasi lain.
@@ -63,5 +70,35 @@ object SafeFileRules {
     fun isOrphan(path: String, knownPackages: Set<String>): Boolean {
         val name = orphanPackage(path) ?: return false
         return name !in knownPackages
+    }
+
+    /** Baris dari proses shell; null bila rusak, supaya satu baris tidak menggagalkan daftar. */
+    fun orphan(line: String): JunkFile? {
+        val parts = line.split('\t').takeIf { it.size == 4 } ?: return null
+        val name = orphanPackage(parts[0]) ?: return null
+        return JunkFile(
+            path = parts[0],
+            name = name,
+            bytes = parts[1].toLongOrNull() ?: return null,
+            kind = if (parts[0].startsWith(MEDIA_PARENT)) JunkKind.ORPHAN_MEDIA else JunkKind.ORPHAN,
+            modifiedMs = parts[2].toLongOrNull() ?: return null,
+            innerCount = parts[3].toLongOrNull() ?: return null,
+        )
+    }
+
+    /** Sisa di Android/media bisa berisi foto pribadi, jadi isinya harus masih sama. */
+    fun changed(before: JunkFile, now: JunkFile?): String? = when {
+        now == null -> "Sudah tidak ada, atau aplikasinya terpasang lagi"
+        now.bytes != before.bytes || now.innerCount != before.innerCount -> "Isinya berubah sejak dipindai"
+        else -> null
+    }
+
+    /** Status file APK dibanding versi yang terpasang. Null berarti tidak ada atau tidak terbaca. */
+    fun installerNote(file: Long?, installed: Long?): String = when {
+        file == null -> "Tidak terbaca"
+        installed == null -> "Belum terpasang"
+        file == installed -> "Sudah terpasang"
+        file < installed -> "Versi lebih lama dari yang terpasang"
+        else -> "Lebih baru dari yang terpasang"
     }
 }

@@ -17,6 +17,7 @@ void main() {
 /// Lisensi yang tidak dikumpulkan Flutter sendiri: huruf dan pustaka Android.
 Stream<LicenseEntry> _bundledLicenses() async* {
   const files = {
+    'Aktype Clean Pro (GPL-3.0)': 'LICENSE',
     'Oxanium': 'assets/fonts/Oxanium-OFL.txt',
     'Manrope': 'assets/fonts/Manrope-OFL.txt',
     'Universal Android Debloater NG (daftar aplikasi)':

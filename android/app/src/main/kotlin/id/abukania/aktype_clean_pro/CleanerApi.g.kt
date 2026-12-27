@@ -530,10 +530,13 @@ internal constructor(
   }
 }
 
+/** Urutannya tersimpan di hasil terakhir, jadi yang baru ditambahkan di belakang. */
 enum class JunkKind(val raw: Int) {
   APK(0),
   LOG_TEMP(1),
-  ORPHAN(2);
+  ORPHAN(2),
+  ORPHAN_MEDIA(3),
+  EMPTY_FOLDER(4);
 
   companion object {
     private val pigeonValues = values()
@@ -880,7 +883,16 @@ data class JunkFile (
   val name: String,
   val bytes: Long,
   val kind: JunkKind,
-  val modifiedMs: Long
+  val modifiedMs: Long,
+  /** Nama dan versi aplikasi dari isi file APK. */
+  val title: String? = null,
+  /** Status pemasangan file APK. */
+  val note: String? = null,
+  /**
+   * Jumlah foto, video, dan audio di folder sisa, atau jumlah folder kosong di dalamnya
+   * termasuk dirinya sendiri.
+   */
+  val innerCount: Long? = null
 )
  {
   companion object {
@@ -890,7 +902,10 @@ data class JunkFile (
       val bytes = pigeonVar_list[2] as Long
       val kind = pigeonVar_list[3] as JunkKind
       val modifiedMs = pigeonVar_list[4] as Long
-      return JunkFile(path, name, bytes, kind, modifiedMs)
+      val title = pigeonVar_list[5] as String?
+      val note = pigeonVar_list[6] as String?
+      val innerCount = pigeonVar_list[7] as Long?
+      return JunkFile(path, name, bytes, kind, modifiedMs, title, note, innerCount)
     }
   }
   fun toList(): List<Any?> {
@@ -900,6 +915,9 @@ data class JunkFile (
       bytes,
       kind,
       modifiedMs,
+      title,
+      note,
+      innerCount,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -910,7 +928,7 @@ data class JunkFile (
       return true
     }
     val other = other as JunkFile
-    return CleanerApiPigeonUtils.deepEquals(this.path, other.path) && CleanerApiPigeonUtils.deepEquals(this.name, other.name) && CleanerApiPigeonUtils.deepEquals(this.bytes, other.bytes) && CleanerApiPigeonUtils.deepEquals(this.kind, other.kind) && CleanerApiPigeonUtils.deepEquals(this.modifiedMs, other.modifiedMs)
+    return CleanerApiPigeonUtils.deepEquals(this.path, other.path) && CleanerApiPigeonUtils.deepEquals(this.name, other.name) && CleanerApiPigeonUtils.deepEquals(this.bytes, other.bytes) && CleanerApiPigeonUtils.deepEquals(this.kind, other.kind) && CleanerApiPigeonUtils.deepEquals(this.modifiedMs, other.modifiedMs) && CleanerApiPigeonUtils.deepEquals(this.title, other.title) && CleanerApiPigeonUtils.deepEquals(this.note, other.note) && CleanerApiPigeonUtils.deepEquals(this.innerCount, other.innerCount)
   }
 
   override fun hashCode(): Int {
@@ -920,10 +938,13 @@ data class JunkFile (
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.bytes)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.kind)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.modifiedMs)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.title)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.note)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.innerCount)
     return result
   }
   override fun toString(): String {
-    return "JunkFile(path=$path, name=$name, bytes=$bytes, kind=$kind, modifiedMs=$modifiedMs)"
+    return "JunkFile(path=$path, name=$name, bytes=$bytes, kind=$kind, modifiedMs=$modifiedMs, title=$title, note=$note, innerCount=$innerCount)"
   }
 }
 

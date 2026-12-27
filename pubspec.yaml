@@ -1,7 +1,7 @@
 name: aktype_clean_pro
 description: "Pembersih cache dan file sisa untuk HP pribadi, lewat Shizuku."
 publish_to: 'none'
-version: 1.7.1+10
+version: 1.8.0+11
 
 environment:
   sdk: ^3.14.3
@@ -20,6 +20,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - LICENSE
     - assets/images/aktype_studio.png
     - assets/licenses/
     - assets/fonts/Oxanium-OFL.txt

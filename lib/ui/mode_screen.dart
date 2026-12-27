@@ -50,8 +50,8 @@ class _ModeScreenState extends State<ModeScreen> {
             CleanMode.full,
             Icons.lock_open,
             'Lengkap',
-            'Cache, file sisa, serta file dan aplikasi yang Anda pilih. '
-                'Tidak ada yang tercentang otomatis.',
+            'Cache, file sisa, folder kosong, serta file dan aplikasi yang '
+                'Anda pilih. Tidak ada yang tercentang otomatis.',
           ),
           if (changed && full) ...[
             const SizedBox(height: 24),

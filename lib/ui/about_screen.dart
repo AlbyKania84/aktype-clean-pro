@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/cleaner_repository.dart';
+import 'support_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -7,12 +9,14 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({
     required this.version,
     required this.onSupport,
+    required this.repository,
     super.key,
   });
 
   /// Dari paket yang terpasang; null bila tidak terbaca.
   final String? version;
   final VoidCallback onSupport;
+  final CleanerRepository repository;
 
   static const _logo = 'assets/images/aktype_studio.png';
 
@@ -57,8 +61,10 @@ class AboutScreen extends StatelessWidget {
             'Dalam mode Hanya cache, hanya cache aplikasi. Permintaan menghapus '
                 'file apa pun ditolak sampai Anda mengaktifkan mode Lengkap. '
                 'Di mode Lengkap, juga file sisa yang Anda centang: APK di '
-                'Download, log dan file sementara lama, serta folder aplikasi '
-                'yang sudah dicopot. Di Analisis penyimpanan, hanya yang Anda '
+                'folder Download memori internal, log dan file sementara lama, '
+                'folder kosong, serta folder aplikasi yang sudah dicopot. APK '
+                'di tempat lain tidak dianggap sisa. Folder kosong dihapus '
+                'tanpa isi: bila ternyata berisi, Android menolaknya. Di Analisis penyimpanan, hanya yang Anda '
                 'pilih dan setujui: foto, video, dan audio yang terdaftar di '
                 'galeri masuk sampah Android, file lain dihapus permanen. '
                 'Aturannya sama untuk kartu SD. Pembersihan cache dan file sisa '
@@ -105,7 +111,23 @@ class AboutScreen extends StatelessWidget {
                 'ke luar. Tautan di Dukung pengembang dibuka di browser atau '
                 'aplikasi lain, di luar aplikasi ini, dan hanya bila ditekan.',
           ),
-          const SizedBox(height: 8),
+          _section(
+            context,
+            'Lisensi',
+            'Hak cipta (C) 2026 Aktype Studio. Kode aplikasi ini berlisensi GNU '
+                'General Public License v3.0: boleh dipakai, diubah, dan '
+                'disebarkan, asal hasil yang disebarkan juga terbuka dengan '
+                'lisensi yang sama. Tanpa jaminan apa pun.',
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => openOutside(context, repository, sourceCode),
+              icon: const Icon(Icons.code),
+              label: const Text('Buka kode sumber'),
+            ),
+          ),
+          const SizedBox(height: 16),
           NeonButton(label: 'Dukung pengembang', onPressed: onSupport),
           const SizedBox(height: 14),
           NeonButton(

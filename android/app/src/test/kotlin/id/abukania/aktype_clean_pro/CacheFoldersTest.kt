@@ -61,4 +61,17 @@ class CacheFoldersTest {
         assertEquals("/storage/emulated/0/Android/data/com.a.b/cache", SafeFileRules.cacheFolder("com.a.b"))
         listOf("..", "com.a/../../DCIM", "tanpatitik", "").forEach { assertNull(SafeFileRules.cacheFolder(it)) }
     }
+
+    @Test fun yangDitolakTidakTerhitungTerhapus() {
+        val kosong = junk("/s/Lama", 0, JunkKind.EMPTY_FOLDER)
+        val terisi = junk("/s/Rebutan", 0, JunkKind.EMPTY_FOLDER)
+        val terpasang = junk("/s/Android/media/com.a.b", 70, JunkKind.ORPHAN_MEDIA)
+        // Pemindaian ulang tidak menemukan ketiganya, tetapi hanya satu yang benar-benar dihapus.
+        val changes = CacheFolders.compareFiles(
+            listOf(kosong, terisi, terpasang), emptyList(), setOf(terisi.path, terpasang.path),
+        ).associateBy { it.kind }
+        val folders = changes.getValue(JunkKind.EMPTY_FOLDER).folders.single()
+        assertEquals(2L to 1L, folders.beforeFiles to folders.afterFiles)
+        assertEquals(70L, changes.getValue(JunkKind.ORPHAN_MEDIA).afterBytes)
+    }
 }

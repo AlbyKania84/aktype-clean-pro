@@ -48,11 +48,14 @@ object CacheFolders {
         }.filter { it.beforeBytes > 0 || it.afterBytes > 0 }
     }
 
-    /** [before] berisi file sisa yang dikenal; file baru setelahnya tidak ikut dihitung. */
-    fun compareFiles(before: List<JunkFile>, after: List<JunkFile>): List<KindChange> {
+    /**
+     * [before] berisi file sisa yang dikenal; file baru setelahnya tidak ikut dihitung. Yang gagal
+     * dihapus bisa hilang dari pemindaian ulang karena bukan sisa lagi, tetapi tetap ada.
+     */
+    fun compareFiles(before: List<JunkFile>, after: List<JunkFile>, failed: Set<String> = emptySet()): List<KindChange> {
         val new = after.associateBy { it.path }
         return before.groupBy { it.kind }.map { (kind, files) ->
-            val kept = files.mapNotNull { new[it.path] }
+            val kept = files.mapNotNull { file -> new[file.path] ?: file.takeIf { it.path in failed } }
             KindChange(
                 kind = kind,
                 beforeBytes = files.sumOf { it.bytes },
@@ -63,6 +66,6 @@ object CacheFolders {
     }
 
     private fun byFolder(files: List<JunkFile>) = files
-        .groupBy { if (it.kind == JunkKind.ORPHAN) it.path else it.path.substringBeforeLast('/') }
+        .groupBy { if (it.kind == JunkKind.ORPHAN || it.kind == JunkKind.ORPHAN_MEDIA) it.path else it.path.substringBeforeLast('/') }
         .map { (path, items) -> FolderSize(path, items.sumOf { it.bytes }, items.size.toLong()) }
 }

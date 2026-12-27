@@ -48,7 +48,7 @@ void main() {
     final hold = Completer<void>();
     final repository = FakeRepository(reviewed: true)..holdDuplicates = hold;
     await openApp(tester, repository);
-    await _menu(tester, 'File duplikat');
+    await openFeature(tester, 'File duplikat');
     repository.analyzeEvents.add(
       AnalyzeProgress(phase: AnalyzePhase.compare, done: 500000000, total: gb),
     );
@@ -105,7 +105,7 @@ void main() {
       mode: CleanMode.cacheOnly,
     );
     await openApp(tester, repository);
-    await _menu(tester, 'File duplikat');
+    await openFeature(tester, 'File duplikat');
     expect(find.text('Ubah mode'), findsOneWidget);
     await tester.tap(find.byType(Checkbox).first);
     await run(tester, 300);
@@ -120,20 +120,14 @@ void main() {
   testWidgets('tanpa izin, dibatalkan, dan lewat Analisis', (tester) async {
     final repository = FakeRepository(reviewed: true)..allFiles = false;
     await openApp(tester, repository);
-    await tester.tap(find.byTooltip(RegExp('Menu')));
-    await run(tester, 400);
-    await tester.tap(find.text('File duplikat'));
-    await run(tester, 800);
+    await openFeature(tester, 'File duplikat');
     expect(find.text('Izin Akses semua file belum aktif.'), findsOneWidget);
     expect(repository.searchedFresh, isNull);
     await tester.pageBack();
     await run(tester, 800);
 
     repository.allFiles = true;
-    await tester.tap(find.byTooltip(RegExp('Menu')));
-    await run(tester, 400);
-    await tester.tap(find.text('Analisis penyimpanan'));
-    await run(tester, 800);
+    await openFeature(tester, 'Analisis penyimpanan');
     await tester.drag(find.byType(ListView), const Offset(0, -2000));
     await run(tester, 600);
     repository.holdDuplicates = Completer<void>();
@@ -157,7 +151,7 @@ void main() {
     tester.view.physicalSize = const Size(720, 1280);
     tester.view.devicePixelRatio = 2;
     await run(tester, 300);
-    await _menu(tester, 'File duplikat');
+    await openFeature(tester, 'File duplikat');
     await shot(tester, '54_duplikat_kecil');
     await tester.drag(find.byType(ListView), const Offset(0, -900));
     await run(tester, 600);

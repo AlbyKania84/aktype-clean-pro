@@ -7,18 +7,43 @@ const _storageRoot = '/storage/emulated/0/';
 /// Keterangan kategori file sisa: judul dan penjelasan singkat.
 const kindLabels = {
   JunkKind.apk: (
-    'File APK di Download',
-    'Pemasang aplikasi, aman dihapus setelah terpasang',
+    'Sisa pemasangan (APK)',
+    'Hanya APK di folder Download memori internal',
+  ),
+  JunkKind.orphan: (
+    'Sisa aplikasi yang dicopot',
+    'Folder data yang aplikasinya sudah tidak ada',
+  ),
+  JunkKind.orphanMedia: (
+    'Sisa di Android/media',
+    'Dari aplikasi yang dicopot. Bisa berisi foto atau video pribadi, '
+        'periksa dulu.',
   ),
   JunkKind.logTemp: ('Log dan file sementara', 'Berumur lebih dari satu hari'),
-  JunkKind.orphan: (
-    'Folder aplikasi terhapus',
-    'Data sisa dari aplikasi yang sudah tidak ada',
+  JunkKind.emptyFolder: (
+    'Folder kosong',
+    'Merapikan saja, hampir tidak menambah ruang',
   ),
 };
 
-String shortPath(String path) =>
-    path.startsWith(_storageRoot) ? path.substring(_storageRoot.length) : path;
+/// Sisa yang berdiri sendiri, tidak dikelompokkan menurut folder induknya.
+bool standsAlone(JunkKind kind) =>
+    kind != JunkKind.apk && kind != JunkKind.logTemp;
+
+String shortPath(String path) => '$path/' == _storageRoot
+    ? 'Memori internal'
+    : path.startsWith(_storageRoot)
+    ? path.substring(_storageRoot.length)
+    : path;
+
+/// Foto, video, dan audio di folder sisa, atau susunan folder kosong.
+String? innerText(JunkFile file) => switch (file.innerCount) {
+  null || 0 => null,
+  1 when file.kind == JunkKind.emptyFolder => null,
+  final count when file.kind == JunkKind.emptyFolder =>
+    '$count folder bersarang',
+  final count => '$count foto, video, atau audio',
+};
 
 /// Nama folder cache. Path khusus dari sisi Android diterjemahkan di sini.
 String folderTitle(String path) {
@@ -40,7 +65,7 @@ class FolderGroup {
 List<FolderGroup> groupByFolder(Iterable<JunkFile> files) {
   final folders = <String, List<JunkFile>>{};
   for (final file in files) {
-    final parent = file.kind == JunkKind.orphan
+    final parent = standsAlone(file.kind)
         ? file.path
         : file.path.substring(0, file.path.lastIndexOf('/'));
     folders.putIfAbsent(parent, () => []).add(file);
@@ -48,7 +73,11 @@ List<FolderGroup> groupByFolder(Iterable<JunkFile> files) {
   return [
     for (final MapEntry(:key, :value) in folders.entries)
       FolderGroup(key, value..sort((a, b) => b.bytes.compareTo(a.bytes))),
-  ]..sort((a, b) => b.bytes.compareTo(a.bytes));
+  ]..sort(
+    (a, b) => a.bytes == b.bytes
+        ? a.path.compareTo(b.path)
+        : b.bytes.compareTo(a.bytes),
+  );
 }
 
 /// Satu baris perbandingan sebelum dan sesudah pembersihan.
@@ -59,6 +88,7 @@ class Change {
     required this.after,
     this.detail,
     this.packageName,
+    this.outcome,
     this.children = const [],
   });
 
@@ -67,6 +97,9 @@ class Change {
 
   /// Hanya untuk baris aplikasi.
   final String? packageName;
+
+  /// Pengganti ukuran untuk yang dihitung per folder, misalnya "3 dihapus".
+  final String? outcome;
   final int before;
   final int after;
   final List<Change> children;
@@ -104,17 +137,36 @@ List<Change> changesOf(CleanResult result) {
     for (final kind in result.kinds)
       Change(
         title: kindLabels[kind.kind]!.$1,
+        detail: kind.kind == JunkKind.emptyFolder
+            ? kindLabels[kind.kind]!.$2
+            : null,
+        outcome: kind.kind == JunkKind.emptyFolder
+            ? '${_removed(kind.folders)} dihapus'
+            : null,
         before: kind.beforeBytes,
         after: kind.afterBytes,
         children: [
           for (final folder in kind.folders)
-            _folderChange(folder, shortPath(folder.path)),
+            kind.kind == JunkKind.emptyFolder
+                ? Change(
+                    title: shortPath(folder.path),
+                    detail:
+                        '${folder.beforeFiles} folder kosong, '
+                        'tersisa ${folder.afterFiles}',
+                    outcome: '${_removed([folder])} dihapus',
+                    before: 0,
+                    after: 0,
+                  )
+                : _folderChange(folder, shortPath(folder.path)),
         ]..sort(_byFreed),
       ),
   ];
   final large = changes.where((c) => c.largest >= smallChange).toList()
     ..sort(_byFreed);
-  final small = changes.where((c) => c.largest < smallChange).toList();
+  large.addAll(changes.where((c) => c.outcome != null));
+  final small = changes
+      .where((c) => c.largest < smallChange && c.outcome == null)
+      .toList();
   if (small.isEmpty) return large;
   return [
     ...large,
@@ -125,6 +177,9 @@ List<Change> changesOf(CleanResult result) {
     ),
   ];
 }
+
+int _removed(List<FolderChange> folders) =>
+    folders.fold(0, (sum, f) => sum + f.beforeFiles - f.afterFiles);
 
 Change _folderChange(FolderChange folder, String title) => Change(
   title: title,

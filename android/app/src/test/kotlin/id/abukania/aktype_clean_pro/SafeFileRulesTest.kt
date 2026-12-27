@@ -2,6 +2,7 @@ package id.abukania.aktype_clean_pro
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,11 +15,27 @@ class SafeFileRulesTest {
     private fun classify(path: String, modified: Long = old) =
         SafeFileRules.classify("$root/$path", modified, now)
 
-    @Test fun apkHanyaDariDownload() {
+    @Test fun pemasangHanyaDariDownloadMemoriInternal() {
         assertEquals(JunkKind.APK, classify("Download/app.apk"))
         assertEquals(JunkKind.APK, classify("Download/Browser/App.XAPK"))
-        assertNull(classify("app.apk"))
-        assertNull(classify("Kerja/app.apk"))
+        listOf("app.apk", "Kerja/app.apks", "Telegram/x/a.apkm", "Kerja/Download/a.apk", "Downloads/a.apk")
+            .forEach { assertNull(it, classify(it)) }
+    }
+
+    @Test fun kartuSdTidakPernahDianggapSisa() {
+        listOf("a.apk", "Download/a.apk", "Kerja/a.xapk", "Game/debug.log", "a.tmp").forEach {
+            assertNull(it, SafeFileRules.classify("/storage/1234-ABCD/$it", old, now))
+        }
+        assertFalse(SafeFileRules.mayEnterDirectory("/storage/1234-ABCD/Download"))
+        assertFalse(SafeFileRules.isOrphan("/storage/1234-ABCD/Android/media/com.sudah.hapus", setOf("a.b")))
+    }
+
+    @Test fun pemasangDiFolderCadanganAtauDilindungiBukanSisa() {
+        listOf(
+            "Backup/app.apk", "Download/AppBackup/a.apk", "Cadangan Aplikasi/a.apk", "MIUI/backup/a.apk",
+            "WhatsApp/a.apk", "Documents/a.apk", "Android/data/com.a.b/a.apk", "Android/media/com.a.b/a.apk",
+            "DCIM/a.apk", "Download/.pending-123-a.apk", "Download/.trashed-123-a.apk",
+        ).forEach { assertNull(it, classify(it)) }
     }
 
     @Test fun logDanSementaraHarusBerumurSehari() {
@@ -67,7 +84,42 @@ class SafeFileRulesTest {
         listOf(
             "Android/data/com.masih.ada", "Android/data", "Android/data/", "Android/data/tanpatitik",
             "Android/data/com.a.b/files", "Android/data/..", "Android/data/com.a.b/../com.masih.ada",
-            "Android/media/com.foto.app", "Android/data/com.whatsapp", "DCIM/com.a.b",
+            "Android/media/com.masih.ada", "Android/media/com.whatsapp", "Android/media/com.whatsapp.w4b",
+            "Android/media/com.a.b/isi", "Android/data/com.whatsapp", "DCIM/com.a.b",
         ).forEach { assertFalse(it, SafeFileRules.isOrphan("$root/$it", known)) }
+        assertTrue(SafeFileRules.isOrphan("$root/Android/media/com.foto.app", known))
+    }
+
+    @Test fun sisaDiAndroidMediaDipisahkan() {
+        val media = SafeFileRules.orphan("$root/Android/media/com.foto.app\t90\t5\t3")!!
+        assertEquals(JunkKind.ORPHAN_MEDIA, media.kind)
+        assertEquals(3L, media.innerCount)
+        assertEquals("com.foto.app", media.name)
+        assertEquals(JunkKind.ORPHAN, SafeFileRules.orphan("$root/Android/obb/com.foto.app\t90\t5\t0")!!.kind)
+    }
+
+    @Test fun barisRusakTidakMenggagalkanDaftar() {
+        listOf("", "x", "$root/Android/data/com.a.b\t1\t2", "$root/Android/data/com.a.b\tx\t2\t0", "$root/DCIM\t1\t2\t0")
+            .forEach { assertNull(it, SafeFileRules.orphan(it)) }
+    }
+
+    @Test fun sisaMediaYangBerubahSejakDipindaiDitolak() {
+        fun media(bytes: Long, count: Long) =
+            SafeFileRules.orphan("$root/Android/media/com.foto.app\t$bytes\t5\t$count")!!
+        assertNull(SafeFileRules.changed(media(90, 3), media(90, 3)))
+        assertNotNull(SafeFileRules.changed(media(90, 3), media(95, 3)))
+        assertNotNull(SafeFileRules.changed(media(90, 3), media(90, 4)))
+        // Tidak ada lagi di daftar: foldernya hilang atau aplikasinya sudah dipasang lagi.
+        assertNotNull(SafeFileRules.changed(media(90, 3), null))
+    }
+
+    @Test fun statusPemasang() {
+        fun status(file: Long?, installed: Long?) = SafeFileRules.installerNote(file, installed)
+        assertEquals("Sudah terpasang", status(7, 7))
+        assertEquals("Versi lebih lama dari yang terpasang", status(6, 7))
+        assertEquals("Lebih baru dari yang terpasang", status(8, 7))
+        assertEquals("Belum terpasang", status(8, null))
+        assertEquals("Tidak terbaca", status(null, null))
+        assertEquals("Tidak terbaca", status(null, 7))
     }
 }

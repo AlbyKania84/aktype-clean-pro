@@ -245,8 +245,14 @@ class ChangeRow extends StatelessWidget {
         '${formatBytes(change.before)} menjadi ${formatBytes(change.after)}';
     return BreakdownRow(
       title: change.title,
-      detail: change.detail == null ? sizes : '$sizes\n${change.detail}',
-      value: change.freed > 0 ? '−${formatBytes(change.freed)}' : 'tetap',
+      detail: change.outcome != null
+          ? change.detail
+          : change.detail == null
+          ? sizes
+          : '$sizes\n${change.detail}',
+      value:
+          change.outcome ??
+          (change.freed > 0 ? '−${formatBytes(change.freed)}' : 'tetap'),
       bar: ChangeBar(change: change, largest: largest, showAfter: showAfter),
       child: child,
       trailing: trailing,

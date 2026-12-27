@@ -34,6 +34,23 @@ Future<void> run(WidgetTester tester, int ms) async {
   }
 }
 
+/// Membuka fitur dari grid di bawah Beranda.
+Future<void> openFeature(WidgetTester tester, String name) async {
+  await tester.ensureVisible(find.text(name));
+  await run(tester, 300);
+  await tester.tap(find.text(name));
+  await run(tester, 800);
+}
+
+/// Menggulir ke bagian atas Beranda.
+Future<void> toTop(WidgetTester tester) async {
+  await tester.drag(
+    find.byType(SingleChildScrollView).first,
+    const Offset(0, 3000),
+  );
+  await run(tester, 600);
+}
+
 Future<void> loadFonts() async {
   Future<void> load(String family, String path) async {
     final bytes = File(path).readAsBytesSync();

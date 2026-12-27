@@ -37,7 +37,7 @@ void main() {
     await shot(tester, '2b_rincian_folder');
     await tester.drag(find.byType(ListView), const Offset(0, -2000));
     await run(tester, 600);
-    await tester.tap(find.text('File APK di Download'));
+    await tester.tap(find.text('Sisa pemasangan (APK)'));
     await run(tester, 300);
     await tester.tap(find.text('Download'));
     await run(tester, 300);
@@ -113,12 +113,13 @@ void main() {
     await run(tester, 1600);
     expect(find.text('bisa dibersihkan'), findsOneWidget);
     await shot(tester, '8_beranda_lega');
-
     await tester.tap(find.byTooltip('Menu'));
     await run(tester, 400);
     await shot(tester, '8b_menu');
-    await tester.tap(find.text('Hasil terakhir'));
-    await run(tester, 600);
+    await tester.tapAt(const Offset(20, 700));
+    await run(tester, 400);
+
+    await openFeature(tester, 'Hasil terakhir');
     expect(find.text('Rincian hasil'), findsOneWidget);
     await tester.pageBack();
     await run(tester, 600);

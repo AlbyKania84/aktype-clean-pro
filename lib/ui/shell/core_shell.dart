@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/cleaner_repository.dart';
+import '../../util/format.dart';
 import '../about_screen.dart';
 import '../analyzer/duplicates_screen.dart';
 import '../analyzer/overview_screen.dart';
@@ -12,12 +13,14 @@ import '../core/core_motion.dart';
 import '../core/core_painter.dart';
 import '../details_screen.dart';
 import '../history_screen.dart';
+import '../history_text.dart';
 import '../mode_screen.dart';
 import '../permissions_screen.dart';
 import '../result_details_screen.dart';
 import '../support_screen.dart';
 import '../theme.dart';
 import '../welcome_screen.dart';
+import 'feature_grid.dart';
 import 'home_panel.dart';
 import 'result_panel.dart';
 import 'ring_label.dart';
@@ -34,6 +37,8 @@ class CoreShell extends StatefulWidget {
 class _CoreShellState extends State<CoreShell>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late final CoreMotion _motion = CoreMotion(this);
+  final _scroll = ScrollController();
+  double _coreHeight = 0;
   bool _showingAfter = true;
   bool _replayed = false;
 
@@ -44,6 +49,7 @@ class _CoreShellState extends State<CoreShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _model.addListener(_followScan);
+    _scroll.addListener(_followScroll);
     _begin();
   }
 
@@ -84,8 +90,22 @@ class _CoreShellState extends State<CoreShell>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _model.removeListener(_followScan);
+    _scroll.dispose();
     _motion.dispose();
     super.dispose();
+  }
+
+  void _followScroll() => _motion.setVisible(_scroll.offset < _coreHeight);
+
+  /// Proses dan hasil memakai cincin di atas, jadi Beranda digulir ke sana dulu.
+  Future<void> _toTop() async {
+    if (!_scroll.hasClients || _scroll.offset <= 0) return;
+    if (MediaQuery.disableAnimationsOf(context)) return _scroll.jumpTo(0);
+    await _scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   bool? _calm;
@@ -114,7 +134,19 @@ class _CoreShellState extends State<CoreShell>
     if (mounted) await _clean();
   }
 
+  Future<void> _openFiles() => _model.filesOnly(() async {
+    final approved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DetailsScreen(model: _model, filesOnly: true),
+      ),
+    );
+    if (approved != true || !mounted) return;
+    _model.approveFiles();
+    await _clean();
+  });
+
   Future<void> _scanFirst() async {
+    await _toTop();
     final ready = await _model.scanForReview();
     if (ready && mounted) await _openDetails();
   }
@@ -194,8 +226,11 @@ class _CoreShellState extends State<CoreShell>
 
   Future<void> _openAbout() => Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (_) =>
-          AboutScreen(version: _model.version, onSupport: _openSupport),
+      builder: (_) => AboutScreen(
+        version: _model.version,
+        onSupport: _openSupport,
+        repository: _model.repository,
+      ),
     ),
   );
 
@@ -212,6 +247,8 @@ class _CoreShellState extends State<CoreShell>
       case CleanGate.ready:
         break;
     }
+    await _toTop();
+    if (!mounted) return;
     _calm = null;
     _motion.suck();
     final cleaned = await _model.clean();
@@ -279,9 +316,16 @@ class _CoreShellState extends State<CoreShell>
     double barHeight,
     Offset scale,
   ) {
-    final full = math.min(box.maxWidth * 0.33, box.maxHeight * 0.19);
+    final viewport = box.maxHeight - safe.vertical - barHeight;
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final room = viewport - HomePanel.reservedHeight(_model, textScale);
+    final full = math.min(
+      math.min(box.maxWidth * 0.33, box.maxHeight * 0.19),
+      math.max(72, room / 2.75),
+    );
     final radius = full * scale.dx;
-    final coreHeight = full * 2.75 * scale.dy;
+    final coreHeight = _coreHeight = full * 2.75 * scale.dy;
+    final home = _model.stage == Stage.home;
     final center = Offset(
       box.maxWidth / 2,
       safe.top + barHeight + coreHeight / 2,
@@ -289,13 +333,31 @@ class _CoreShellState extends State<CoreShell>
     return Stack(
       children: [
         Positioned.fill(
-          child: RepaintBoundary(
-            child: CustomPaint(
-              painter: CorePainter(
-                motion: _motion,
-                center: center,
-                radius: radius,
+          child: AnimatedBuilder(
+            animation: _scroll,
+            builder: (_, ring) =>
+                Transform.translate(offset: Offset(0, -_scrolled), child: ring),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: CorePainter(
+                  motion: _motion,
+                  center: center,
+                  radius: radius,
+                ),
               ),
+            ),
+          ),
+        ),
+        // Cincin yang tergulir tidak terlihat di balik judul dan bilah status.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: safe.top + barHeight,
+          child: AnimatedBuilder(
+            animation: _scroll,
+            builder: (_, _) => ColoredBox(
+              color: Neon.ink.withValues(alpha: (_scrolled / 24).clamp(0, 1)),
             ),
           ),
         ),
@@ -303,28 +365,47 @@ class _CoreShellState extends State<CoreShell>
           child: Column(
             children: [
               SizedBox(height: barHeight, child: _bar(context)),
-              SizedBox(
-                height: coreHeight,
-                child: Center(
-                  child: RingLabel(model: _model, width: radius * 1.35),
-                ),
-              ),
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 320),
-                  child: KeyedSubtree(
-                    key: ValueKey(_model.stage),
-                    child:
-                        _model.stage == Stage.result ||
-                            _model.stage == Stage.home
-                        ? _panel()
-                        : Align(
-                            alignment: Alignment.bottomCenter,
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                              child: _panel(),
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context)
+                      .copyWith(overscroll: false),
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    physics: home ? null : const NeverScrollableScrollPhysics(),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: coreHeight,
+                          child: Center(
+                            child: RingLabel(
+                              model: _model,
+                              width: radius * 1.35,
                             ),
                           ),
+                        ),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 320),
+                          layoutBuilder: (current, previous) => Stack(
+                            alignment: Alignment.topCenter,
+                            children: [...previous, ?current],
+                          ),
+                          child: KeyedSubtree(
+                            key: ValueKey(_model.stage),
+                            child: home
+                                ? _panel()
+                                : SizedBox(
+                                    height: math.max(0, viewport - coreHeight),
+                                    child: _model.stage == Stage.result
+                                        ? _panel()
+                                        : Align(
+                                            alignment: Alignment.bottomCenter,
+                                            child: _panel(),
+                                          ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -333,6 +414,87 @@ class _CoreShellState extends State<CoreShell>
         ),
       ],
     );
+  }
+
+  double get _scrolled =>
+      _model.stage == Stage.home && _scroll.hasClients ? _scroll.offset : 0;
+
+  List<Feature> _features() {
+    final scan = _model.scan;
+    final entries = _model.history?.entries ?? const [];
+    final entry = entries.isEmpty ? null : entries.first;
+    final last = _model.lastResult;
+    final chosen = _model.selectedPaths.length;
+    final files = scan?.files.length ?? 0;
+    return [
+      Feature(
+        icon: Icons.folder_delete_outlined,
+        color: Neon.magenta,
+        title: 'File sisa',
+        detail: scan == null || !scan.filesMeasured
+            ? 'Belum terukur'
+            : files == 0
+            ? 'Tidak ada'
+            : chosen > 0
+            ? '$chosen dari $files dipilih'
+            : '$files ditemukan, ${formatBytes(_model.filesBytes)}',
+        onTap: scan == null ? null : _openFiles,
+        locked: _model.cacheOnly,
+      ),
+      Feature(
+        icon: Icons.apps,
+        color: Neon.cyan,
+        title: 'Manajer aplikasi',
+        detail: 'Hapus dan pulihkan aplikasi',
+        onTap: _openApps,
+        locked: _model.cacheOnly,
+      ),
+      Feature(
+        icon: Icons.file_copy_outlined,
+        color: Neon.violet,
+        title: 'File duplikat',
+        detail: 'Cari file yang isinya sama',
+        onTap: _openDuplicates,
+        locked: _model.cacheOnly,
+      ),
+      Feature(
+        icon: Icons.donut_small_outlined,
+        color: Neon.orange,
+        title: 'Analisis penyimpanan',
+        detail: 'Telusuri isi memori dan kartu SD',
+        onTap: _openAnalyzer,
+        locked: _model.cacheOnly,
+      ),
+      Feature(
+        icon: Icons.history,
+        color: Neon.blue,
+        title: 'Riwayat',
+        detail: entry == null
+            ? 'Belum ada catatan'
+            : [
+                formatMoment(entry.startedMs),
+                if (entry.interrupted) 'terputus',
+                if (entry.shownBytes > 0) formatBytes(entry.shownBytes),
+              ].join(', '),
+        onTap: _openHistory,
+      ),
+      Feature(
+        icon: _model.cacheOnly ? Icons.shield_outlined : Icons.lock_open,
+        color: _model.cacheOnly ? Neon.cyan : Neon.orange,
+        title: 'Mode pembersihan',
+        detail: modeName(_model.mode),
+        onTap: _openMode,
+      ),
+      Feature(
+        icon: Icons.fact_check_outlined,
+        color: Neon.cyan,
+        title: 'Hasil terakhir',
+        detail: last == null
+            ? 'Belum ada hasil'
+            : formatMoment(last.finishedAtMs),
+        onTap: last == null ? null : () => _openResult(last),
+      ),
+    ];
   }
 
   Widget _bar(BuildContext context) {
@@ -354,7 +516,6 @@ class _CoreShellState extends State<CoreShell>
   }
 
   Widget _menu() {
-    final last = _model.lastResult;
     final incomplete =
         _model.permissions != null && !_model.permissionsComplete;
     return PopupMenuButton<VoidCallback>(
@@ -373,19 +534,7 @@ class _CoreShellState extends State<CoreShell>
           incomplete ? 'Izin (belum lengkap)' : 'Izin',
           _openPermissions,
         ),
-        _menuItem(
-          Icons.donut_small_outlined,
-          'Analisis penyimpanan',
-          _openAnalyzer,
-        ),
-        _menuItem(Icons.file_copy_outlined, 'File duplikat', _openDuplicates),
-        _menuItem(Icons.apps, 'Manajer aplikasi', _openApps),
-        _menuItem(
-          Icons.fact_check_outlined,
-          'Hasil terakhir',
-          last == null ? null : () => _openResult(last),
-        ),
-        _menuItem(Icons.rule, 'Yang dihapus dan tidak', _openWelcome),
+        _menuItem(Icons.rule, 'Yang dihapus dan tidak disentuh', _openWelcome),
         _menuItem(Icons.favorite_border, 'Dukung pengembang', _openSupport),
         _menuItem(Icons.info_outline, 'Tentang aplikasi', _openAbout),
       ],
@@ -425,8 +574,7 @@ class _CoreShellState extends State<CoreShell>
       onPermissions: _openPermissions,
       onClean: _clean,
       onScan: _scanFirst,
-      onMode: _openMode,
-      onHistory: _openHistory,
+      features: _features(),
     ),
     Stage.scanning || Stage.working => Padding(
       padding: const EdgeInsets.only(bottom: 28),

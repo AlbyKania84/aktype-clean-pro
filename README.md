@@ -50,6 +50,8 @@ Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
 
+Versi 1.8.0 (file sisa di `Android/media`, folder kosong, dan grid fitur) baru diuji di emulator Android 17 dan lewat tes otomatis, belum di Poco M5s.
+
 Pemilik mencoba 1.7.1 di Poco M5s (MIUI 14, Android 13) dan menyatakan berfungsi baik, tanpa
 rincian langkahnya. Selebihnya diuji di emulator Android 17 dan lewat tes otomatis. Hasil di HP
 belum dicatat satu per satu untuk hal berikut:
@@ -81,6 +83,8 @@ belum dicatat satu per satu untuk hal berikut:
 - `ShellAccess.kt` memilih jalur. `ShizukuGateway.kt`, `AdbExecutor.kt`, dan `RootExecutor` (`Paths.kt`) menyambungkannya.
 - `ShellLink.kt` bahasa antara aplikasi dan `ShellMain`, proses `app_process` untuk jalur ADB dan root.
 - `AdbClient.kt` kunci ADB, penyandingan, dan batas 127.0.0.1; `PairingService.kt` menerima kode lewat notifikasi.
+- `EmptyFolders.kt` mencari folder kosong dan memeriksanya lagi sebelum dihapus.
+- `lib/ui/shell` Beranda: cincin, dua tombol, dan grid semua fitur (`feature_grid.dart`).
 - `SafeFileRules.kt` satu-satunya penentu file sampah; `StorageRules.kt` membatasi penghapusan dari penganalisis.
 
 ## Mode dan Riwayat
@@ -95,7 +99,11 @@ belum dicatat satu per satu untuk hal berikut:
 ## Aturan penghapusan
 
 - File sisa tidak pernah tercentang otomatis, dan pembersihan pertama wajib lewat Rincian.
-- APK hanya dari folder Download. Log dan file sementara harus berumur lebih dari satu hari.
+- APK hanya dari folder Download di memori internal. APK di folder lain dan di kartu SD tidak dipindai, ditampilkan, atau dihapus sebagai sisa, walau diminta langsung. Status pemasangannya dibaca dari isi file; paket gabungan (APKS, APKM, XAPK) tampil sebagai Tidak terbaca.
+- Log dan file sementara harus berumur lebih dari satu hari.
+- Sisa aplikasi yang dicopot diambil dari `Android/data`, `Android/obb`, dan `Android/media`, kecuali WhatsApp. Yang di `Android/media` dipisahkan karena bisa berisi foto pribadi, dan ditolak bila isinya berubah sejak dipindai. Sebelum menghapus, daftar aplikasi terpasang dibaca lagi.
+- Folder kosong hanya di memori internal, dan ditampilkan sebagai induk teratasnya. Folder standar tingkat atas, `DCIM/Camera`, isi `Android`, WhatsApp, cadangan, folder tersembunyi, yang berisi file tersembunyi, yang tidak terbaca, dan yang berubah dalam 24 jam dilewati.
+- Folder kosong dihapus satu per satu dari yang terdalam, tidak pernah rekursif. Sistem menolak menghapus folder yang ternyata berisi. Hampir tidak ada ruang yang bertambah.
 - Foto, video, dokumen, cadangan, dan folder WhatsApp tidak dipindai sebagai sampah.
 - Setiap file diperiksa lagi tepat sebelum dihapus. File yang berubah sejak dipindai dilewati.
 - `pm clear` tidak pernah dipakai karena menghapus data dan akun aplikasi.

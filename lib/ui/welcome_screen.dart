@@ -48,8 +48,9 @@ class WelcomeScreen extends StatelessWidget {
                       color: Neon.magenta,
                       title: 'File sisa yang Anda centang',
                       detail:
-                          'Hanya di mode Lengkap. Folder aplikasi yang sudah '
-                          'dicopot terhapus bersama seluruh isinya.',
+                          'APK di folder Download memori internal, log lama, '
+                          'folder kosong, dan folder aplikasi yang sudah '
+                          'dicopot beserta seluruh isinya.',
                     ),
                   const SizedBox(height: 18),
                   Text(
@@ -59,6 +60,7 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   for (final title in const [
                     'Foto, video, dan dokumen',
+                    'Kartu SD, dan APK di luar folder Download',
                     'Chat dan media WhatsApp',
                     'Akun, login, dan data aplikasi',
                   ])

@@ -12,10 +12,7 @@ Future<void> _openManager(
   FakeRepository repository,
 ) async {
   await openApp(tester, repository);
-  await tester.tap(find.byTooltip('Menu'));
-  await run(tester, 400);
-  await tester.tap(find.text('Manajer aplikasi'));
-  await run(tester, 800);
+  await openFeature(tester, 'Manajer aplikasi');
 }
 
 Future<void> _pick(WidgetTester tester, String label) async {
@@ -335,8 +332,7 @@ void main() {
         ),
       ];
     await openApp(tester, repository);
-    await tester.tap(find.text('Riwayat'));
-    await run(tester, 600);
+    await openFeature(tester, 'Riwayat');
     expect(find.textContaining('1 aplikasi dihapus'), findsOneWidget);
     expect(find.textContaining('file dihapus'), findsNothing);
     await tester.tap(find.text('Aplikasi dihapus'));
@@ -354,10 +350,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await run(tester, 300);
-    await tester.tap(find.byTooltip('Menu'));
-    await run(tester, 400);
-    await tester.tap(find.text('Manajer aplikasi'));
-    await run(tester, 800);
+    await openFeature(tester, 'Manajer aplikasi');
     await shot(tester, '77_manajer_kecil');
     expect(tester.takeException(), isNull);
   });

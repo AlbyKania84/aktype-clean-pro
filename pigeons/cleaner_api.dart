@@ -10,7 +10,8 @@ import 'package:pigeon/pigeon.dart';
     dartPackageName: 'aktype_clean_pro',
   ),
 )
-enum JunkKind { apk, logTemp, orphan }
+/// Urutannya tersimpan di hasil terakhir, jadi yang baru ditambahkan di belakang.
+enum JunkKind { apk, logTemp, orphan, orphanMedia, emptyFolder }
 
 enum ShellPath { shizuku, adb, root }
 
@@ -83,12 +84,25 @@ class JunkFile {
     required this.bytes,
     required this.kind,
     required this.modifiedMs,
+    this.title,
+    this.note,
+    this.innerCount,
   });
   String path;
   String name;
   int bytes;
   JunkKind kind;
   int modifiedMs;
+
+  /// Nama dan versi aplikasi dari isi file APK.
+  String? title;
+
+  /// Status pemasangan file APK.
+  String? note;
+
+  /// Jumlah foto, video, dan audio di folder sisa, atau jumlah folder kosong di dalamnya
+  /// termasuk dirinya sendiri.
+  int? innerCount;
 }
 
 class PermissionStatus {

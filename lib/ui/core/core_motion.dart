@@ -39,6 +39,10 @@ class CoreMotion {
   final _step = ValueNotifier<int>(0);
   late final Ticker _clock;
   bool _reduced = false;
+  bool _visible = true;
+
+  /// Waktu saat jam terakhir dihentikan; Ticker mulai lagi dari nol.
+  double _base = 0;
   double _spin = 0;
   int _frames = 0;
   int _smoothWindows = 0;
@@ -75,9 +79,25 @@ class CoreMotion {
   ]);
 
   void setReduced(bool value) {
-    if (value == _reduced) return;
     _reduced = value;
-    value ? _clock.stop() : _clock.start();
+    _runClock();
+  }
+
+  /// Cincin yang tergulir keluar layar tidak digambar.
+  void setVisible(bool value) {
+    _visible = value;
+    _runClock();
+  }
+
+  void _runClock() {
+    final run = _visible && !_reduced;
+    if (run == _clock.isActive) return;
+    if (run) {
+      _clock.start();
+    } else {
+      _clock.stop();
+      _base = _time.value;
+    }
   }
 
   void setScanning(bool active, double fraction) {
@@ -139,7 +159,7 @@ class CoreMotion {
   }
 
   void _tick(Duration elapsed) {
-    final now = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    final now = _base + elapsed.inMicroseconds / Duration.microsecondsPerSecond;
     _spin += math.max(0, now - _time.value) * (1 + 2.5 * work);
     field.advance(now);
     _time.value = now;

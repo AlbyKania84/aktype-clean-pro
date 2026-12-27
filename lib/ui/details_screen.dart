@@ -12,8 +12,11 @@ import 'widgets.dart';
 
 /// Mengembalikan `true` bila pengguna menyetujui pilihan dan mulai membersihkan.
 class DetailsScreen extends StatefulWidget {
-  const DetailsScreen({required this.model, super.key});
+  const DetailsScreen({required this.model, this.filesOnly = false, super.key});
   final CleanerViewModel model;
+
+  /// Dibuka dari File sisa: cache tidak ditampilkan dan tidak ikut dihapus.
+  final bool filesOnly;
 
   @override
   State<DetailsScreen> createState() => _DetailsScreenState();
@@ -40,7 +43,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
       builder: (context, _) {
         final rows = _rows(model.scan);
         return Scaffold(
-          appBar: AppBar(title: const Text('Rincian')),
+          appBar: AppBar(
+            title: Text(widget.filesOnly ? 'File sisa' : 'Rincian'),
+          ),
           body: ListView.builder(
             padding: const EdgeInsets.only(bottom: 24),
             itemCount: rows.length,
@@ -54,7 +59,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   /// Daftar rata supaya hanya baris yang terlihat yang dibangun.
   List<Widget Function()> _rows(ScanResult? scan) {
-    if (scan == null) return [_cacheHeader];
+    if (scan == null) return [if (!widget.filesOnly) _cacheHeader];
     final apps = _showAllApps ? scan.apps : scan.apps.take(_previewCount);
     final largestApp = scan.apps.isEmpty ? 0 : scan.apps.first.cacheBytes;
     final groups = {
@@ -69,9 +74,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
       ..sort((a, b) => totals[b]!.compareTo(totals[a]!));
     final largestKind = totals[kinds.first]!;
     return [
-      _cacheHeader,
-      for (final app in apps) ..._appRows(app, largestApp, scan),
-      if (scan.apps.length > _previewCount) () => _moreApps(scan.apps.length),
+      if (!widget.filesOnly) ...[
+        _cacheHeader,
+        for (final app in apps) ..._appRows(app, largestApp, scan),
+        if (scan.apps.length > _previewCount) () => _moreApps(scan.apps.length),
+      ],
       for (final kind in kinds)
         ..._kindRows(kind, groups[kind]!, totals[kind]!, largestKind, scan),
     ];
@@ -187,9 +194,11 @@ class _DetailsScreenState extends State<DetailsScreen> {
     ScanResult scan,
   ) {
     final (title, detail) = kindLabels[kind]!;
-    final measured = kind == JunkKind.orphan
+    final measured = kind == JunkKind.orphan || kind == JunkKind.orphanMedia
         ? scan.orphansMeasured
         : scan.filesMeasured;
+    final alone = standsAlone(kind);
+    final countsFolders = kind == JunkKind.emptyFolder;
     final files = [for (final folder in folders) ...folder.files];
     final open = _open.contains(kind);
     return [
@@ -200,8 +209,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
         detail: !measured
             ? 'Belum terukur, izinnya belum aktif'
             : (files.isEmpty ? 'Tidak ada' : detail),
-        value: measured ? formatBytes(total) : '–',
-        bar: NeonBar(value: total, largest: largest, colors: _fileColors),
+        value: !measured
+            ? '–'
+            : countsFolders
+            ? '${files.fold(0, (sum, f) => sum + (f.innerCount ?? 1))} folder'
+            : formatBytes(total),
+        bar: countsFolders
+            ? const SizedBox()
+            : NeonBar(value: total, largest: largest, colors: _fileColors),
         expanded: files.isEmpty ? null : open,
         onTap: files.isEmpty ? null : () => _toggle(kind),
       ),
@@ -211,22 +226,22 @@ class _DetailsScreenState extends State<DetailsScreen> {
             child: true,
             leading: _check(folder.files),
             title: shortPath(folder.path),
-            detail: kind == JunkKind.orphan
-                ? null
+            detail: alone
+                ? innerText(folder.files.single)
                 : '${folder.files.length} file',
-            value: formatBytes(folder.bytes),
-            bar: NeonBar(
-              value: folder.bytes,
-              largest: folders.first.bytes,
-              colors: _fileColors,
-              height: 4,
-            ),
-            expanded: kind == JunkKind.orphan
-                ? null
-                : _open.contains(folder.path),
-            onTap: kind == JunkKind.orphan ? null : () => _toggle(folder.path),
+            value: countsFolders ? '' : formatBytes(folder.bytes),
+            bar: countsFolders
+                ? const SizedBox()
+                : NeonBar(
+                    value: folder.bytes,
+                    largest: folders.first.bytes,
+                    colors: _fileColors,
+                    height: 4,
+                  ),
+            expanded: alone ? null : _open.contains(folder.path),
+            onTap: alone ? null : () => _toggle(folder.path),
           ),
-          if (kind != JunkKind.orphan && _open.contains(folder.path))
+          if (!alone && _open.contains(folder.path))
             for (final file in folder.files) () => _fileRow(file),
         ],
     ];
@@ -257,12 +272,18 @@ class _DetailsScreenState extends State<DetailsScreen> {
         : (value) => model.toggleFiles([file], value ?? false),
     controlAffinity: ListTileControlAffinity.leading,
     title: Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+    subtitle: file.note == null
+        ? null
+        : Text([?file.title, file.note!].join('\n')),
     secondary: Text(formatBytes(file.bytes)),
   );
 
   Widget _footer(BuildContext context) {
     final count = model.selectedPaths.length;
     final bytes = model.selectedBytes;
+    final media = model.selectedFiles
+        .where((file) => file.kind != JunkKind.emptyFolder)
+        .fold(0, (sum, file) => sum + (file.innerCount ?? 0));
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: Column(
@@ -278,17 +299,29 @@ class _DetailsScreenState extends State<DetailsScreen> {
                 textAlign: TextAlign.center,
               ),
             ),
+          if (media > 0) ...[
+            Notice(
+              text:
+                  'Termasuk $media foto, video, atau audio di folder aplikasi '
+                  'yang dicopot.',
+            ),
+            const SizedBox(height: 12),
+          ],
           if (count > 0)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
-                '$count file sisa akan dihapus permanen.',
+                '$count file atau folder sisa akan dihapus permanen.',
                 style: Theme.of(context).textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),
             ),
           NeonButton(
-            label: bytes > 0 ? 'Bersihkan ${formatBytes(bytes)}' : 'Bersihkan',
+            label: widget.filesOnly
+                ? (count > 0 ? 'Hapus $count yang dipilih' : 'Hapus')
+                : bytes > 0
+                ? 'Bersihkan ${formatBytes(bytes)}'
+                : 'Bersihkan',
             onPressed: model.hasSelection && !model.scanning
                 ? () => Navigator.of(context).pop(true)
                 : null,

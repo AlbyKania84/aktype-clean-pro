@@ -21,7 +21,7 @@ interface ShellOperations {
     /** Kode keluar dan keluaran asli perintahnya. */
     fun trimCaches(): String
 
-    /** Baris berbentuk "path<TAB>byte<TAB>waktuUbahMs". */
+    /** Baris berbentuk "path<TAB>byte<TAB>waktuUbahMs<TAB>jumlahMedia". */
     fun listOrphans(knownPackages: List<String>): List<String>
 
     /** Kosong bila terhapus, selain itu alasan gagal. */
@@ -87,10 +87,13 @@ class ShellWork : ShellOperations {
     override fun listOrphans(knownPackages: List<String>): List<String> {
         val known = knownPackages.toSet()
         if (known.isEmpty()) return emptyList()
-        return listOf("data", "obb")
+        return listOf("data", "obb", "media")
             .flatMap { File("${SafeFileRules.STORAGE_ROOT}/Android/$it").listFiles().orEmpty().toList() }
             .filter { it.isDirectory && SafeFileRules.isOrphan(it.path, known) }
-            .map { "${it.path}\t${measure(it.toPath()).first}\t${it.lastModified()}" }
+            .mapNotNull {
+                val size = runCatching { measure(it.toPath()) }.getOrNull() ?: return@mapNotNull null
+                "${it.path}\t${size.bytes}\t${it.lastModified()}\t${size.media}"
+            }
     }
 
     override fun listCacheFolders(packages: List<String>): List<String> = packages.flatMap { name ->
@@ -98,7 +101,7 @@ class ShellWork : ShellOperations {
         val children = root?.listFiles().orEmpty()
         val folders = children
             .filter { it.isDirectory && !Files.isSymbolicLink(it.toPath()) }
-            .map { folder -> measure(folder.toPath()).let { FolderSize(folder.path, it.first, it.second) } }
+            .map { folder -> measure(folder.toPath()).let { FolderSize(folder.path, it.bytes, it.files) } }
         val loose = children.filter { it.isFile }
         val rows = CacheFolders.limit(folders, root?.path.orEmpty()) +
             FolderSize(root?.path.orEmpty(), loose.sumOf { it.length() }, loose.size.toLong())
@@ -139,22 +142,28 @@ class ShellWork : ShellOperations {
         }
     }
 
-    /** Jumlah byte dan jumlah file di bawah [root]. */
-    private fun measure(root: Path): Pair<Long, Long> {
+    private class Measured(val bytes: Long, val files: Long, val media: Long)
+
+    /** Jumlah byte, file, serta foto, video, dan audio di bawah [root]. */
+    private fun measure(root: Path): Measured {
         var bytes = 0L
         var files = 0L
+        var media = 0L
         Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                 bytes += attrs.size()
                 files++
+                if (StorageRules.kind(file.fileName.toString()) in MEDIA) media++
                 return FileVisitResult.CONTINUE
             }
 
             override fun visitFileFailed(file: Path, exc: IOException) = FileVisitResult.CONTINUE
             override fun postVisitDirectory(dir: Path, exc: IOException?) = FileVisitResult.CONTINUE
         })
-        return bytes to files
+        return Measured(bytes, files, media)
     }
+
+    private val MEDIA = setOf(StorageCategory.PHOTOS, StorageCategory.VIDEOS, StorageCategory.AUDIO)
 
     /** Kode keluar (null bila waktu habis) dan keluaran perintah. */
     private fun run(vararg command: String): Pair<Int?, String> {
