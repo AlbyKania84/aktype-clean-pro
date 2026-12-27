@@ -136,6 +136,16 @@ class PathsTest {
     }
 
     @Test
+    fun `Shizuku yang mati di tengah perintah menjadi sambungan putus`() {
+        val second = FakeExecutor(true) { FakeWork() }
+        val access = ShellAccess(
+            mapOf(ShellPath.SHIZUKU to FakeExecutor(true) { FakeWork() }, ShellPath.ADB to second),
+        ) { PathChoice.AUTO }
+        assertEquals("Sambungan Shizuku terputus", message { access.use { throw android.os.DeadObjectException() } })
+        assertEquals(0, second.connects)
+    }
+
+    @Test
     fun `operasi game sampai utuh lewat sambungan`() {
         val shell = remote(FakeWork())
         assertEquals(listOf("0:a.b", "0:c.d"), shell.closeApps(0, listOf("a.b", "c.d")))

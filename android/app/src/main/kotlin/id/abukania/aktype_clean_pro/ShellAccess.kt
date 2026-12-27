@@ -1,5 +1,6 @@
 package id.abukania.aktype_clean_pro
 
+import android.os.RemoteException
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -59,6 +60,9 @@ class ShellAccess(
             active = path
             try {
                 return withContext(Dispatchers.IO) { block(operations) }
+            } catch (e: RemoteException) {
+                // Layanan Shizuku mati di tengah perintah. Pemanggil hanya mengenal IOException.
+                throw IOException("Sambungan Shizuku terputus", e)
             } finally {
                 executor.afterUse()
             }

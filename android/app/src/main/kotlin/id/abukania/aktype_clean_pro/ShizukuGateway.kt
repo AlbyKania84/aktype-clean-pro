@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.IBinder
 import java.io.IOException
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
@@ -29,7 +30,7 @@ class ShizukuGateway(private val context: Context) : ShellExecutor {
         get() = try {
             isRunning && !Shizuku.isPreV11() &&
                 Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-        } catch (_: IllegalStateException) {
+        } catch (_: RuntimeException) {
             false // Layanan mati di antara dua panggilan.
         }
 
@@ -109,7 +110,12 @@ class ShizukuGateway(private val context: Context) : ShellExecutor {
             continuation.invokeOnCancellation {
                 runCatching { Shizuku.unbindUserService(args, connection, true) }
             }
-            Shizuku.bindUserService(args, connection)
+            try {
+                Shizuku.bindUserService(args, connection)
+            } catch (e: RuntimeException) {
+                // Shizuku mati tepat sebelum disambung.
+                if (continuation.isActive) continuation.resumeWithException(IOException("Shizuku tidak berjalan", e))
+            }
         }
     }
 

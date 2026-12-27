@@ -63,6 +63,7 @@ class GameSessionTest {
         var mode = GameModeState(1, "mode=3,fps=60", null)
         var refuses = false
         var resetProblem = ""
+        var onReset: () -> Unit = {}
         var frames: () -> List<String> = {
             // 50 frame tiap detik.
             val end = phone.time / 20
@@ -91,6 +92,7 @@ class GameSessionTest {
         }
         override fun resetGameMode(user: Int, packageName: String, previousConfig: String?, previousMode: Int): String {
             calls += "kembalikan $previousConfig $previousMode"
+            onReset()
             if (resetProblem.isEmpty()) mode = GameModeState(previousMode, previousConfig, null)
             return resetProblem
         }
@@ -243,6 +245,25 @@ class GameSessionTest {
         assertEquals("Shizuku tidak berjalan", session.restoreProblem)
         reachable = true
         assertNull(runBlocking { session.recover(mayEnable = false) })
+    }
+
+    @Test
+    fun `Shizuku mati di tengah main tetap menyimpan laporan dan menahan setelan untuk dikembalikan`() {
+        val healthy = shell.frames
+        shell.frames = {
+            if (phone.time > 30_000) throw android.os.DeadObjectException()
+            healthy()
+        }
+        shell.onReset = { throw android.os.DeadObjectException() }
+        play()
+        assertEquals(61_000.0, report().playedMs.toDouble(), 2_000.0)
+        assertNotNull(report().averageFps)
+        assertNotNull(store.snapshot())
+        assertEquals("Sambungan Shizuku terputus", session.restoreProblem)
+
+        shell.onReset = {}
+        assertNull(runBlocking { session.recover(mayEnable = true) })
+        assertNull(store.snapshot())
     }
 
     @Test
