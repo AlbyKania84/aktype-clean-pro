@@ -43,6 +43,7 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     @Volatile private var volumeSink: CleanerApiPigeonEventSink<Boolean>? = null
     private val volumes by lazy { Volumes(applicationContext) { volumeSink?.success(true) } }
     private val outside = OutsideOpener(this) { volumes.list() }
+    private val device by lazy { DeviceInfo(applicationContext, paths) }
     private val preferences by lazy { getSharedPreferences("aktype", Context.MODE_PRIVATE) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -213,6 +214,20 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
         analyzeSink = sink
         return AutoCloseable { if (analyzeSink === sink) analyzeSink = null }
     }
+
+    override suspend fun deviceDetails(): DeviceDetails = withContext(Dispatchers.IO) { device.details() }
+
+    override suspend fun cpuLive(): CpuLive = withContext(Dispatchers.IO) { device.cpu() }
+
+    override fun memoryLive(): MemoryLive = device.memoryNow()
+
+    override fun batteryLive(): BatteryLive = device.batteryNow()
+
+    override fun displayLive(): DisplayLive = device.displayNow()
+
+    override fun uptimeMs(): Long = SystemClock.elapsedRealtime()
+
+    override fun sensors(sink: CleanerApiPigeonEventSink<SensorLive>): AutoCloseable = device.listen(sink::success)
 
     override fun volumeChanges(sink: CleanerApiPigeonEventSink<Boolean>): AutoCloseable {
         volumeSink = sink

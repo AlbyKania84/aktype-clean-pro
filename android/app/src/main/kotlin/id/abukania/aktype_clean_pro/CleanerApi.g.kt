@@ -2928,6 +2928,514 @@ data class HistoryList (
     return "HistoryList(entries=$entries, unreadable=$unreadable, maxEntries=$maxEntries, maxFiles=$maxFiles)"
   }
 }
+
+/**
+ * Satu inti CPU. Null berarti ditutup oleh HP.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class CpuCoreInfo (
+  val index: Long,
+  val maxKhz: Long? = null,
+  /** Nama inti, atau kodenya bila tidak dikenal. */
+  val type: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CpuCoreInfo {
+      val index = pigeonVar_list[0] as Long
+      val maxKhz = pigeonVar_list[1] as Long?
+      val type = pigeonVar_list[2] as String?
+      return CpuCoreInfo(index, maxKhz, type)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      index,
+      maxKhz,
+      type,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CpuCoreInfo
+    return CleanerApiPigeonUtils.deepEquals(this.index, other.index) && CleanerApiPigeonUtils.deepEquals(this.maxKhz, other.maxKhz) && CleanerApiPigeonUtils.deepEquals(this.type, other.type)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.index)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.maxKhz)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.type)
+    return result
+  }
+  override fun toString(): String {
+    return "CpuCoreInfo(index=$index, maxKhz=$maxKhz, type=$type)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class CameraInfo (
+  val front: Boolean,
+  val megapixels: Double
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CameraInfo {
+      val front = pigeonVar_list[0] as Boolean
+      val megapixels = pigeonVar_list[1] as Double
+      return CameraInfo(front, megapixels)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      front,
+      megapixels,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CameraInfo
+    return CleanerApiPigeonUtils.deepEquals(this.front, other.front) && CleanerApiPigeonUtils.deepEquals(this.megapixels, other.megapixels)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.front)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.megapixels)
+    return result
+  }
+  override fun toString(): String {
+    return "CameraInfo(front=$front, megapixels=$megapixels)"
+  }
+}
+
+/**
+ * Keterangan HP yang tidak berubah selama layarnya terbuka. Null berarti ditutup oleh HP.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class DeviceDetails (
+  val maker: String,
+  val model: String,
+  val marketName: String? = null,
+  val chipCode: String,
+  val chipMaker: String? = null,
+  val chipName: String? = null,
+  val chipNm: Long? = null,
+  val abi: String,
+  val cores: List<CpuCoreInfo>,
+  val gpuName: String? = null,
+  val glVersion: String? = null,
+  /** Hanya diberikan Android 14 ke atas. */
+  val advertisedRam: Long? = null,
+  val widthPx: Long,
+  val heightPx: Long,
+  val densityPpi: Double? = null,
+  val inches: Double? = null,
+  val refreshRates: List<Double>,
+  /** Hanya yang dilaporkan Android; lensa tersembunyi bisa tidak tercantum. */
+  val cameras: List<CameraInfo>? = null,
+  val batteryCapacityMah: Long? = null,
+  val accelerometer: Boolean,
+  val gyroscope: Boolean,
+  val compass: Boolean,
+  val light: Boolean,
+  val androidVersion: String,
+  val skin: String? = null,
+  /** Bentuk tahun-bulan-hari. */
+  val securityPatch: String,
+  val route: ShellPath? = null,
+  val rootDetected: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DeviceDetails {
+      val maker = pigeonVar_list[0] as String
+      val model = pigeonVar_list[1] as String
+      val marketName = pigeonVar_list[2] as String?
+      val chipCode = pigeonVar_list[3] as String
+      val chipMaker = pigeonVar_list[4] as String?
+      val chipName = pigeonVar_list[5] as String?
+      val chipNm = pigeonVar_list[6] as Long?
+      val abi = pigeonVar_list[7] as String
+      val cores = pigeonVar_list[8] as List<CpuCoreInfo>
+      val gpuName = pigeonVar_list[9] as String?
+      val glVersion = pigeonVar_list[10] as String?
+      val advertisedRam = pigeonVar_list[11] as Long?
+      val widthPx = pigeonVar_list[12] as Long
+      val heightPx = pigeonVar_list[13] as Long
+      val densityPpi = pigeonVar_list[14] as Double?
+      val inches = pigeonVar_list[15] as Double?
+      val refreshRates = pigeonVar_list[16] as List<Double>
+      val cameras = pigeonVar_list[17] as List<CameraInfo>?
+      val batteryCapacityMah = pigeonVar_list[18] as Long?
+      val accelerometer = pigeonVar_list[19] as Boolean
+      val gyroscope = pigeonVar_list[20] as Boolean
+      val compass = pigeonVar_list[21] as Boolean
+      val light = pigeonVar_list[22] as Boolean
+      val androidVersion = pigeonVar_list[23] as String
+      val skin = pigeonVar_list[24] as String?
+      val securityPatch = pigeonVar_list[25] as String
+      val route = pigeonVar_list[26] as ShellPath?
+      val rootDetected = pigeonVar_list[27] as Boolean
+      return DeviceDetails(maker, model, marketName, chipCode, chipMaker, chipName, chipNm, abi, cores, gpuName, glVersion, advertisedRam, widthPx, heightPx, densityPpi, inches, refreshRates, cameras, batteryCapacityMah, accelerometer, gyroscope, compass, light, androidVersion, skin, securityPatch, route, rootDetected)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      maker,
+      model,
+      marketName,
+      chipCode,
+      chipMaker,
+      chipName,
+      chipNm,
+      abi,
+      cores,
+      gpuName,
+      glVersion,
+      advertisedRam,
+      widthPx,
+      heightPx,
+      densityPpi,
+      inches,
+      refreshRates,
+      cameras,
+      batteryCapacityMah,
+      accelerometer,
+      gyroscope,
+      compass,
+      light,
+      androidVersion,
+      skin,
+      securityPatch,
+      route,
+      rootDetected,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DeviceDetails
+    return CleanerApiPigeonUtils.deepEquals(this.maker, other.maker) && CleanerApiPigeonUtils.deepEquals(this.model, other.model) && CleanerApiPigeonUtils.deepEquals(this.marketName, other.marketName) && CleanerApiPigeonUtils.deepEquals(this.chipCode, other.chipCode) && CleanerApiPigeonUtils.deepEquals(this.chipMaker, other.chipMaker) && CleanerApiPigeonUtils.deepEquals(this.chipName, other.chipName) && CleanerApiPigeonUtils.deepEquals(this.chipNm, other.chipNm) && CleanerApiPigeonUtils.deepEquals(this.abi, other.abi) && CleanerApiPigeonUtils.deepEquals(this.cores, other.cores) && CleanerApiPigeonUtils.deepEquals(this.gpuName, other.gpuName) && CleanerApiPigeonUtils.deepEquals(this.glVersion, other.glVersion) && CleanerApiPigeonUtils.deepEquals(this.advertisedRam, other.advertisedRam) && CleanerApiPigeonUtils.deepEquals(this.widthPx, other.widthPx) && CleanerApiPigeonUtils.deepEquals(this.heightPx, other.heightPx) && CleanerApiPigeonUtils.deepEquals(this.densityPpi, other.densityPpi) && CleanerApiPigeonUtils.deepEquals(this.inches, other.inches) && CleanerApiPigeonUtils.deepEquals(this.refreshRates, other.refreshRates) && CleanerApiPigeonUtils.deepEquals(this.cameras, other.cameras) && CleanerApiPigeonUtils.deepEquals(this.batteryCapacityMah, other.batteryCapacityMah) && CleanerApiPigeonUtils.deepEquals(this.accelerometer, other.accelerometer) && CleanerApiPigeonUtils.deepEquals(this.gyroscope, other.gyroscope) && CleanerApiPigeonUtils.deepEquals(this.compass, other.compass) && CleanerApiPigeonUtils.deepEquals(this.light, other.light) && CleanerApiPigeonUtils.deepEquals(this.androidVersion, other.androidVersion) && CleanerApiPigeonUtils.deepEquals(this.skin, other.skin) && CleanerApiPigeonUtils.deepEquals(this.securityPatch, other.securityPatch) && CleanerApiPigeonUtils.deepEquals(this.route, other.route) && CleanerApiPigeonUtils.deepEquals(this.rootDetected, other.rootDetected)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.maker)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.model)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.marketName)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.chipCode)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.chipMaker)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.chipName)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.chipNm)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.abi)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cores)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.gpuName)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.glVersion)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.advertisedRam)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.widthPx)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.heightPx)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.densityPpi)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.inches)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.refreshRates)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cameras)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.batteryCapacityMah)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.accelerometer)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.gyroscope)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.compass)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.light)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.androidVersion)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.skin)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.securityPatch)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.route)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.rootDetected)
+    return result
+  }
+  override fun toString(): String {
+    return "DeviceDetails(maker=$maker, model=$model, marketName=$marketName, chipCode=$chipCode, chipMaker=$chipMaker, chipName=$chipName, chipNm=$chipNm, abi=$abi, cores=$cores, gpuName=$gpuName, glVersion=$glVersion, advertisedRam=$advertisedRam, widthPx=$widthPx, heightPx=$heightPx, densityPpi=$densityPpi, inches=$inches, refreshRates=$refreshRates, cameras=$cameras, batteryCapacityMah=$batteryCapacityMah, accelerometer=$accelerometer, gyroscope=$gyroscope, compass=$compass, light=$light, androidVersion=$androidVersion, skin=$skin, securityPatch=$securityPatch, route=$route, rootDetected=$rootDetected)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class CpuLive (
+  /** Seurut dengan [DeviceDetails.cores]. Null bila intinya mati atau ditutup. */
+  val khz: List<Long?>,
+  /** Nilai `PowerManager.THERMAL_STATUS_*`. */
+  val thermalStatus: Long,
+  val gpuLoad: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): CpuLive {
+      val khz = pigeonVar_list[0] as List<Long?>
+      val thermalStatus = pigeonVar_list[1] as Long
+      val gpuLoad = pigeonVar_list[2] as Long?
+      return CpuLive(khz, thermalStatus, gpuLoad)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      khz,
+      thermalStatus,
+      gpuLoad,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as CpuLive
+    return CleanerApiPigeonUtils.deepEquals(this.khz, other.khz) && CleanerApiPigeonUtils.deepEquals(this.thermalStatus, other.thermalStatus) && CleanerApiPigeonUtils.deepEquals(this.gpuLoad, other.gpuLoad)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.khz)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.thermalStatus)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.gpuLoad)
+    return result
+  }
+  override fun toString(): String {
+    return "CpuLive(khz=$khz, thermalStatus=$thermalStatus, gpuLoad=$gpuLoad)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class MemoryLive (
+  val total: Long,
+  val available: Long,
+  val threshold: Long,
+  val swapTotal: Long? = null,
+  val swapFree: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): MemoryLive {
+      val total = pigeonVar_list[0] as Long
+      val available = pigeonVar_list[1] as Long
+      val threshold = pigeonVar_list[2] as Long
+      val swapTotal = pigeonVar_list[3] as Long?
+      val swapFree = pigeonVar_list[4] as Long?
+      return MemoryLive(total, available, threshold, swapTotal, swapFree)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      total,
+      available,
+      threshold,
+      swapTotal,
+      swapFree,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as MemoryLive
+    return CleanerApiPigeonUtils.deepEquals(this.total, other.total) && CleanerApiPigeonUtils.deepEquals(this.available, other.available) && CleanerApiPigeonUtils.deepEquals(this.threshold, other.threshold) && CleanerApiPigeonUtils.deepEquals(this.swapTotal, other.swapTotal) && CleanerApiPigeonUtils.deepEquals(this.swapFree, other.swapFree)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.total)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.available)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.threshold)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.swapTotal)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.swapFree)
+    return result
+  }
+  override fun toString(): String {
+    return "MemoryLive(total=$total, available=$available, threshold=$threshold, swapTotal=$swapTotal, swapFree=$swapFree)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class BatteryLive (
+  val percent: Long? = null,
+  val tenthsCelsius: Long? = null,
+  val milliVolts: Long? = null,
+  /** Positif saat diisi, negatif saat dipakai. */
+  val milliAmps: Long? = null,
+  val charging: Boolean,
+  val plugged: Boolean,
+  /** Nilai `BatteryManager.BATTERY_HEALTH_*`. */
+  val health: Long,
+  val technology: String? = null,
+  val cycles: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): BatteryLive {
+      val percent = pigeonVar_list[0] as Long?
+      val tenthsCelsius = pigeonVar_list[1] as Long?
+      val milliVolts = pigeonVar_list[2] as Long?
+      val milliAmps = pigeonVar_list[3] as Long?
+      val charging = pigeonVar_list[4] as Boolean
+      val plugged = pigeonVar_list[5] as Boolean
+      val health = pigeonVar_list[6] as Long
+      val technology = pigeonVar_list[7] as String?
+      val cycles = pigeonVar_list[8] as Long?
+      return BatteryLive(percent, tenthsCelsius, milliVolts, milliAmps, charging, plugged, health, technology, cycles)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      percent,
+      tenthsCelsius,
+      milliVolts,
+      milliAmps,
+      charging,
+      plugged,
+      health,
+      technology,
+      cycles,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as BatteryLive
+    return CleanerApiPigeonUtils.deepEquals(this.percent, other.percent) && CleanerApiPigeonUtils.deepEquals(this.tenthsCelsius, other.tenthsCelsius) && CleanerApiPigeonUtils.deepEquals(this.milliVolts, other.milliVolts) && CleanerApiPigeonUtils.deepEquals(this.milliAmps, other.milliAmps) && CleanerApiPigeonUtils.deepEquals(this.charging, other.charging) && CleanerApiPigeonUtils.deepEquals(this.plugged, other.plugged) && CleanerApiPigeonUtils.deepEquals(this.health, other.health) && CleanerApiPigeonUtils.deepEquals(this.technology, other.technology) && CleanerApiPigeonUtils.deepEquals(this.cycles, other.cycles)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.percent)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.tenthsCelsius)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.milliVolts)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.milliAmps)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.charging)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.plugged)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.health)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.technology)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.cycles)
+    return result
+  }
+  override fun toString(): String {
+    return "BatteryLive(percent=$percent, tenthsCelsius=$tenthsCelsius, milliVolts=$milliVolts, milliAmps=$milliAmps, charging=$charging, plugged=$plugged, health=$health, technology=$technology, cycles=$cycles)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class DisplayLive (
+  val refreshRate: Double,
+  val brightness: Long? = null,
+  val brightnessMax: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): DisplayLive {
+      val refreshRate = pigeonVar_list[0] as Double
+      val brightness = pigeonVar_list[1] as Long?
+      val brightnessMax = pigeonVar_list[2] as Long?
+      return DisplayLive(refreshRate, brightness, brightnessMax)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      refreshRate,
+      brightness,
+      brightnessMax,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as DisplayLive
+    return CleanerApiPigeonUtils.deepEquals(this.refreshRate, other.refreshRate) && CleanerApiPigeonUtils.deepEquals(this.brightness, other.brightness) && CleanerApiPigeonUtils.deepEquals(this.brightnessMax, other.brightnessMax)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.refreshRate)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.brightness)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.brightnessMax)
+    return result
+  }
+  override fun toString(): String {
+    return "DisplayLive(refreshRate=$refreshRate, brightness=$brightness, brightnessMax=$brightnessMax)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class SensorLive (
+  val x: Double? = null,
+  val y: Double? = null,
+  val z: Double? = null,
+  val lux: Double? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SensorLive {
+      val x = pigeonVar_list[0] as Double?
+      val y = pigeonVar_list[1] as Double?
+      val z = pigeonVar_list[2] as Double?
+      val lux = pigeonVar_list[3] as Double?
+      return SensorLive(x, y, z, lux)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      x,
+      y,
+      z,
+      lux,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SensorLive
+    return CleanerApiPigeonUtils.deepEquals(this.x, other.x) && CleanerApiPigeonUtils.deepEquals(this.y, other.y) && CleanerApiPigeonUtils.deepEquals(this.z, other.z) && CleanerApiPigeonUtils.deepEquals(this.lux, other.lux)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.x)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.y)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.z)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.lux)
+    return result
+  }
+  override fun toString(): String {
+    return "SensorLive(x=$x, y=$y, z=$z, lux=$lux)"
+  }
+}
 private open class CleanerApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -3176,6 +3684,46 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
           HistoryList.fromList(it)
         }
       }
+      178.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CpuCoreInfo.fromList(it)
+        }
+      }
+      179.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CameraInfo.fromList(it)
+        }
+      }
+      180.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          DeviceDetails.fromList(it)
+        }
+      }
+      181.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          CpuLive.fromList(it)
+        }
+      }
+      182.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          MemoryLive.fromList(it)
+        }
+      }
+      183.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          BatteryLive.fromList(it)
+        }
+      }
+      184.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          DisplayLive.fromList(it)
+        }
+      }
+      185.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          SensorLive.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -3377,6 +3925,38 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
         stream.write(177)
         writeValue(stream, value.toList())
       }
+      is CpuCoreInfo -> {
+        stream.write(178)
+        writeValue(stream, value.toList())
+      }
+      is CameraInfo -> {
+        stream.write(179)
+        writeValue(stream, value.toList())
+      }
+      is DeviceDetails -> {
+        stream.write(180)
+        writeValue(stream, value.toList())
+      }
+      is CpuLive -> {
+        stream.write(181)
+        writeValue(stream, value.toList())
+      }
+      is MemoryLive -> {
+        stream.write(182)
+        writeValue(stream, value.toList())
+      }
+      is BatteryLive -> {
+        stream.write(183)
+        writeValue(stream, value.toList())
+      }
+      is DisplayLive -> {
+        stream.write(184)
+        writeValue(stream, value.toList())
+      }
+      is SensorLive -> {
+        stream.write(185)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -3453,10 +4033,18 @@ interface CleanerHostApi {
   fun openFile(path: String): String?
   /** Hanya alamat di halaman Dukung pengembang. Salah bila tidak bisa dibuka. */
   fun openLink(address: String): Boolean
+  suspend fun deviceDetails(): DeviceDetails
+  suspend fun cpuLive(): CpuLive
+  fun memoryLive(): MemoryLive
+  fun batteryLive(): BatteryLive
+  fun displayLive(): DisplayLive
+  fun uptimeMs(): Long
   fun progress(sink: CleanerApiPigeonEventSink<WorkProgress>): AutoCloseable?
   fun analyzeProgress(sink: CleanerApiPigeonEventSink<AnalyzeProgress>): AutoCloseable?
   /** Kabar bahwa ada penyimpanan yang dipasang atau dilepas. */
   fun volumeChanges(sink: CleanerApiPigeonEventSink<Boolean>): AutoCloseable?
+  /** Sensor hanya menyala selama ada yang mendengarkan. */
+  fun sensors(sink: CleanerApiPigeonEventSink<SensorLive>): AutoCloseable?
 
   companion object {
     private val streamRegistry = CleanerApiPigeonStreamRegistry()
@@ -4263,6 +4851,100 @@ interface CleanerHostApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.deviceDetails$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.deviceDetails())
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.cpuLive$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.cpuLive())
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.memoryLive$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.memoryLive())
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.batteryLive$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.batteryLive())
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.displayLive$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.displayLive())
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.uptimeMs$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.uptimeMs())
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
       streamRegistry.setUpCallbackChannel<WorkProgress>(
         binaryMessenger,
         "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.progress$separatedMessageChannelSuffix",
@@ -4285,6 +4967,14 @@ interface CleanerHostApi {
         codec,
         if (api == null) null else { _, sink ->
           api.volumeChanges(sink)
+        },
+      )
+      streamRegistry.setUpCallbackChannel<SensorLive>(
+        binaryMessenger,
+        "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.sensors$separatedMessageChannelSuffix",
+        codec,
+        if (api == null) null else { _, sink ->
+          api.sensors(sink)
         },
       )
     }

@@ -69,6 +69,15 @@ abstract interface class CleanerRepository {
   Future<void> openAllFilesAccess();
   Future<void> openShizuku();
   Future<void> openAppInfo(String packageName);
+  Future<DeviceDetails> deviceDetails();
+  Future<CpuLive> cpuLive();
+  Future<MemoryLive> memoryLive();
+  Future<BatteryLive> batteryLive();
+  Future<DisplayLive> displayLive();
+  Future<int> uptimeMs();
+
+  /// Sensor menyala selama didengarkan.
+  Stream<SensorLive> sensors();
 }
 
 class AndroidCleanerRepository implements CleanerRepository {
@@ -204,6 +213,21 @@ class AndroidCleanerRepository implements CleanerRepository {
   @override
   Future<void> openAppInfo(String packageName) =>
       _guard(() => _api.openAppInfo(packageName));
+
+  @override
+  Future<DeviceDetails> deviceDetails() => _guard(_api.deviceDetails);
+  @override
+  Future<CpuLive> cpuLive() => _guard(_api.cpuLive);
+  @override
+  Future<MemoryLive> memoryLive() => _guard(_api.memoryLive);
+  @override
+  Future<BatteryLive> batteryLive() => _guard(_api.batteryLive);
+  @override
+  Future<DisplayLive> displayLive() => _guard(_api.displayLive);
+  @override
+  Future<int> uptimeMs() => _guard(_api.uptimeMs);
+  @override
+  Stream<SensorLive> sensors() => _api.sensors();
 
   Future<T> _guard<T>(Future<T> Function() call) async {
     try {

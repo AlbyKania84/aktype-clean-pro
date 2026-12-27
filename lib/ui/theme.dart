@@ -9,6 +9,9 @@ abstract final class Neon {
 
   static const magenta = Color(0xFFFF2D88);
   static const orange = Color(0xFFFF7A2F);
+
+  /// Teks peringatan kecil; lebih terang dari [orange] supaya terbaca.
+  static const warning = Color(0xFFFF9A5C);
   static const violet = Color(0xFFB246FF);
   static const cyan = Color(0xFF1FF2D5);
   static const blue = Color(0xFF4A7DFF);

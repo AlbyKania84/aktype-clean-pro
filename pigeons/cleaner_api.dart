@@ -787,6 +787,162 @@ class HistoryList {
   int maxFiles;
 }
 
+/// Satu inti CPU. Null berarti ditutup oleh HP.
+class CpuCoreInfo {
+  CpuCoreInfo({required this.index, this.maxKhz, this.type});
+  int index;
+  int? maxKhz;
+
+  /// Nama inti, atau kodenya bila tidak dikenal.
+  String? type;
+}
+
+class CameraInfo {
+  CameraInfo({required this.front, required this.megapixels});
+  bool front;
+  double megapixels;
+}
+
+/// Keterangan HP yang tidak berubah selama layarnya terbuka. Null berarti ditutup oleh HP.
+class DeviceDetails {
+  DeviceDetails({
+    required this.maker,
+    required this.model,
+    this.marketName,
+    required this.chipCode,
+    this.chipMaker,
+    this.chipName,
+    this.chipNm,
+    required this.abi,
+    required this.cores,
+    this.gpuName,
+    this.glVersion,
+    this.advertisedRam,
+    required this.widthPx,
+    required this.heightPx,
+    this.densityPpi,
+    this.inches,
+    required this.refreshRates,
+    this.cameras,
+    this.batteryCapacityMah,
+    required this.accelerometer,
+    required this.gyroscope,
+    required this.compass,
+    required this.light,
+    required this.androidVersion,
+    this.skin,
+    required this.securityPatch,
+    this.route,
+    required this.rootDetected,
+  });
+  String maker;
+  String model;
+  String? marketName;
+  String chipCode;
+  String? chipMaker;
+  String? chipName;
+  int? chipNm;
+  String abi;
+  List<CpuCoreInfo> cores;
+  String? gpuName;
+  String? glVersion;
+
+  /// Hanya diberikan Android 14 ke atas.
+  int? advertisedRam;
+  int widthPx;
+  int heightPx;
+  double? densityPpi;
+  double? inches;
+  List<double> refreshRates;
+
+  /// Hanya yang dilaporkan Android; lensa tersembunyi bisa tidak tercantum.
+  List<CameraInfo>? cameras;
+  int? batteryCapacityMah;
+  bool accelerometer;
+  bool gyroscope;
+  bool compass;
+  bool light;
+  String androidVersion;
+  String? skin;
+
+  /// Bentuk tahun-bulan-hari.
+  String securityPatch;
+  ShellPath? route;
+  bool rootDetected;
+}
+
+class CpuLive {
+  CpuLive({required this.khz, required this.thermalStatus, this.gpuLoad});
+
+  /// Seurut dengan [DeviceDetails.cores]. Null bila intinya mati atau ditutup.
+  List<int?> khz;
+
+  /// Nilai `PowerManager.THERMAL_STATUS_*`.
+  int thermalStatus;
+  int? gpuLoad;
+}
+
+class MemoryLive {
+  MemoryLive({
+    required this.total,
+    required this.available,
+    required this.threshold,
+    this.swapTotal,
+    this.swapFree,
+  });
+  int total;
+  int available;
+  int threshold;
+  int? swapTotal;
+  int? swapFree;
+}
+
+class BatteryLive {
+  BatteryLive({
+    this.percent,
+    this.tenthsCelsius,
+    this.milliVolts,
+    this.milliAmps,
+    required this.charging,
+    required this.plugged,
+    required this.health,
+    this.technology,
+    this.cycles,
+  });
+  int? percent;
+  int? tenthsCelsius;
+  int? milliVolts;
+
+  /// Positif saat diisi, negatif saat dipakai.
+  int? milliAmps;
+  bool charging;
+  bool plugged;
+
+  /// Nilai `BatteryManager.BATTERY_HEALTH_*`.
+  int health;
+  String? technology;
+  int? cycles;
+}
+
+class DisplayLive {
+  DisplayLive({
+    required this.refreshRate,
+    this.brightness,
+    this.brightnessMax,
+  });
+  double refreshRate;
+  int? brightness;
+  int? brightnessMax;
+}
+
+class SensorLive {
+  SensorLive({this.x, this.y, this.z, this.lux});
+  double? x;
+  double? y;
+  double? z;
+  double? lux;
+}
+
 @HostApi()
 abstract class CleanerHostApi {
   @async
@@ -920,6 +1076,16 @@ abstract class CleanerHostApi {
   /// Hanya alamat di halaman Dukung pengembang. Salah bila tidak bisa dibuka.
   bool openLink(String address);
 
+  @async
+  DeviceDetails deviceDetails();
+
+  @async
+  CpuLive cpuLive();
+  MemoryLive memoryLive();
+  BatteryLive batteryLive();
+  DisplayLive displayLive();
+  int uptimeMs();
+
   @asyncCallback
   Stream<WorkProgress> progress();
 
@@ -929,4 +1095,8 @@ abstract class CleanerHostApi {
   /// Kabar bahwa ada penyimpanan yang dipasang atau dilepas.
   @asyncCallback
   Stream<bool> volumeChanges();
+
+  /// Sensor hanya menyala selama ada yang mendengarkan.
+  @asyncCallback
+  Stream<SensorLive> sensors();
 }

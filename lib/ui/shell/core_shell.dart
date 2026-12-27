@@ -12,6 +12,7 @@ import '../cleaner_view_model.dart';
 import '../core/core_motion.dart';
 import '../core/core_painter.dart';
 import '../details_screen.dart';
+import '../device/device_screen.dart';
 import '../history_screen.dart';
 import '../history_text.dart';
 import '../mode_screen.dart';
@@ -219,6 +220,12 @@ class _CoreShellState extends State<CoreShell>
     ).push<void>(MaterialPageRoute(builder: (_) => ModeScreen(model: _model)));
     _followScan();
   }
+
+  Future<void> _openDevice() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => DeviceScreen(repository: _model.repository),
+    ),
+  );
 
   Future<void> _openHistory() => Navigator.of(
     context,
@@ -464,6 +471,13 @@ class _CoreShellState extends State<CoreShell>
         detail: 'Telusuri isi memori dan kartu SD',
         onTap: _openAnalyzer,
         locked: _model.cacheOnly,
+      ),
+      Feature(
+        icon: Icons.memory,
+        color: Neon.cyan,
+        title: 'Info HP',
+        detail: 'CPU, RAM, baterai, dan layar',
+        onTap: _openDevice,
       ),
       Feature(
         icon: Icons.history,

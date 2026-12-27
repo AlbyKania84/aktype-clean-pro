@@ -28,8 +28,11 @@ class ShellAccess(
     @Volatile var active: ShellPath? = null
         private set
 
-    val isConfigured: Boolean
-        get() = candidates(choice()) { executors[it]?.isConfigured == true }.isNotEmpty()
+    val isConfigured: Boolean get() = configured != null
+
+    /** Jalur pertama yang akan dicoba. */
+    val configured: ShellPath?
+        get() = candidates(choice()) { executors[it]?.isConfigured == true }.firstOrNull()
 
     /** Null bila tersambung, selain itu alasannya. */
     suspend fun prepare(mayEnable: Boolean): String? = try {

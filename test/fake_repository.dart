@@ -80,6 +80,45 @@ ScanResult sampleScan({int cacheScale = 1, bool withFiles = true}) =>
       orphansMeasured: true,
     );
 
+DeviceDetails pocoM5s() => DeviceDetails(
+  maker: 'Xiaomi',
+  model: '2207117BPG',
+  marketName: 'POCO M5s',
+  chipCode: 'MT6785V/CD',
+  chipMaker: 'Mediatek',
+  chipName: 'Helio G95',
+  chipNm: 12,
+  abi: 'arm64-v8a',
+  cores: [
+    for (var i = 0; i < 6; i++)
+      CpuCoreInfo(index: i, maxKhz: 2000000, type: 'Cortex-A55'),
+    for (var i = 6; i < 8; i++)
+      CpuCoreInfo(index: i, maxKhz: 2050000, type: 'Cortex-A76'),
+  ],
+  gpuName: 'Mali-G76 MC4',
+  glVersion: '3.2',
+  widthPx: 1080,
+  heightPx: 2400,
+  densityPpi: 409.4,
+  inches: 6.43,
+  refreshRates: [60],
+  cameras: [
+    CameraInfo(front: false, megapixels: 64.1),
+    CameraInfo(front: false, megapixels: 8.0),
+    CameraInfo(front: true, megapixels: 13.1),
+  ],
+  batteryCapacityMah: 5000,
+  accelerometer: true,
+  gyroscope: true,
+  compass: true,
+  light: true,
+  androidVersion: '13',
+  skin: 'MIUI 14',
+  securityPatch: '2024-08-01',
+  route: ShellPath.shizuku,
+  rootDetected: false,
+);
+
 class FakeRepository implements CleanerRepository {
   FakeRepository({
     this.reviewed = false,
@@ -118,6 +157,65 @@ class FakeRepository implements CleanerRepository {
   String? cacheError;
   int freed = 5760000000;
   final events = StreamController<WorkProgress>.broadcast();
+
+  DeviceDetails device = pocoM5s();
+  CpuLive cpu = CpuLive(
+    khz: [800000, 1100000, null, 950000, 2000000, 1400000, 2050000, 1620000],
+    thermalStatus: 0,
+  );
+  BatteryLive battery = BatteryLive(
+    percent: 78,
+    tenthsCelsius: 334,
+    milliVolts: 4080,
+    milliAmps: -412,
+    charging: false,
+    plugged: false,
+    health: 2,
+    technology: 'Li-poly',
+  );
+  int cpuReads = 0;
+  int batteryReads = 0;
+  int sensorListeners = 0;
+
+  @override
+  Future<DeviceDetails> deviceDetails() async => device;
+  @override
+  Future<CpuLive> cpuLive() async {
+    cpuReads++;
+    return cpu;
+  }
+
+  @override
+  Future<MemoryLive> memoryLive() async => MemoryLive(
+    total: 5700000000,
+    available: 2100000000,
+    threshold: 216000000,
+    swapTotal: 3000000000,
+    swapFree: 1800000000,
+  );
+  @override
+  Future<BatteryLive> batteryLive() async {
+    batteryReads++;
+    return battery;
+  }
+
+  @override
+  Future<DisplayLive> displayLive() async =>
+      DisplayLive(refreshRate: 60.0001, brightness: 118, brightnessMax: 255);
+  @override
+  Future<int> uptimeMs() async => (2 * 24 + 4) * 3600 * 1000 + 59000;
+  @override
+  Stream<SensorLive> sensors() {
+    late final StreamController<SensorLive> events;
+    events = StreamController(
+      onListen: () {
+        sensorListeners++;
+        events.add(SensorLive(x: 0.1, y: 9.74, z: -0.02, lux: 118));
+      },
+      onCancel: () => sensorListeners--,
+    );
+    return events.stream;
+  }
 
   @override
   Stream<WorkProgress> get progress => events.stream;
