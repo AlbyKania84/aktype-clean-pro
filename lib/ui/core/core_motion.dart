@@ -107,8 +107,9 @@ class CoreMotion {
       !_collapsing ? 0 : ((press - 0.75) / 0.25).clamp(0.0, 1.0);
   late final Listenable pressing = Listenable.merge([_press, _burst]);
 
-  /// Kemajuannya digambar sebagai cincin biasa oleh HoldPainter.
-  bool get plain => _reduced || effect == HoldEffect.plain;
+  /// Animasi HP dimatikan: kemajuannya digambar sebagai cincin biasa oleh
+  /// HoldPainter.
+  bool get plain => _reduced;
   void setPress(double value) => _press.value = plain ? 0 : value;
 
   /// Dipanggil sebelum kemajuannya kembali ke nol.

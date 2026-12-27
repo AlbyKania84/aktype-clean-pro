@@ -38,7 +38,6 @@ class AppearanceScreen extends StatelessWidget {
       'Gelombang menutup',
       'Cincin datang dari luar dan mengunci satu per satu.',
     ),
-    (HoldEffect.plain, 'Sederhana', 'Hanya garis kemajuan.'),
   ];
 
   @override
@@ -92,8 +91,8 @@ class AppearanceScreen extends StatelessWidget {
               const SizedBox(height: 12),
               const Notice(
                 text:
-                    'Animasi Android sedang dimatikan, jadi semua efek tampil '
-                    'seperti Sederhana.',
+                    'Animasi Android sedang dimatikan, jadi semua efek hanya '
+                    'tampil sebagai garis kemajuan.',
               ),
             ],
             const SizedBox(height: 16),

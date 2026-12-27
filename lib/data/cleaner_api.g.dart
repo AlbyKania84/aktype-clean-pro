@@ -322,7 +322,7 @@ enum CleanMode { cacheOnly, full }
 enum AppTheme { dark, amoled, light, phone }
 
 /// Efek saat Inti ditahan.
-enum HoldEffect { collapse, ring, waves, plain }
+enum HoldEffect { collapse, ring, waves }
 
 enum HistorySource { clean, analyzer, duplicates, appsRemoved, appsRestored }
 

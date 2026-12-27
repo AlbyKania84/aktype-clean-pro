@@ -117,8 +117,6 @@ class CorePainter extends CustomPainter {
           center: center,
           radius: radius,
         );
-      case HoldEffect.plain:
-        break;
     }
     _paintWaves(canvas, size);
     _paintFlash(canvas, size);

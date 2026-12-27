@@ -225,7 +225,7 @@ belum dicatat satu per satu untuk hal berikut:
 ## Tampilan
 
 - Buka titik tiga > Tampilan. Tema: Gelap (bawaan), AMOLED, Terang, atau Ikuti HP.
-- Efek tekan: Runtuh ke dalam (bawaan), Cincin terisi, Gelombang menutup, atau Sederhana. Contohnya bisa ditahan di layar itu dan tidak membersihkan.
+- Efek tekan: Runtuh ke dalam (bawaan), Cincin terisi, atau Gelombang menutup. Contohnya bisa ditahan di layar itu dan tidak membersihkan.
 - Semua warna ada di `lib/ui/theme.dart`. Layar kunci memakai salinannya di `Appearance.kt`, dan tes memastikan keduanya sama.
 
 ## Izin aplikasi

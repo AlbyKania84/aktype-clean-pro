@@ -22,6 +22,8 @@ class LookTest {
     fun `belum pernah memilih atau nama asing memakai bawaan`() {
         assertEquals(look(AppTheme.DARK), LookRules.read(null, false, null))
         assertEquals(look(AppTheme.DARK), LookRules.read("SEPIA", false, "PELANGI"))
+        // Pilihan Sederhana dari versi uji 1.15.0 kembali ke bawaan.
+        assertEquals(look(AppTheme.DARK), LookRules.read("DARK", false, "PLAIN"))
         assertEquals(Look(AppTheme.PHONE, true, HoldEffect.WAVES), LookRules.read("PHONE", true, "WAVES"))
     }
 }

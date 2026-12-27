@@ -610,8 +610,7 @@ enum class AppTheme(val raw: Int) {
 enum class HoldEffect(val raw: Int) {
   COLLAPSE(0),
   RING(1),
-  WAVES(2),
-  PLAIN(3);
+  WAVES(2);
 
   companion object {
     private val pigeonValues = values()

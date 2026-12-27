@@ -261,7 +261,6 @@ void main() {
       'Runtuh ke dalam',
       'Cincin terisi',
       'Gelombang menutup',
-      'Sederhana',
     ].indexed) {
       await _pick(tester, name);
       expect(repository.savedLook.effect, HoldEffect.values[i]);
@@ -282,6 +281,7 @@ void main() {
       await run(tester, 1200);
       expect(tester.takeException(), isNull, reason: name);
     }
+    expect(find.text('Sederhana'), findsNothing);
     expect(find.text('Contoh, tidak membersihkan'), findsOneWidget);
     expect(repository.lastRequest, isNull);
     final page = File('lib/ui/appearance_screen.dart').readAsStringSync();
@@ -301,10 +301,6 @@ void main() {
       expect(motion.ringScale, 1);
       expect(motion.shake, 0);
     }
-    motion
-      ..effect = HoldEffect.plain
-      ..setPress(1);
-    expect(motion.press, 0);
     expect(HoldCore.time, const Duration(seconds: 2));
     expect(ClosingWaves.locked(0.3), 0);
     expect(ClosingWaves.locked(0.62), 3);
