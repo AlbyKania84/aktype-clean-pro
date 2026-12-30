@@ -29,7 +29,7 @@ void main() {
     final model = await started(FakeRepository(reviewed: true));
     expect(model.selectedPaths, isEmpty);
     expect(model.selectedBytes, model.cacheBytes);
-    expect(model.totalBytes, greaterThan(model.selectedBytes));
+    expect(model.waitingBytes, model.filesBytes);
     await model.clean();
     expect(model.result, isNotNull);
     expect(model.stage, Stage.working, reason: 'Hasil menunggu animasi');

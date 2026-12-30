@@ -52,20 +52,42 @@ class CleanerViewModel extends ChangeNotifier {
   int get filesBytes => _sum(scan?.files ?? const []);
   bool get cacheOnly => mode == CleanMode.cacheOnly;
 
-  /// Yang bisa dihapus dalam mode sekarang.
-  int get totalBytes => cacheBytes + (cacheOnly ? 0 : filesBytes);
   int get selectedFilesBytes => _sum(selectedFiles);
+
+  /// Yang benar-benar dihapus bila Inti ditahan. Hanya ini yang boleh tampil di
+  /// cincin; File sisa baru ikut setelah dipilih pengguna.
   int get selectedBytes => (includeCache ? cacheBytes : 0) + selectedFilesBytes;
   bool get hasSelection => includeCache || selectedPaths.isNotEmpty;
+
+  /// File sisa yang bisa dihapus dalam mode ini, tetapi belum dipilih.
+  int get waitingBytes => cacheOnly ? 0 : filesBytes - selectedFilesBytes;
+
+  /// Cache yang belum terbaca mungkin masih ada isinya, jadi tetap boleh dicoba.
+  bool get nothingToClean =>
+      selectedPaths.isEmpty &&
+      (!includeCache ||
+          (scan != null &&
+              scan!.cacheMeasured &&
+              scan!.unreadApps == 0 &&
+              cacheBytes == 0));
+
+  /// Yang akan dihapus membutuhkan jalur pembersih yang belum siap.
+  bool get needsPath =>
+      permissions != null &&
+      !permissions!.shellReady &&
+      (includeCache ||
+          selectedFiles.any(
+            (f) => f.kind == JunkKind.orphan || f.kind == JunkKind.orphanMedia,
+          ));
 
   Iterable<JunkFile> get selectedFiles => (scan?.files ?? const <JunkFile>[])
       .where((file) => selectedPaths.contains(file.path));
 
-  bool get measuredAnything =>
-      scan != null &&
-      (scan!.cacheMeasured || (!cacheOnly && scan!.filesMeasured));
+  /// Salah bila cache yang akan ikut dihapus belum diketahui ukurannya.
+  bool get selectionMeasured =>
+      scan != null && (scan!.cacheMeasured || !includeCache);
   bool get isCalm =>
-      scan != null && scan!.cacheMeasured && totalBytes < calmThreshold;
+      scan != null && scan!.cacheMeasured && selectedBytes < calmThreshold;
 
   bool get permissionsComplete {
     final p = permissions;

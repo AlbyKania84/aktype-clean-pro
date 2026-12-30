@@ -86,6 +86,10 @@ class ResultPanel extends StatelessWidget {
                     ],
                     for (final line in _summary(result))
                       Text(line, style: body),
+                    if (result.failed.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      _FailedList(result.failed),
+                    ],
                     Proof(result: result),
                     if (changes.isNotEmpty &&
                         totalsDiffer(byItems, model.freedBytes)) ...[
@@ -102,10 +106,6 @@ class ResultPanel extends StatelessWidget {
                       Notice(
                         text: 'Cache belum dibersihkan: ${result.cacheError}',
                       ),
-                    ],
-                    if (result.failed.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      _FailedList(result.failed),
                     ],
                   ],
                 ),
@@ -223,6 +223,7 @@ class _FailedList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExpansionTile(
       title: Text('${items.length} tidak terhapus'),
+      initiallyExpanded: true,
       iconColor: Neon.orange,
       collapsedIconColor: Neon.orange,
       shape: const Border(),

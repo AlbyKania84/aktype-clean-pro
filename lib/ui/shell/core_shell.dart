@@ -203,11 +203,11 @@ class _CoreShellState extends State<CoreShell>
     if (_model.scanning) return 'Tunggu sampai selesai memindai';
     final scan = _model.scan;
     if (scan == null) return 'Tarik ke bawah untuk memindai lagi';
-    final empty = _model.measuredAnything && _model.totalBytes == 0;
-    if (empty && scan.unreadApps == 0) {
-      return 'Tidak ada yang perlu dibersihkan';
-    }
-    return null;
+    if (!_model.nothingToClean) return null;
+    if (!_model.includeCache) return 'Pilih dulu di Cache aplikasi';
+    return _model.waitingBytes > 0
+        ? 'Cache sudah bersih. Pilih File sisa di bawah'
+        : 'Tidak ada yang perlu dibersihkan';
   }
 
   Future<void> _confirmClean() async {
@@ -501,6 +501,9 @@ class _CoreShellState extends State<CoreShell>
                               enabled: home,
                               blocked: _blocked,
                               plain: _motion.plain,
+                              purpose: _model.gate == CleanGate.needsPath
+                                  ? 'membuka Izin'
+                                  : 'membersihkan',
                               onProgress: _motion.setPress,
                               onHeld: () {
                                 _motion.explode();
@@ -762,6 +765,7 @@ class _CoreShellState extends State<CoreShell>
     Stage.home => HomePanel(
       model: _model,
       onDetails: _openDetails,
+      onFiles: _openFiles,
       onPermissions: _openPermissions,
       features: _features(),
     ),

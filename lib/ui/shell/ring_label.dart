@@ -110,17 +110,25 @@ class RingLabel extends StatelessWidget {
         if (model.scanning) {
           return (
             prefix: '',
-            bytes: model.scan == null ? null : model.totalBytes,
+            bytes: model.selectionMeasured ? model.selectedBytes : null,
             caption: _phase(model.progress),
           );
         }
-        if (!model.measuredAnything) {
+        if (!model.selectionMeasured) {
           return (prefix: '', bytes: null, caption: 'belum terukur');
         }
         return (
           prefix: '',
-          bytes: model.totalBytes,
-          caption: model.cacheOnly ? 'cache siap dihapus' : 'bisa dibersihkan',
+          bytes: model.selectedBytes,
+          caption: model.nothingToClean
+              ? (model.includeCache
+                    ? 'cache sudah bersih'
+                    : 'belum ada yang dipilih')
+              : model.needsPath
+              ? 'perlu izin dulu'
+              : model.cacheOnly
+              ? 'cache siap dihapus'
+              : 'bisa dibersihkan',
         );
     }
   }

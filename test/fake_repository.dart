@@ -200,6 +200,7 @@ class FakeRepository implements CleanerRepository {
   CleanRequest? lastRequest;
   int scans = 0;
   String? cacheError;
+  List<FailedItem> failed = [];
   int freed = 5760000000;
   final events = StreamController<WorkProgress>.broadcast();
 
@@ -564,8 +565,8 @@ class FakeRepository implements CleanerRepository {
       after: StorageInfo(totalBytes: 128 * gb, freeBytes: 11200000000 + freed),
       cacheBefore: 5810000000,
       cacheAfter: 92000000,
-      deletedCount: request.paths.length,
-      failed: [],
+      deletedCount: request.paths.length - failed.length,
+      failed: failed,
       cacheError: cacheError,
       commandOutput: cacheError == null ? 'Kode keluar 1\nFailure' : null,
       path: shizuku ? ShellPath.shizuku : ShellPath.adb,

@@ -22,7 +22,8 @@ void main() {
       final repository = cacheOnly();
       final model = CleanerViewModel(repository);
       await model.start();
-      expect(model.totalBytes, model.cacheBytes);
+      expect(model.selectedBytes, model.cacheBytes);
+      expect(model.waitingBytes, 0, reason: 'mode ini tidak menghapus file');
       model.toggleFiles(model.scan!.files, true);
       expect(model.selectedPaths, isEmpty);
       expect(await model.setMode(CleanMode.full, understood: false), isNotNull);
@@ -33,7 +34,8 @@ void main() {
         isEmpty,
         reason: 'tidak ada centang otomatis',
       );
-      expect(model.totalBytes, greaterThan(model.cacheBytes));
+      expect(model.selectedBytes, model.cacheBytes);
+      expect(model.waitingBytes, model.filesBytes);
       model.toggleFiles(model.scan!.files, true);
       await model.setMode(CleanMode.cacheOnly, understood: false);
       expect(model.selectedPaths, isEmpty);

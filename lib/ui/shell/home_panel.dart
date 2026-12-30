@@ -12,6 +12,7 @@ class HomePanel extends StatelessWidget {
     required this.model,
     required this.features,
     required this.onDetails,
+    required this.onFiles,
     required this.onPermissions,
     super.key,
   });
@@ -19,12 +20,16 @@ class HomePanel extends StatelessWidget {
   final CleanerViewModel model;
   final List<Feature> features;
   final VoidCallback onDetails;
+  final VoidCallback onFiles;
   final VoidCallback onPermissions;
 
   /// Perkiraan tinggi bagian di atas grid, termasuk sedikit grid yang mengintip.
   /// Cincin mengecil di layar pendek supaya bagian ini tetap terlihat utuh.
   static double reservedHeight(CleanerViewModel model, double textScale) =>
-      85 + 82 * textScale + (_hasNotice(model) ? 36 + 62 * textScale : 0);
+      85 +
+      82 * textScale +
+      (_hasNotice(model) ? 36 + 62 * textScale : 0) +
+      (model.waitingBytes > 0 ? 25 + 41 * textScale : 0);
 
   static bool _hasNotice(CleanerViewModel model) =>
       model.error != null ||
@@ -57,7 +62,25 @@ class HomePanel extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: _cacheRow(),
+            child: Column(
+              children: [
+                _cacheRow(),
+                if (model.waitingBytes > 0) ...[
+                  Divider(color: Neon.line, height: 1),
+                  LinkRow(
+                    leading: Icon(
+                      Icons.folder_delete_outlined,
+                      color: Neon.magenta,
+                    ),
+                    title:
+                        '${formatBytes(model.waitingBytes)} lagi di File sisa',
+                    detail: 'Perlu Anda pilih dulu',
+                    value: '',
+                    onTap: onFiles,
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 24),
