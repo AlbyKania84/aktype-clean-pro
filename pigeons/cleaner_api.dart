@@ -1526,6 +1526,7 @@ class TerminalInfo {
     required this.protected,
     required this.noticeSeen,
     required this.textSize,
+    required this.xiaomi,
     required this.history,
   });
 
@@ -1537,18 +1538,29 @@ class TerminalInfo {
   bool protected;
   bool noticeSeen;
   int textSize;
+  bool xiaomi;
 
   /// Terlama lebih dulu.
   List<String> history;
 }
 
 class TerminalCheck {
-  TerminalCheck({required this.command, this.refusal, required this.risks});
+  TerminalCheck({
+    required this.command,
+    this.refusal,
+    required this.risks,
+    this.danger,
+  });
 
   /// Yang akan benar-benar dijalankan, tanpa awalan adb shell.
   String command;
   String? refusal;
+
+  /// Akibatnya, satu kalimat tiap isi. Kosong berarti tidak perlu ditanya.
   List<String> risks;
+
+  /// Terisi bila mengenai aplikasi yang dikunci Manajer aplikasi.
+  String? danger;
 }
 
 class TerminalStart {
@@ -1864,7 +1876,11 @@ abstract class CleanerHostApi {
   TerminalInfo openTerminal();
   void closeTerminal();
 
+  @async
   TerminalCheck checkTerminal(String text);
+
+  /// Kecepatan animasi sebelum dimatikan dari sini: jendela, perpindahan, animator.
+  List<String> terminalAnimation();
 
   /// Diperiksa ulang di sini. Yang berisiko ditolak bila belum [confirmed].
   @async

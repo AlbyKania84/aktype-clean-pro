@@ -5788,6 +5788,7 @@ class TerminalInfo {
     required this.protected,
     required this.noticeSeen,
     required this.textSize,
+    required this.xiaomi,
     required this.history,
   });
 
@@ -5806,6 +5807,8 @@ class TerminalInfo {
 
   int textSize;
 
+  bool xiaomi;
+
   /// Terlama lebih dulu.
   List<String> history;
 
@@ -5818,6 +5821,7 @@ class TerminalInfo {
       protected,
       noticeSeen,
       textSize,
+      xiaomi,
       history,
     ];
   }
@@ -5836,7 +5840,8 @@ class TerminalInfo {
       protected: result[4]! as bool,
       noticeSeen: result[5]! as bool,
       textSize: result[6]! as int,
-      history: (result[7]! as List<Object?>).cast<String>(),
+      xiaomi: result[7]! as bool,
+      history: (result[8]! as List<Object?>).cast<String>(),
     );
   }
 
@@ -5856,6 +5861,7 @@ class TerminalInfo {
         _deepEquals(protected, other.protected) &&
         _deepEquals(noticeSeen, other.noticeSeen) &&
         _deepEquals(textSize, other.textSize) &&
+        _deepEquals(xiaomi, other.xiaomi) &&
         _deepEquals(history, other.history);
   }
 
@@ -5865,22 +5871,31 @@ class TerminalInfo {
 
   @override
   String toString() {
-    return 'TerminalInfo(path: $path, root: $root, locked: $locked, hasPattern: $hasPattern, protected: $protected, noticeSeen: $noticeSeen, textSize: $textSize, history: $history)';
+    return 'TerminalInfo(path: $path, root: $root, locked: $locked, hasPattern: $hasPattern, protected: $protected, noticeSeen: $noticeSeen, textSize: $textSize, xiaomi: $xiaomi, history: $history)';
   }
 }
 
 class TerminalCheck {
-  TerminalCheck({required this.command, this.refusal, required this.risks});
+  TerminalCheck({
+    required this.command,
+    this.refusal,
+    required this.risks,
+    this.danger,
+  });
 
   /// Yang akan benar-benar dijalankan, tanpa awalan adb shell.
   String command;
 
   String? refusal;
 
+  /// Akibatnya, satu kalimat tiap isi. Kosong berarti tidak perlu ditanya.
   List<String> risks;
 
+  /// Terisi bila mengenai aplikasi yang dikunci Manajer aplikasi.
+  String? danger;
+
   List<Object?> _toList() {
-    return <Object?>[command, refusal, risks];
+    return <Object?>[command, refusal, risks, danger];
   }
 
   Object encode() {
@@ -5893,6 +5908,7 @@ class TerminalCheck {
       command: result[0]! as String,
       refusal: result[1] as String?,
       risks: (result[2]! as List<Object?>).cast<String>(),
+      danger: result[3] as String?,
     );
   }
 
@@ -5907,7 +5923,8 @@ class TerminalCheck {
     }
     return _deepEquals(command, other.command) &&
         _deepEquals(refusal, other.refusal) &&
-        _deepEquals(risks, other.risks);
+        _deepEquals(risks, other.risks) &&
+        _deepEquals(danger, other.danger);
   }
 
   @override
@@ -5916,7 +5933,7 @@ class TerminalCheck {
 
   @override
   String toString() {
-    return 'TerminalCheck(command: $command, refusal: $refusal, risks: $risks)';
+    return 'TerminalCheck(command: $command, refusal: $refusal, risks: $risks, danger: $danger)';
   }
 }
 
@@ -8651,6 +8668,25 @@ class CleanerHostApi {
       isNullValid: false,
     );
     return pigeonVar_replyValue! as TerminalCheck;
+  }
+
+  /// Kecepatan animasi sebelum dimatikan dari sini: jendela, perpindahan, animator.
+  Future<List<String>> terminalAnimation() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.terminalAnimation$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
   }
 
   /// Diperiksa ulang di sini. Yang berisiko ditolak bila belum [confirmed].

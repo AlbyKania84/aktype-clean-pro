@@ -55,6 +55,11 @@ class TerminalPreferences(context: Context) : TerminalStore {
     override var protect: Boolean
         get() = store.getBoolean("dikunci", false)
         set(value) = store.edit().putBoolean("dikunci", value).apply()
+
+    /** Kecepatan animasi sebelum dimatikan, urutannya jendela, perpindahan, lalu animator. */
+    var animation: List<String>
+        get() = store.getString("animasi", null)?.split(' ')?.takeIf { it.size == 3 } ?: listOf("1", "1", "1")
+        set(value) = store.edit().putString("animasi", value.joinToString(" ")).apply()
     override var textSize: Int
         get() = store.getInt("huruf", 13)
         set(value) = store.edit().putInt("huruf", value.coerceIn(10, 22)).apply()

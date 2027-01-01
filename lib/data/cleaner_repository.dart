@@ -158,6 +158,7 @@ abstract interface class CleanerRepository {
   Future<TerminalInfo> openTerminal();
   Future<void> closeTerminal();
   Future<TerminalCheck> checkTerminal(String text);
+  Future<List<String>> terminalAnimation();
   Future<TerminalStart> runTerminal(
     int run,
     String text, {
@@ -400,6 +401,8 @@ class AndroidCleanerRepository implements CleanerRepository {
   Future<TerminalInfo> openTerminal() => _guard(_api.openTerminal);
   @override
   Future<void> closeTerminal() => _guard(_api.closeTerminal);
+  @override
+  Future<List<String>> terminalAnimation() => _guard(_api.terminalAnimation);
   @override
   Future<TerminalCheck> checkTerminal(String text) =>
       _guard(() => _api.checkTerminal(text));

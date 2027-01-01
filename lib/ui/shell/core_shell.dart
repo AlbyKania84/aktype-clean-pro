@@ -27,6 +27,7 @@ import '../mode_screen.dart';
 import '../permissions_screen.dart';
 import '../result_details_screen.dart';
 import '../support_screen.dart';
+import '../terminal/terminal_screen.dart';
 import '../theme.dart';
 import '../welcome_screen.dart';
 import 'feature_grid.dart';
@@ -330,6 +331,15 @@ class _CoreShellState extends State<CoreShell>
   Future<void> _openDevice() => Navigator.of(context).push<void>(
     MaterialPageRoute(
       builder: (_) => DeviceScreen(repository: _model.repository),
+    ),
+  );
+
+  Future<void> _openTerminal() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => TerminalScreen(
+        repository: _model.repository,
+        onPermissions: _openPermissions,
+      ),
     ),
   );
 
@@ -656,6 +666,13 @@ class _CoreShellState extends State<CoreShell>
         title: 'Mode Gaming',
         detail: 'Siapkan HP dan ukur FPS',
         onTap: _openGames,
+      ),
+      Feature(
+        icon: Icons.terminal,
+        color: Neon.cyan,
+        title: 'Terminal ADB',
+        detail: 'Jalankan perintah sendiri',
+        onTap: _openTerminal,
       ),
       Feature(
         icon: Icons.history,

@@ -73,13 +73,19 @@ interface TerminalSystem {
 }
 
 object PhoneTerminal : TerminalSystem {
-    private const val SETSID = "/system/bin/setsid"
+    /**
+     * Sesi sendiri, supaya semua yang dijalankannya bisa ditemukan dan dihentikan. Toybox lama
+     * selalu bercabang, jadi tanpa -w perintahnya tampak langsung selesai.
+     */
+    private val newSession by lazy {
+        val setsid = listOf("/system/bin/setsid", "-w")
+        val works = runCatching { ProcessBuilder(setsid + "/system/bin/true").start().waitFor() == 0 }
+        if (works.getOrDefault(false)) setsid else emptyList()
+    }
     override val user get() = AndroidProcess.myUid()
 
     override fun start(script: String, command: String, folder: String, variables: Map<String, String>?): Process {
-        // Sesi sendiri, supaya semua yang dijalankannya bisa ditemukan dan dihentikan.
-        val session = if (File(SETSID).exists()) listOf(SETSID) else emptyList()
-        return ProcessBuilder(session + listOf("/system/bin/sh", "-c", script, "sh", command)).run {
+        return ProcessBuilder(newSession + listOf("/system/bin/sh", "-c", script, "sh", command)).run {
             directory(File(folder).takeIf { it.isDirectory } ?: File("/"))
             redirectInput(File("/dev/null"))
             environment().run {

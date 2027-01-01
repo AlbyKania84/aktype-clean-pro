@@ -208,7 +208,10 @@ class GameShellTest {
         val pattern = Regex("force-?stop|kill-all|killAll|forceStopPackage", RegexOption.IGNORE_CASE)
         val sources = File("src/main").walk().filter { it.extension in setOf("kt", "aidl", "xml") && it.name != "uad_lists.json" }
         val found = sources.filter { pattern.containsMatchIn(it.readText()) }.map { it.name }.toList()
-        assertEquals(listOf("PhoneShell.kt"), found)
+        // TerminalRules hanya mengenali tulisannya supaya ditanya dulu, tidak menjalankan apa pun.
+        assertEquals(setOf("PhoneShell.kt", "TerminalRules.kt"), found.toSet())
+        val rules = File("src/main/kotlin/id/abukania/aktype_clean_pro/TerminalRules.kt").readText()
+        assertFalse(Regex("ProcessBuilder|exec\\(|PhoneShell").containsMatchIn(rules))
         val phone = File("src/main/kotlin/id/abukania/aktype_clean_pro/PhoneShell.kt").readText()
         assertEquals("hanya untuk Hentikan aplikasi", 1, pattern.findAll(phone).count())
         val callers = sources.filter { ".stopApp(user" in it.readText() }.map { it.name }.toSet()

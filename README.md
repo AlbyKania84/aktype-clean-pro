@@ -3,7 +3,7 @@
 Pembersih cache dan file sisa untuk HP pribadi (Android 11 ke atas). Cache semua
 aplikasi dihapus sekali tekan lewat Shizuku, ADB bawaan, atau root. Ada juga Manajer
 aplikasi untuk menghapus dan memulihkan aplikasi bawaan, Info HP yang menampilkan keadaan HP
-yang terukur, Info baterai, Mode Gaming, Izin aplikasi, Kunci aplikasi, dan Aplikasi berjalan. Tidak untuk Play Store.
+yang terukur, Info baterai, Mode Gaming, Izin aplikasi, Kunci aplikasi, Aplikasi berjalan, dan Terminal ADB. Tidak untuk Play Store.
 
 APK ada di [halaman rilis](https://github.com/AlbyKania84/aktype-clean-pro/releases). Pilih
 `arm64-v8a` untuk kebanyakan HP sekarang, dan pasang di atas versi lama tanpa mencopotnya.
@@ -50,6 +50,12 @@ tidak bisa dipasang sebagai pembaruan; aplikasi lama harus dicopot dulu, dan izi
 Build rilis memakai kunci debug Android di PC yang membangunnya.
 
 ## Status pengujian
+
+Versi 1.16.0 (Terminal ADB) belum diuji di emulator atau HP. Pemeriksaan perintah berisiko, pemisahan hasil, penghentian seluruh keluarga proses, batas riwayat dan baris, serta layarnya diperiksa lewat tes otomatis dengan proses tiruan. Bentuk perintah siap pakai dicocokkan dengan kode sumber Android 13. Yang belum terbukti:
+
+- Sambungan ADB kedua di samping milik pembersih, dan terminal lewat Shizuku dan root.
+- Skrip pembungkusnya di `mksh` milik Android. Yang sudah dicoba `bash` dan `dash` di PC.
+- Semua perintah siap pakai di Poco M5s. MIUI bisa menolak `settings put` dan sebagian `pm`.
 
 Versi 1.15.1 memperbaiki angka di cincin Beranda. Dulu File sisa ikut dihitung walau belum dipilih, jadi angkanya tetap ada setelah dibersihkan. Cacat ini dilaporkan dari pemakaian di HP. Perbaikannya diperiksa lewat tes otomatis dan belum diuji di emulator atau HP.
 
@@ -130,6 +136,7 @@ belum dicatat satu per satu untuk hal berikut:
 - `lib/ui/game` layar Mode Gaming. `GameSession.kt` alur satu sesi, `GameService.kt` layanan dan angka FPS selama main, `FpsOverlay.kt` dan `FpsRules.kt` tampilan FPS di atas game, `GameStore.kt` setelan, keadaan awal HP, dan laporan.
 - `GameRules.kt` kategori, setelan awal, dan aplikasi yang boleh ditutup; `GameShell.kt` dan `FrameReading.kt` pekerjaannya di proses shell.
 - `lib/ui/access` layar Izin aplikasi dan Aplikasi berjalan. `AppControl.kt` alur dan pilihan tersimpan, `AccessRules.kt` pengaman dan penghitungan beban, `PhoneShell.kt` pekerjaannya di proses shell, `StayStopped.kt` mencegah aplikasi menyala lagi.
+- Terminal ADB: `TerminalRules.kt` pemeriksaan perintah; `TerminalLink.kt` proses di sisi shell dan protokolnya; `Terminal.kt` sisi aplikasi; `lib/ui/terminal/` layar, perintah siap pakai, dan pembaca hasilnya.
 - Kunci aplikasi: `LockRules.kt` aturan pola, jeda, dan kunci lagi; `Locks.kt` penyimpanan dan izin; `LockService.kt` melihat aplikasi di depan; `LockPanel.kt` dan `LockActivity.kt` layarnya; `lib/ui/access/lock_tab.dart` pengaturannya.
 - `PhoneRoles.kt` aplikasi bawaan yang sedang dipakai HP (telepon, pesan, papan ketik, dan lainnya), dipakai Manajer aplikasi dan Mode Gaming.
 - `lib/ui/shell` Beranda: cincin dan grid semua fitur (`feature_grid.dart`). `hold_core.dart` cara menahan Inti; efeknya di `lib/ui/core/collapse.dart`, dan `hold_painter.dart` untuk HP yang animasinya mati.
@@ -248,6 +255,16 @@ belum dicatat satu per satu untuk hal berikut:
 ## Aplikasi berjalan
 
 Dibaca tiap 3 detik hanya selama layarnya terlihat. RAM tiap aplikasi adalah RSS dikurangi bagian bersama, jadi memori bersama tidak terhitung dua kali. CPU adalah bagian dari seluruh inti. Hentikan sekarang memakai penghentian paksa, hanya lewat ketukan di halaman itu, dan melaporkan bila aplikasinya menyala lagi. Hentikan dan cegah menyala lagi juga mematikan autostart, membatasi latar belakang, dan menurunkan prioritasnya. Keadaan semula disimpan dan dikembalikan dari daftar Dicegah menyala.
+
+## Terminal ADB
+
+- Setara dengan `adb shell`, lewat jalur yang dipilih di halaman Izin. Awalan `adb shell` boleh ditulis; perintah `adb` lain adalah perintah PC dan hanya dijelaskan.
+- Ini satu-satunya tempat teks bebas sampai ke shell. Prosesnya terpisah dari pembersih dan hanya bisa dimulai dari layarnya.
+- Folder dari `cd` dan variabel bertahan ke perintah berikutnya. Alias, fungsi, dan proses dengan `&` tidak. Program layar penuh seperti `vi` tidak didukung.
+- Hentikan dan keluar dari layar mengakhiri semua proses perintah itu. Proses yang dijalankan lewat `su` di dalam shell biasa mungkin tidak bisa dihentikan dari sini.
+- Perintah yang dikenali berisiko selalu ditanyakan, beserta akibatnya. Pemeriksaan ini tidak menangkap semuanya.
+- Yang disimpan hanya 100 perintah terakhir, di HP ini. Hasilnya dibatasi 5.000 baris atau 1 juta karakter dan hilang saat layar ditutup.
+- Debugging nirkabel tidak dimatikan selama layarnya terbuka, lalu dikembalikan seperti semula.
 
 ## Dukung pengembang
 

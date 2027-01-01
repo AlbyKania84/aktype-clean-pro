@@ -80,6 +80,7 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
             protected = terminalStore.protect && locks.vault.hasPattern,
             noticeSeen = terminalStore.noticeSeen,
             textSize = terminalStore.textSize.toLong(),
+            xiaomi = locks.isXiaomi,
             history = if (terminalLocked) emptyList() else terminalStore.history,
         )
     }
@@ -88,13 +89,26 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
         terminal.close()
     }
 
-    override fun checkTerminal(text: String): TerminalCheck = when (val input = TerminalRules.prepare(text)) {
-        is TerminalInput.Explained -> TerminalCheck(text, input.reason, emptyList())
-        is TerminalInput.Ready -> TerminalCheck(input.command, null, TerminalRules.risks(input.command))
+    override suspend fun checkTerminal(text: String): TerminalCheck = when (val input = TerminalRules.prepare(text)) {
+        is TerminalInput.Explained -> TerminalCheck(text, input.reason, emptyList(), null)
+        is TerminalInput.Ready -> withContext(Dispatchers.IO) {
+            val effects = TerminalRules.effects(
+                input.command, terminal.path == ShellPath.ADB, appManager::label, appManager::danger,
+            )
+            TerminalCheck(input.command, null, effects.risks, effects.danger)
+        }
     }
 
-    override suspend fun runTerminal(run: Long, text: String, confirmed: Boolean): TerminalStart =
-        terminal.run(run, text, confirmed)
+    private val animations = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
+
+    override suspend fun runTerminal(run: Long, text: String, confirmed: Boolean): TerminalStart {
+        val before = TerminalRules.animationToRemember(text, animations.map { Settings.Global.getString(contentResolver, it) })
+        return terminal.run(run, text, confirmed).also {
+            if (it.problem == null && before != null) terminalStore.animation = before
+        }
+    }
+
+    override fun terminalAnimation(): List<String> = terminalStore.animation
 
     override fun stopTerminal() = terminal.stop()
 

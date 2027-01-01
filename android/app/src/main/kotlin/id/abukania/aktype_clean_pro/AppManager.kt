@@ -60,6 +60,12 @@ class AppManager(
         }
     }
 
+    /** Alasan paket ini tidak boleh diutak-atik dari Terminal. Null bila tidak dikunci atau tidak ada. */
+    fun danger(packageName: String): String? {
+        AppRules.always(packageName)?.let { return it }
+        return AppRules.locked(facts(packageName) ?: return null, list) { info(it, 0) != null }
+    }
+
     suspend fun remove(packages: List<String>, consented: List<String>) = changer.remove(packages, consented.toSet())
 
     suspend fun restore(packages: List<String>) = changer.restore(packages)

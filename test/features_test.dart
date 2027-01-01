@@ -19,6 +19,7 @@ const _features = [
   'Info HP',
   'Info baterai',
   'Mode Gaming',
+  'Terminal ADB',
   'Riwayat',
   'Mode pembersihan',
   'Hasil terakhir',

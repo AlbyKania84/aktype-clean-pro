@@ -23,6 +23,9 @@ import 'package:aktype_clean_pro/ui/pairing_screen.dart';
 import 'package:aktype_clean_pro/ui/permissions_screen.dart';
 import 'package:aktype_clean_pro/ui/shell/core_shell.dart';
 import 'package:aktype_clean_pro/ui/support_screen.dart';
+import 'package:aktype_clean_pro/ui/terminal/ready_commands.dart';
+import 'package:aktype_clean_pro/ui/terminal/terminal_screen.dart';
+import 'package:aktype_clean_pro/ui/terminal/terminal_sheets.dart';
 import 'package:aktype_clean_pro/ui/theme.dart';
 import 'package:aktype_clean_pro/ui/welcome_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,7 +74,7 @@ final Map<String, _Build> _pages = {
   'Riwayat': (_, model) => HistoryScreen(model: model),
   'Dukung': (repository, _) => SupportScreen(repository: repository),
   'Tentang': (repository, _) =>
-      AboutScreen(version: '1.15.1', onSupport: () {}, repository: repository),
+      AboutScreen(version: '1.16.0', onSupport: () {}, repository: repository),
   'Analisis': (repository, _) => OverviewScreen(
     repository: repository,
     onPermissions: () async {},
@@ -106,6 +109,17 @@ final Map<String, _Build> _pages = {
   'Info baterai': (repository, _) => BatteryScreen(repository: repository),
   'Mode Gaming': (repository, _) =>
       GameScreen(repository: repository, onPermissions: () async {}),
+  'Terminal': (repository, _) =>
+      TerminalScreen(repository: repository, onPermissions: () async {}),
+  'Perintah siap pakai': (repository, _) =>
+      Scaffold(body: ReadyDrawer(repository: repository)),
+  'Pilih aplikasi': (repository, _) => Scaffold(
+    body: AppPicker(
+      repository: repository,
+      title: 'Hapus aplikasi',
+      apps: AppsFor.change,
+    ),
+  ),
   'Laporan main': (repository, _) => GameReportScreen(
     repository: repository,
     packageName: 'g.Mobile Legends',

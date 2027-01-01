@@ -54,6 +54,74 @@ class TerminalRulesTest {
         )) assertTrue(text, TerminalRules.risks(text).isNotEmpty())
     }
 
+    private fun effects(text: String, wireless: Boolean = false) = TerminalRules.effects(
+        text, wireless, label = { if (it == "com.musik") "Musik" else it },
+        danger = { if (it == "com.android.systemui") "Bagian inti Android" else null },
+    )
+
+    @Test
+    fun `konfirmasi menyebut akibat dan nama aplikasinya`() {
+        val expected = mapOf(
+            "pm uninstall --user 0 com.musik" to "Menghapus Musik beserta datanya",
+            "cmd package uninstall -k --user 0 com.musik" to "Menghapus Musik beserta datanya",
+            "pm clear com.musik" to "Musik kembali seperti baru. Akun, pengaturan, dan isinya hilang",
+            "pm disable-user --user 0 com.musik" to "Musik mati dan hilang dari menu sampai diaktifkan lagi. Datanya tetap ada",
+            "am force-stop com.musik" to "Menutup Musik sampai dibuka lagi. Notifikasinya ikut berhenti",
+            "svc bluetooth disable" to "Bluetooth mati, dan perangkat yang tersambung terputus",
+            "svc data disable" to "Data seluler mati sampai dinyalakan lagi",
+            "reboot" to "HP dimulai ulang atau mati. Pekerjaan yang belum disimpan hilang",
+        )
+        for ((command, text) in expected) {
+            assertEquals(command, listOf(text), effects(command).risks)
+            assertNull(effects(command).danger)
+        }
+        assertEquals(2, effects("pm clear com.musik; am force-stop com.b").risks.size)
+        assertTrue(effects("sh -c 'pm uninstall com.musik'").risks.single().startsWith("Menghapus Musik"))
+    }
+
+    @Test
+    fun `aplikasi inti yang diketik sendiri disebut bahayanya`() {
+        for (command in listOf(
+            "pm uninstall --user 0 com.android.systemui", "pm disable-user --user 0 com.android.systemui/.A", "pm clear com.android.systemui",
+            "ls && su -c \"pm uninstall com.android.systemui\"",
+        )) {
+            val danger = effects(command).danger!!
+            assertTrue(danger, "Bagian inti Android" in danger && "tidak menyala lagi" in danger)
+        }
+        assertNull("hanya menutup", effects("am force-stop com.android.systemui").danger)
+        assertNull("hanya membaca", effects("pm path com.android.systemui").danger)
+    }
+
+    @Test
+    fun `mematikan Wi-Fi diperingatkan di jalur nirkabel`() {
+        for (command in listOf(
+            "svc wifi disable", "cmd wifi set-wifi-enabled disabled", "cmd connectivity airplane-mode enable",
+            "settings put global adb_wifi_enabled 0", "settings put global wifi_on 0", "settings put global airplane_mode_on 1", "stop adbd",
+        )) {
+            assertTrue(command, effects(command, wireless = true).risks.any { "sambungannya langsung terputus" in it })
+            assertTrue(command, effects(command).risks.isNotEmpty())
+            assertTrue(command, effects(command).risks.none { "sambungannya langsung terputus" in it })
+        }
+        assertTrue(effects("settings get global wifi_on", true).risks.isEmpty())
+    }
+
+    @Test
+    fun `perintah kebalikan yang aman tidak ditanya`() {
+        for (command in listOf(
+            "cmd package install-existing a.b", "pm enable a.b", "svc bluetooth enable", "svc data enable",
+            "cmd uimode night yes", "cmd uimode night no", "df -h /data", "logcat",
+        )) assertEquals(command, emptyList<String>(), TerminalRules.risks(command))
+    }
+
+    @Test
+    fun `kecepatan animasi lama diingat sebelum dimatikan`() {
+        val off = "settings put global window_animation_scale 0; settings put global transition_animation_scale 0"
+        assertEquals(listOf("0.5", "1.0", "1"), TerminalRules.animationToRemember(off, listOf("0.5", "1.0", null)))
+        assertNull("sudah mati", TerminalRules.animationToRemember(off, listOf("0", "0.0", "0")))
+        assertNull(TerminalRules.animationToRemember("settings get global window_animation_scale", listOf("1", "1", "1")))
+        assertEquals("nilai aneh tidak disisipkan ke perintah", listOf("1", "1", "1"), TerminalRules.animationToRemember(off, listOf("1; rm", "", "x")))
+    }
+
     @Test
     fun `riwayat dibatasi seratus dan tidak berulang`() {
         var history = emptyList<String>()

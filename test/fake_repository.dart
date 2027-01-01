@@ -941,6 +941,7 @@ class FakeRepository implements CleanerRepository {
     protected: false,
     noticeSeen: true,
     textSize: 13,
+    xiaomi: true,
     history: ['id', 'df -h'],
   );
   TerminalCheck Function(String text) terminalCheck = (text) =>
@@ -975,6 +976,9 @@ class FakeRepository implements CleanerRepository {
     return terminal;
   }
 
+  List<String> animation = ['1', '1', '1'];
+  @override
+  Future<List<String>> terminalAnimation() async => animation;
   @override
   Future<void> closeTerminal() async => terminalCalls.add('tutup');
   @override

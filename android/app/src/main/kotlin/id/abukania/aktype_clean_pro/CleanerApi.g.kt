@@ -5281,6 +5281,7 @@ data class TerminalInfo (
   val protected: Boolean,
   val noticeSeen: Boolean,
   val textSize: Long,
+  val xiaomi: Boolean,
   /** Terlama lebih dulu. */
   val history: List<String>
 )
@@ -5294,8 +5295,9 @@ data class TerminalInfo (
       val protected = pigeonVar_list[4] as Boolean
       val noticeSeen = pigeonVar_list[5] as Boolean
       val textSize = pigeonVar_list[6] as Long
-      val history = pigeonVar_list[7] as List<String>
-      return TerminalInfo(path, root, locked, hasPattern, protected, noticeSeen, textSize, history)
+      val xiaomi = pigeonVar_list[7] as Boolean
+      val history = pigeonVar_list[8] as List<String>
+      return TerminalInfo(path, root, locked, hasPattern, protected, noticeSeen, textSize, xiaomi, history)
     }
   }
   fun toList(): List<Any?> {
@@ -5307,6 +5309,7 @@ data class TerminalInfo (
       protected,
       noticeSeen,
       textSize,
+      xiaomi,
       history,
     )
   }
@@ -5318,7 +5321,7 @@ data class TerminalInfo (
       return true
     }
     val other = other as TerminalInfo
-    return CleanerApiPigeonUtils.deepEquals(this.path, other.path) && CleanerApiPigeonUtils.deepEquals(this.root, other.root) && CleanerApiPigeonUtils.deepEquals(this.locked, other.locked) && CleanerApiPigeonUtils.deepEquals(this.hasPattern, other.hasPattern) && CleanerApiPigeonUtils.deepEquals(this.protected, other.protected) && CleanerApiPigeonUtils.deepEquals(this.noticeSeen, other.noticeSeen) && CleanerApiPigeonUtils.deepEquals(this.textSize, other.textSize) && CleanerApiPigeonUtils.deepEquals(this.history, other.history)
+    return CleanerApiPigeonUtils.deepEquals(this.path, other.path) && CleanerApiPigeonUtils.deepEquals(this.root, other.root) && CleanerApiPigeonUtils.deepEquals(this.locked, other.locked) && CleanerApiPigeonUtils.deepEquals(this.hasPattern, other.hasPattern) && CleanerApiPigeonUtils.deepEquals(this.protected, other.protected) && CleanerApiPigeonUtils.deepEquals(this.noticeSeen, other.noticeSeen) && CleanerApiPigeonUtils.deepEquals(this.textSize, other.textSize) && CleanerApiPigeonUtils.deepEquals(this.xiaomi, other.xiaomi) && CleanerApiPigeonUtils.deepEquals(this.history, other.history)
   }
 
   override fun hashCode(): Int {
@@ -5330,11 +5333,12 @@ data class TerminalInfo (
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.protected)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.noticeSeen)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.textSize)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.xiaomi)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.history)
     return result
   }
   override fun toString(): String {
-    return "TerminalInfo(path=$path, root=$root, locked=$locked, hasPattern=$hasPattern, protected=$protected, noticeSeen=$noticeSeen, textSize=$textSize, history=$history)"
+    return "TerminalInfo(path=$path, root=$root, locked=$locked, hasPattern=$hasPattern, protected=$protected, noticeSeen=$noticeSeen, textSize=$textSize, xiaomi=$xiaomi, history=$history)"
   }
 }
 
@@ -5343,7 +5347,10 @@ data class TerminalCheck (
   /** Yang akan benar-benar dijalankan, tanpa awalan adb shell. */
   val command: String,
   val refusal: String? = null,
-  val risks: List<String>
+  /** Akibatnya, satu kalimat tiap isi. Kosong berarti tidak perlu ditanya. */
+  val risks: List<String>,
+  /** Terisi bila mengenai aplikasi yang dikunci Manajer aplikasi. */
+  val danger: String? = null
 )
  {
   companion object {
@@ -5351,7 +5358,8 @@ data class TerminalCheck (
       val command = pigeonVar_list[0] as String
       val refusal = pigeonVar_list[1] as String?
       val risks = pigeonVar_list[2] as List<String>
-      return TerminalCheck(command, refusal, risks)
+      val danger = pigeonVar_list[3] as String?
+      return TerminalCheck(command, refusal, risks, danger)
     }
   }
   fun toList(): List<Any?> {
@@ -5359,6 +5367,7 @@ data class TerminalCheck (
       command,
       refusal,
       risks,
+      danger,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -5369,7 +5378,7 @@ data class TerminalCheck (
       return true
     }
     val other = other as TerminalCheck
-    return CleanerApiPigeonUtils.deepEquals(this.command, other.command) && CleanerApiPigeonUtils.deepEquals(this.refusal, other.refusal) && CleanerApiPigeonUtils.deepEquals(this.risks, other.risks)
+    return CleanerApiPigeonUtils.deepEquals(this.command, other.command) && CleanerApiPigeonUtils.deepEquals(this.refusal, other.refusal) && CleanerApiPigeonUtils.deepEquals(this.risks, other.risks) && CleanerApiPigeonUtils.deepEquals(this.danger, other.danger)
   }
 
   override fun hashCode(): Int {
@@ -5377,10 +5386,11 @@ data class TerminalCheck (
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.command)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.refusal)
     result = 31 * result + CleanerApiPigeonUtils.deepHash(this.risks)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.danger)
     return result
   }
   override fun toString(): String {
-    return "TerminalCheck(command=$command, refusal=$refusal, risks=$risks)"
+    return "TerminalCheck(command=$command, refusal=$refusal, risks=$risks, danger=$danger)"
   }
 }
 
@@ -6677,7 +6687,9 @@ interface CleanerHostApi {
   /** Selama terbuka, debugging nirkabel tidak dimatikan. Belum menyambung apa pun. */
   suspend fun openTerminal(): TerminalInfo
   fun closeTerminal()
-  fun checkTerminal(text: String): TerminalCheck
+  suspend fun checkTerminal(text: String): TerminalCheck
+  /** Kecepatan animasi sebelum dimatikan dari sini: jendela, perpindahan, animator. */
+  fun terminalAnimation(): List<String>
   /** Diperiksa ulang di sini. Yang berisiko ditolak bila belum [confirmed]. */
   suspend fun runTerminal(run: Long, text: String, confirmed: Boolean): TerminalStart
   fun stopTerminal()
@@ -8429,8 +8441,25 @@ interface CleanerHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val textArg = args[0] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.checkTerminal(textArg))
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.terminalAnimation$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
-              listOf(api.checkTerminal(textArg))
+              listOf(api.terminalAnimation())
             } catch (exception: Throwable) {
               CleanerApiPigeonUtils.wrapError(exception)
             }

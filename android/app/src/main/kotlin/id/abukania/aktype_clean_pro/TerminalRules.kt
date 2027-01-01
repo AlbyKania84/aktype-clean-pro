@@ -54,17 +54,36 @@ object TerminalRules {
     }
 
     /** Alasan perintah ini perlu ditanya dulu. Kosong bila tidak dikenali berisiko. */
-    fun risks(command: String): List<String> {
+    fun risks(command: String): List<String> = effects(command, false, { it }, { null }).risks
+
+    /** [danger] terisi bila perintahnya mengenai aplikasi yang dikunci Manajer aplikasi. */
+    class Effects(val risks: List<String>, val danger: String?)
+
+    /**
+     * Akibat perintah dalam kalimat untuk konfirmasi. [danger] alasan sebuah paket tidak boleh
+     * disentuh, [wireless] benar bila terminalnya sendiri tersambung lewat Wi-Fi.
+     */
+    fun effects(command: String, wireless: Boolean, label: (String) -> String, danger: (String) -> String?): Effects {
         val found = linkedSetOf<String>()
+        var warning: String? = null
         // Kutip dan garis miring terbalik dibuang, jadi isi sh -c dan r\m ikut terbaca.
         val plain = command.replace("\\\n", " ").replace(Regex("[\"'\\\\]"), "")
         for (words in pieces(plain)) {
+            for ((harm, target) in harms(words)) {
+                found += harm.sentence(label(target))
+                if (harm == Harm.STOP) continue
+                danger(target)?.let { warning = "${label(target)}: $it. HP bisa tidak menyala lagi setelah perintah ini." }
+            }
+            if (cutsWireless(words)) found += if (wireless) CUT else SETTING
             val names = words.map { it.substringAfterLast('/') }
             names.forEachIndexed { at, name ->
                 single[name]?.let(found::add)
+                switchedOff(name, names.getOrNull(at + 1), names.getOrNull(at + 2))?.let(found::add)
                 if (name.startsWith("mkfs") || name.startsWith("newfs")) found += FORMAT
                 val rest = names.drop(at + 1)
                 for ((starts, actions, reason) in pairs) {
+                    // Sudah disebut dengan nama aplikasinya.
+                    if (reason in setOf(APPS, STOPS) && harms(words).isNotEmpty()) continue
                     if (name in starts && rest.any { word -> actions.any { it == word || it.endsWith("*") && word.startsWith(it.dropLast(1)) } }) {
                         found += reason
                     }
@@ -85,12 +104,50 @@ object TerminalRules {
         }
         if ("/dev/block" in plain) found += "Menyentuh partisi penyimpanan secara langsung"
         if (redirect.findAll(plain).any { it.groupValues[1] != "/dev/null" }) found += OVERWRITE
-        return found.toList()
+        return Effects(found.toList(), warning)
+    }
+
+    private enum class Harm(val programs: Set<String>, val actions: Set<String>, val sentence: (String) -> String) {
+        REMOVE(setOf("pm", "package"), setOf("uninstall", "uninstall-system-updates"), { "Menghapus $it beserta datanya" }),
+        CLEAR(setOf("pm", "package"), setOf("clear"), { "$it kembali seperti baru. Akun, pengaturan, dan isinya hilang" }),
+        DISABLE(
+            setOf("pm", "package"), setOf("disable", "disable-user", "disable-until-used", "hide", "suspend"),
+            { "$it mati dan hilang dari menu sampai diaktifkan lagi. Datanya tetap ada" },
+        ),
+        STOP(setOf("am", "activity"), setOf("force-stop"), { "Menutup $it sampai dibuka lagi. Notifikasinya ikut berhenti" }),
+    }
+
+    private fun harms(words: List<String>): List<Pair<Harm, String>> = Harm.entries.flatMap { harm ->
+        val program = words.indexOfFirst { it.substringAfterLast('/') in harm.programs }
+        val action = words.withIndex().indexOfFirst { (at, word) -> at > program && word in harm.actions }
+        if (program < 0 || action < 0) emptyList()
+        else words.drop(action + 1).map { it.substringBefore('/') }
+            .filter { ('.' in it || it == "android") && AppRules.isPackageName(it) }.map { harm to it }
+    }
+
+    private fun cutsWireless(words: List<String>): Boolean {
+        val names = words.map { it.substringAfterLast('/') }
+        return wirelessCuts.any { cut -> names.windowed(cut.size).any { it == cut } }
+    }
+
+    /** Nilai yang perlu disimpan supaya animasi bisa dikembalikan. Null bila tidak ada yang berubah. */
+    fun animationToRemember(command: String, now: List<String?>): List<String>? {
+        if (!animationOff.containsMatchIn(command)) return null
+        val values = now.map { value -> value?.takeIf { number.matches(it) } ?: "1" }
+        return values.takeIf { all -> all.any { it.toDouble() != 0.0 } }
     }
 
     fun remember(history: List<String>, command: String): List<String> =
         if (command.length > MAX_REMEMBERED) history
         else (history.filterNot { it == command } + command).takeLast(MAX_HISTORY)
+
+    private fun switchedOff(program: String, what: String?, state: String?): String? = when {
+        program == "svc" && what == "bluetooth" && state == "disable" || program == "bluetooth_manager" && what == "disable" ->
+            "Bluetooth mati, dan perangkat yang tersambung terputus"
+        program == "svc" && what == "data" && state == "disable" || program == "phone" && what == "data" && state == "disable" ->
+            "Data seluler mati sampai dinyalakan lagi"
+        else -> null
+    }
 
     /** Tiap bagian yang dimulai sebagai perintah baru, dipecah menjadi kata. */
     private fun pieces(text: String): List<List<String>> = text.split(separators)
@@ -103,6 +160,15 @@ object TerminalRules {
     private const val APPS = "Menghapus, menonaktifkan, atau mengosongkan aplikasi"
     private const val SETTING = "Mengubah setelan HP"
     private const val STOPS = "Menghentikan aplikasi atau proses"
+
+    private const val CUT = "Terminal ini tersambung lewat ADB nirkabel yang butuh Wi-Fi, jadi sambungannya langsung terputus"
+
+    private val wirelessCuts = listOf(
+        "svc wifi disable", "wifi set-wifi-enabled disabled", "connectivity airplane-mode enable", "stop adbd",
+        "global adb_wifi_enabled 0", "global adb_enabled 0", "global wifi_on 0", "global airplane_mode_on 1",
+    ).map { it.split(' ') }
+    private val animationOff = Regex("put\\s+global\\s+\\w+_animation_scale\\s+0")
+    private val number = Regex("[0-9]{1,3}(\\.[0-9]{1,3})?")
 
     private const val ADB_ONLY = "Ini perintah untuk PC. Terminal ini sudah berada di dalam HP, " +
         "jadi tulis langsung isi setelah adb shell, misalnya pm list packages -3."
@@ -120,7 +186,7 @@ object TerminalRules {
         for (name in listOf("rm", "rmdir", "unlink", "shred")) put(name, DELETE)
         for (name in listOf("dd", "format", "wipe", "mke2fs", "make_f2fs", "blkdiscard")) put(name, FORMAT)
         for (name in listOf("truncate", "mv")) put(name, OVERWRITE)
-        for (name in listOf("reboot", "shutdown", "halt", "poweroff", "recovery")) put(name, "Memulai ulang atau mematikan HP")
+        for (name in listOf("reboot", "shutdown", "halt", "poweroff", "recovery")) put(name, "HP dimulai ulang atau mati. Pekerjaan yang belum disimpan hilang")
         for (name in listOf("kill", "killall", "pkill")) put(name, STOPS)
         put("setprop", SETTING)
         put("setenforce", "Mengubah perlindungan Android")
@@ -138,7 +204,7 @@ object TerminalRules {
         Triple(setOf("content"), listOf("delete", "update", "insert"), "Mengubah data di HP"),
         Triple(setOf("appops"), listOf("set", "reset"), SETTING),
         Triple(setOf("am", "activity"), listOf("force-stop", "kill*", "stop-user", "switch-user", "crash"), STOPS),
-        Triple(setOf("svc"), listOf("disable", "reboot", "shutdown"), SETTING),
+        Triple(setOf("svc"), listOf("usb", "nfc", "reboot", "shutdown"), SETTING),
         Triple(setOf("sm"), listOf("partition", "format", "forget", "unmount"), FORMAT),
         Triple(setOf("locksettings", "lock_settings"), listOf("clear", "set-*"), "Mengubah kunci layar HP"),
         Triple(setOf("dpm", "device_policy"), listOf("set-*", "remove-*"), "Mengubah pengelola HP"),

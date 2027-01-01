@@ -20,16 +20,17 @@ void main() {
   test('kode ANSI dibuang di potongan mana pun, warnanya dipakai', () {
     const text = '\x1b[1;31mgagal\x1b[0m oke\x1b[2J\x1b]0;judul\x07\x1b(B!\n';
     for (var cut = 0; cut <= text.length; cut++) {
-      expect(read([text.substring(0, cut), text.substring(cut)]), ['gagal oke!']);
+      expect(read([text.substring(0, cut), text.substring(cut)]), [
+        'gagal oke!',
+      ]);
     }
     final block = TerminalLog().begin(1, 'x')
       ..add('$text\x1b[38;5;2mhijau\x1b[38;2;1;2;3mlain', error: false);
     final spans = block.lines.first.spans;
-    expect((spans.first.text, spans.first.color, spans.first.bold), (
-      'gagal',
-      1,
-      true,
-    ));
+    expect(
+      (spans.first.text, spans.first.color, spans.first.bold),
+      ('gagal', 1, true),
+    );
     expect(spans.last.color, isNull);
     expect(block.lines.last.spans.first.color, 2);
   });
@@ -39,15 +40,16 @@ void main() {
       ..add('sete', error: false)
       ..add('salah\n', error: true)
       ..add('ngah\n', error: false);
-    expect([for (final l in block.lines) (l.text, l.error)], [
-      ('setengah', false),
-      ('salah', true),
-    ]);
+    expect(
+      [for (final l in block.lines) (l.text, l.error)],
+      [('setengah', false), ('salah', true)],
+    );
   });
 
   test('baris sangat panjang dipecah di layar tetapi utuh saat disalin', () {
     final long = '${'x' * 1999}😀${'y' * 3000}';
-    final block = TerminalLog().begin(1, 'cat')..add('$long\nz\n', error: false);
+    final block = TerminalLog().begin(1, 'cat')
+      ..add('$long\nz\n', error: false);
     expect(block.lines.length, 4);
     expect(block.total, 2);
     expect(block.copy, '\$ cat\n$long\nz');
