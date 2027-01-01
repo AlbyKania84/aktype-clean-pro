@@ -328,4 +328,25 @@ class PathsTest {
         assertTrue(message { adb.connect(false) }!!.contains("Sandingkan lagi"))
         assertEquals(1, door.opened.size)
     }
+
+    @Test
+    fun `debugging nirkabel tidak dimatikan selama terminal terbuka`() = runBlocking {
+        val door = FakeDoor().apply {
+            wireless = false
+            canToggle = true
+        }
+        val memory = FakeMemory(autoConnect = true)
+        val executor = AdbExecutor(door, memory, scope, idleMs = 20)
+        executor.hold()
+        assertEquals(40001, executor.port())
+        executor.connect(true)
+        executor.afterUse()
+        delay(100)
+        executor.release()
+        assertEquals(listOf(true), door.toggles)
+        executor.unhold()
+        delay(200)
+        assertEquals("kembali seperti semula", listOf(true, false), door.toggles)
+        assertFalse(memory.turnedOn)
+    }
 }

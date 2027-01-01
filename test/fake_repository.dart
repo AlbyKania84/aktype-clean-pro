@@ -932,6 +932,86 @@ class FakeRepository implements CleanerRepository {
   Future<String?> allowRestart(String packageName) async =>
       _change('allow $packageName', () => load.prevented = []);
 
+  // Terminal ADB
+  TerminalInfo terminal = TerminalInfo(
+    path: ShellPath.adb,
+    root: false,
+    locked: false,
+    hasPattern: false,
+    protected: false,
+    noticeSeen: true,
+    textSize: 13,
+    history: ['id', 'df -h'],
+  );
+  TerminalCheck Function(String text) terminalCheck = (text) =>
+      TerminalCheck(command: text, risks: []);
+  TerminalStart terminalStart = TerminalStart(
+    path: ShellPath.adb,
+    root: false,
+    fresh: false,
+  );
+  final terminalCalls = <String>[];
+  final terminalEvents = StreamController<TerminalOutput>.broadcast();
+
+  void terminalSays(
+    int run,
+    String text, {
+    String errors = '',
+    TerminalEnd? end,
+  }) => terminalEvents.add(
+    TerminalOutput(
+      run: run,
+      pieces: [
+        if (text.isNotEmpty) TerminalPiece(text: text, error: false),
+        if (errors.isNotEmpty) TerminalPiece(text: errors, error: true),
+      ],
+      end: end,
+    ),
+  );
+
+  @override
+  Future<TerminalInfo> openTerminal() async {
+    terminalCalls.add('buka');
+    return terminal;
+  }
+
+  @override
+  Future<void> closeTerminal() async => terminalCalls.add('tutup');
+  @override
+  Future<TerminalCheck> checkTerminal(String text) async => terminalCheck(text);
+  @override
+  Future<TerminalStart> runTerminal(
+    int run,
+    String text, {
+    required bool confirmed,
+  }) async {
+    terminalCalls.add('jalan $run ${confirmed ? 'disetujui ' : ''}$text');
+    return terminalStart;
+  }
+
+  @override
+  Future<void> stopTerminal() async => terminalCalls.add('henti');
+  @override
+  Future<void> acceptTerminalNotice() async => terminalCalls.add('mengerti');
+  @override
+  Future<void> clearTerminalHistory() async =>
+      terminalCalls.add('hapus riwayat');
+  @override
+  Future<void> setTerminalTextSize(int size) async =>
+      terminalCalls.add('huruf $size');
+  @override
+  Future<String?> setTerminalProtected(bool protected) async {
+    terminalCalls.add('lindungi $protected');
+    terminal.protected = protected;
+    return null;
+  }
+
+  @override
+  Future<void> shareText(String text) async =>
+      terminalCalls.add('bagikan $text');
+  @override
+  Stream<TerminalOutput> terminalOutput() => terminalEvents.stream;
+
   LockOverview lock = sampleLock();
   final lockChanges = <String>[];
   String? lockProblem;

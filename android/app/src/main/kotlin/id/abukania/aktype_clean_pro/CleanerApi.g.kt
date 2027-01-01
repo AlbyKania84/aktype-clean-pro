@@ -5266,6 +5266,313 @@ data class GameReports (
     return "GameReports(withMode=$withMode, withoutMode=$withoutMode)"
   }
 }
+
+/**
+ * Keadaan Terminal ADB. [locked] berarti polanya perlu dibuka dulu.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TerminalInfo (
+  /** Jalur yang tersambung, atau yang akan dicoba pertama. Null bila belum ada. */
+  val path: ShellPath? = null,
+  val root: Boolean,
+  val locked: Boolean,
+  val hasPattern: Boolean,
+  val protected: Boolean,
+  val noticeSeen: Boolean,
+  val textSize: Long,
+  /** Terlama lebih dulu. */
+  val history: List<String>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TerminalInfo {
+      val path = pigeonVar_list[0] as ShellPath?
+      val root = pigeonVar_list[1] as Boolean
+      val locked = pigeonVar_list[2] as Boolean
+      val hasPattern = pigeonVar_list[3] as Boolean
+      val protected = pigeonVar_list[4] as Boolean
+      val noticeSeen = pigeonVar_list[5] as Boolean
+      val textSize = pigeonVar_list[6] as Long
+      val history = pigeonVar_list[7] as List<String>
+      return TerminalInfo(path, root, locked, hasPattern, protected, noticeSeen, textSize, history)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      path,
+      root,
+      locked,
+      hasPattern,
+      protected,
+      noticeSeen,
+      textSize,
+      history,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TerminalInfo
+    return CleanerApiPigeonUtils.deepEquals(this.path, other.path) && CleanerApiPigeonUtils.deepEquals(this.root, other.root) && CleanerApiPigeonUtils.deepEquals(this.locked, other.locked) && CleanerApiPigeonUtils.deepEquals(this.hasPattern, other.hasPattern) && CleanerApiPigeonUtils.deepEquals(this.protected, other.protected) && CleanerApiPigeonUtils.deepEquals(this.noticeSeen, other.noticeSeen) && CleanerApiPigeonUtils.deepEquals(this.textSize, other.textSize) && CleanerApiPigeonUtils.deepEquals(this.history, other.history)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.path)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.root)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.locked)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.hasPattern)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.protected)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.noticeSeen)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.textSize)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.history)
+    return result
+  }
+  override fun toString(): String {
+    return "TerminalInfo(path=$path, root=$root, locked=$locked, hasPattern=$hasPattern, protected=$protected, noticeSeen=$noticeSeen, textSize=$textSize, history=$history)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TerminalCheck (
+  /** Yang akan benar-benar dijalankan, tanpa awalan adb shell. */
+  val command: String,
+  val refusal: String? = null,
+  val risks: List<String>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TerminalCheck {
+      val command = pigeonVar_list[0] as String
+      val refusal = pigeonVar_list[1] as String?
+      val risks = pigeonVar_list[2] as List<String>
+      return TerminalCheck(command, refusal, risks)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      command,
+      refusal,
+      risks,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TerminalCheck
+    return CleanerApiPigeonUtils.deepEquals(this.command, other.command) && CleanerApiPigeonUtils.deepEquals(this.refusal, other.refusal) && CleanerApiPigeonUtils.deepEquals(this.risks, other.risks)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.command)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.refusal)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.risks)
+    return result
+  }
+  override fun toString(): String {
+    return "TerminalCheck(command=$command, refusal=$refusal, risks=$risks)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TerminalStart (
+  /** Terisi bila perintahnya tidak dijalankan. */
+  val problem: String? = null,
+  val path: ShellPath? = null,
+  val root: Boolean,
+  /** Sambungan lama putus, jadi folder kerja dan variabelnya mulai dari awal. */
+  val fresh: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TerminalStart {
+      val problem = pigeonVar_list[0] as String?
+      val path = pigeonVar_list[1] as ShellPath?
+      val root = pigeonVar_list[2] as Boolean
+      val fresh = pigeonVar_list[3] as Boolean
+      return TerminalStart(problem, path, root, fresh)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      problem,
+      path,
+      root,
+      fresh,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TerminalStart
+    return CleanerApiPigeonUtils.deepEquals(this.problem, other.problem) && CleanerApiPigeonUtils.deepEquals(this.path, other.path) && CleanerApiPigeonUtils.deepEquals(this.root, other.root) && CleanerApiPigeonUtils.deepEquals(this.fresh, other.fresh)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.problem)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.path)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.root)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.fresh)
+    return result
+  }
+  override fun toString(): String {
+    return "TerminalStart(problem=$problem, path=$path, root=$root, fresh=$fresh)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TerminalPiece (
+  val text: String,
+  val error: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TerminalPiece {
+      val text = pigeonVar_list[0] as String
+      val error = pigeonVar_list[1] as Boolean
+      return TerminalPiece(text, error)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      text,
+      error,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TerminalPiece
+    return CleanerApiPigeonUtils.deepEquals(this.text, other.text) && CleanerApiPigeonUtils.deepEquals(this.error, other.error)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.text)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.error)
+    return result
+  }
+  override fun toString(): String {
+    return "TerminalPiece(text=$text, error=$error)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TerminalOutput (
+  val run: Long,
+  val pieces: List<TerminalPiece>,
+  val end: TerminalEnd? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TerminalOutput {
+      val run = pigeonVar_list[0] as Long
+      val pieces = pigeonVar_list[1] as List<TerminalPiece>
+      val end = pigeonVar_list[2] as TerminalEnd?
+      return TerminalOutput(run, pieces, end)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      run,
+      pieces,
+      end,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TerminalOutput
+    return CleanerApiPigeonUtils.deepEquals(this.run, other.run) && CleanerApiPigeonUtils.deepEquals(this.pieces, other.pieces) && CleanerApiPigeonUtils.deepEquals(this.end, other.end)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.run)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.pieces)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.end)
+    return result
+  }
+  override fun toString(): String {
+    return "TerminalOutput(run=$run, pieces=$pieces, end=$end)"
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class TerminalEnd (
+  val exitCode: Long? = null,
+  val stopped: Boolean,
+  val durationMs: Long,
+  val folder: String? = null,
+  val problem: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TerminalEnd {
+      val exitCode = pigeonVar_list[0] as Long?
+      val stopped = pigeonVar_list[1] as Boolean
+      val durationMs = pigeonVar_list[2] as Long
+      val folder = pigeonVar_list[3] as String?
+      val problem = pigeonVar_list[4] as String?
+      return TerminalEnd(exitCode, stopped, durationMs, folder, problem)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      exitCode,
+      stopped,
+      durationMs,
+      folder,
+      problem,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TerminalEnd
+    return CleanerApiPigeonUtils.deepEquals(this.exitCode, other.exitCode) && CleanerApiPigeonUtils.deepEquals(this.stopped, other.stopped) && CleanerApiPigeonUtils.deepEquals(this.durationMs, other.durationMs) && CleanerApiPigeonUtils.deepEquals(this.folder, other.folder) && CleanerApiPigeonUtils.deepEquals(this.problem, other.problem)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.exitCode)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.stopped)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.durationMs)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.folder)
+    result = 31 * result + CleanerApiPigeonUtils.deepHash(this.problem)
+    return result
+  }
+  override fun toString(): String {
+    return "TerminalEnd(exitCode=$exitCode, stopped=$stopped, durationMs=$durationMs, folder=$folder, problem=$problem)"
+  }
+}
 private open class CleanerApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -5759,6 +6066,36 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
           GameReports.fromList(it)
         }
       }
+      227.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TerminalInfo.fromList(it)
+        }
+      }
+      228.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TerminalCheck.fromList(it)
+        }
+      }
+      229.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TerminalStart.fromList(it)
+        }
+      }
+      230.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TerminalPiece.fromList(it)
+        }
+      }
+      231.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TerminalOutput.fromList(it)
+        }
+      }
+      232.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          TerminalEnd.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -6156,6 +6493,30 @@ private open class CleanerApiPigeonCodec : StandardMessageCodec() {
         stream.write(226)
         writeValue(stream, value.toList())
       }
+      is TerminalInfo -> {
+        stream.write(227)
+        writeValue(stream, value.toList())
+      }
+      is TerminalCheck -> {
+        stream.write(228)
+        writeValue(stream, value.toList())
+      }
+      is TerminalStart -> {
+        stream.write(229)
+        writeValue(stream, value.toList())
+      }
+      is TerminalPiece -> {
+        stream.write(230)
+        writeValue(stream, value.toList())
+      }
+      is TerminalOutput -> {
+        stream.write(231)
+        writeValue(stream, value.toList())
+      }
+      is TerminalEnd -> {
+        stream.write(232)
+        writeValue(stream, value.toList())
+      }
       else -> super.writeValue(stream, value)
     }
   }
@@ -6313,6 +6674,19 @@ interface CleanerHostApi {
   fun fpsPreview(look: FpsLook, fps: Double, tenthsCelsius: Long): ByteArray
   /** Null bila setelan HP dari sesi lama sudah kembali. */
   suspend fun retryGameRestore(): String?
+  /** Selama terbuka, debugging nirkabel tidak dimatikan. Belum menyambung apa pun. */
+  suspend fun openTerminal(): TerminalInfo
+  fun closeTerminal()
+  fun checkTerminal(text: String): TerminalCheck
+  /** Diperiksa ulang di sini. Yang berisiko ditolak bila belum [confirmed]. */
+  suspend fun runTerminal(run: Long, text: String, confirmed: Boolean): TerminalStart
+  fun stopTerminal()
+  fun acceptTerminalNotice()
+  fun clearTerminalHistory()
+  fun setTerminalTextSize(size: Long)
+  fun setTerminalProtected(protected: Boolean): String?
+  fun shareText(text: String)
+  fun terminalOutput(sink: CleanerApiPigeonEventSink<TerminalOutput>): AutoCloseable?
   fun progress(sink: CleanerApiPigeonEventSink<WorkProgress>): AutoCloseable?
   fun gameStatus(sink: CleanerApiPigeonEventSink<GameStatus>): AutoCloseable?
   fun analyzeProgress(sink: CleanerApiPigeonEventSink<AnalyzeProgress>): AutoCloseable?
@@ -8016,6 +8390,186 @@ interface CleanerHostApi {
           channel.setMessageHandler(null)
         }
       }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openTerminal$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.openTerminal())
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.closeTerminal$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.closeTerminal()
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.checkTerminal$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val textArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.checkTerminal(textArg))
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.runTerminal$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val runArg = args[0] as Long
+            val textArg = args[1] as String
+            val confirmedArg = args[2] as Boolean
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.runTerminal(runArg, textArg, confirmedArg))
+              } catch (exception: Throwable) {
+                CleanerApiPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.stopTerminal$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.stopTerminal()
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.acceptTerminalNotice$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.acceptTerminalNotice()
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clearTerminalHistory$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.clearTerminalHistory()
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setTerminalTextSize$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sizeArg = args[0] as Long
+            val wrapped: List<Any?> = try {
+              api.setTerminalTextSize(sizeArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setTerminalProtected$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val protectedArg = args[0] as Boolean
+            val wrapped: List<Any?> = try {
+              listOf(api.setTerminalProtected(protectedArg))
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.shareText$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val textArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              api.shareText(textArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              CleanerApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      streamRegistry.setUpCallbackChannel<TerminalOutput>(
+        binaryMessenger,
+        "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.terminalOutput$separatedMessageChannelSuffix",
+        codec,
+        if (api == null) null else { _, sink ->
+          api.terminalOutput(sink)
+        },
+      )
       streamRegistry.setUpCallbackChannel<WorkProgress>(
         binaryMessenger,
         "dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.progress$separatedMessageChannelSuffix",

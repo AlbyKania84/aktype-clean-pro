@@ -24,6 +24,7 @@ class Palette {
     required this.other,
     required this.hot,
     required this.flash,
+    required this.failure,
   });
 
   final Brightness brightness;
@@ -58,6 +59,9 @@ class Palette {
   final Color hot;
   final Color flash;
 
+  /// Tulisan kesalahan di Terminal.
+  final Color failure;
+
   static const dark = Palette(
     brightness: Brightness.dark,
     ink: Color(0xFF04060C),
@@ -80,6 +84,7 @@ class Palette {
     other: Color(0xFFF3C9DC),
     hot: Color(0xFFF3F7FF),
     flash: Color(0xFFF3F7FF),
+    failure: Color(0xFFFF8A8A),
   );
 
   /// Hitam murni sampai ke kartu, tanpa sapuan cahaya, supaya pikselnya mati.
@@ -105,6 +110,7 @@ class Palette {
     other: Color(0xFFF3C9DC),
     hot: Color(0xFFF3F7FF),
     flash: Color(0xFFF3F7FF),
+    failure: Color(0xFFFF8A8A),
   );
 
   /// Cahaya yang menambah terang tidak terlihat di latar putih, jadi warnanya
@@ -131,6 +137,7 @@ class Palette {
     other: Color(0xFF8D6E63),
     hot: Color(0xFF7A2FC4),
     flash: Color(0xFF007A6B),
+    failure: Color(0xFFB3261E),
   );
 }
 
@@ -168,6 +175,7 @@ abstract final class Neon {
   static Color get other => _now.other;
   static Color get hot => _now.hot;
   static Color get flash => _now.flash;
+  static Color get failure => _now.failure;
 
   /// Warna partikel sampah.
   static List<Color> get particles => [magenta, orange, violet];

@@ -15,6 +15,9 @@ import io.flutter.embedding.engine.FlutterEngine
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -52,6 +55,75 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     private val preferences by lazy { getSharedPreferences("aktype", Context.MODE_PRIVATE) }
 
     private val appearance by lazy { Appearance(this) }
+
+    private var terminalSink: CleanerApiPigeonEventSink<TerminalOutput>? = null
+    private val terminalStore by lazy { TerminalPreferences(applicationContext) }
+    private val terminalScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val terminal by lazy {
+        Terminal(paths.terminalRoute, terminalStore, terminalScope, refusal = {
+            when {
+                !gaming.visible -> "Perintah hanya bisa dimulai dari layar Terminal"
+                terminalLocked -> "Buka kuncinya dulu"
+                else -> null
+            }
+        }) { terminalSink?.success(it) }
+    }
+    private val terminalLocked get() = terminalStore.protect && !locks.mayChange
+
+    override suspend fun openTerminal(): TerminalInfo {
+        terminal.open()
+        return TerminalInfo(
+            path = terminal.path,
+            root = terminal.root,
+            locked = terminalLocked,
+            hasPattern = locks.vault.hasPattern,
+            protected = terminalStore.protect && locks.vault.hasPattern,
+            noticeSeen = terminalStore.noticeSeen,
+            textSize = terminalStore.textSize.toLong(),
+            history = if (terminalLocked) emptyList() else terminalStore.history,
+        )
+    }
+
+    override fun closeTerminal() {
+        terminal.close()
+    }
+
+    override fun checkTerminal(text: String): TerminalCheck = when (val input = TerminalRules.prepare(text)) {
+        is TerminalInput.Explained -> TerminalCheck(text, input.reason, emptyList())
+        is TerminalInput.Ready -> TerminalCheck(input.command, null, TerminalRules.risks(input.command))
+    }
+
+    override suspend fun runTerminal(run: Long, text: String, confirmed: Boolean): TerminalStart =
+        terminal.run(run, text, confirmed)
+
+    override fun stopTerminal() = terminal.stop()
+
+    override fun acceptTerminalNotice() {
+        terminalStore.noticeSeen = true
+    }
+
+    override fun clearTerminalHistory() {
+        if (!terminalLocked) terminalStore.history = emptyList()
+    }
+
+    override fun setTerminalTextSize(size: Long) {
+        terminalStore.textSize = size.toInt()
+    }
+
+    override fun setTerminalProtected(protected: Boolean): String? = when {
+        !locks.vault.hasPattern -> "Buat pola dulu di Izin aplikasi, tab Kunci"
+        !locks.mayChange -> "Buka kuncinya dulu"
+        else -> null.also { terminalStore.protect = protected }
+    }
+
+    override fun shareText(text: String) = startActivity(
+        Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null),
+    )
+
+    override fun terminalOutput(sink: CleanerApiPigeonEventSink<TerminalOutput>): AutoCloseable {
+        terminalSink = sink
+        return AutoCloseable { if (terminalSink === sink) terminalSink = null }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -238,7 +310,12 @@ class MainActivity : FlutterActivity(), CleanerHostApi {
     }
 
     override fun onDestroy() {
-        if (isFinishing && !gaming.releaseWhenDone()) paths.release()
+        val release = isFinishing && !gaming.releaseWhenDone()
+        val closed = terminal.close()
+        terminalScope.launch {
+            closed.join()
+            if (release) paths.release()
+        }
         super.onDestroy()
     }
 

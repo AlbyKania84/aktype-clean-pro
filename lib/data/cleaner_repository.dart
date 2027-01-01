@@ -155,6 +155,21 @@ abstract interface class CleanerRepository {
 
   /// Keadaan sekarang dikirim segera setelah didengarkan.
   Stream<GameStatus> gameStatus();
+  Future<TerminalInfo> openTerminal();
+  Future<void> closeTerminal();
+  Future<TerminalCheck> checkTerminal(String text);
+  Future<TerminalStart> runTerminal(
+    int run,
+    String text, {
+    required bool confirmed,
+  });
+  Future<void> stopTerminal();
+  Future<void> acceptTerminalNotice();
+  Future<void> clearTerminalHistory();
+  Future<void> setTerminalTextSize(int size);
+  Future<String?> setTerminalProtected(bool protected);
+  Future<void> shareText(String text);
+  Stream<TerminalOutput> terminalOutput();
 }
 
 class AndroidCleanerRepository implements CleanerRepository {
@@ -381,6 +396,35 @@ class AndroidCleanerRepository implements CleanerRepository {
   Future<int> uptimeMs() => _guard(_api.uptimeMs);
   @override
   Stream<SensorLive> sensors() => _api.sensors();
+  @override
+  Future<TerminalInfo> openTerminal() => _guard(_api.openTerminal);
+  @override
+  Future<void> closeTerminal() => _guard(_api.closeTerminal);
+  @override
+  Future<TerminalCheck> checkTerminal(String text) =>
+      _guard(() => _api.checkTerminal(text));
+  @override
+  Future<TerminalStart> runTerminal(
+    int run,
+    String text, {
+    required bool confirmed,
+  }) => _guard(() => _api.runTerminal(run, text, confirmed));
+  @override
+  Future<void> stopTerminal() => _guard(_api.stopTerminal);
+  @override
+  Future<void> acceptTerminalNotice() => _guard(_api.acceptTerminalNotice);
+  @override
+  Future<void> clearTerminalHistory() => _guard(_api.clearTerminalHistory);
+  @override
+  Future<void> setTerminalTextSize(int size) =>
+      _guard(() => _api.setTerminalTextSize(size));
+  @override
+  Future<String?> setTerminalProtected(bool protected) =>
+      _guard(() => _api.setTerminalProtected(protected));
+  @override
+  Future<void> shareText(String text) => _guard(() => _api.shareText(text));
+  @override
+  Stream<TerminalOutput> terminalOutput() => _api.terminalOutput();
   @override
   Future<GameOverview> gameOverview() => _guard(_api.gameOverview);
   @override

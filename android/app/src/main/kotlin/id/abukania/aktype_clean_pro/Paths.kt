@@ -48,6 +48,24 @@ class Paths private constructor(context: Context) {
     ) { choice }
     val adbDoor: AdbDoor get() = door
 
+    /** Membuka proses terminal lewat jalur pertama yang berhasil, dengan aturan pilihan yang sama. */
+    val terminalRoute = TerminalRoute(
+        { ShellAccess.candidates(choice) { path ->
+            when (path) {
+                ShellPath.SHIZUKU -> shizuku.isConfigured
+                ShellPath.ADB -> adb.isConfigured
+                ShellPath.ROOT -> root.isConfigured
+            }
+        } },
+        hold = { on -> if (on) adb.hold() else adb.unhold() },
+    ) { path ->
+        when (path) {
+            ShellPath.SHIZUKU -> shizuku.openTerminal()
+            ShellPath.ADB -> adb.port().let { port -> withContext(Dispatchers.IO) { client.openTerminal(port) } }
+            ShellPath.ROOT -> withContext(Dispatchers.IO) { root.openTerminal() }
+        }
+    }
+
     init {
         // Aplikasi sempat dihentikan sebelum mengembalikan pengaturan.
         if (memory.turnedOn) release()
@@ -182,6 +200,14 @@ class RootExecutor(
 
     override suspend fun connect(mayEnable: Boolean): ShellOperations = withContext(Dispatchers.IO) {
         session?.takeIf { it.isAlive } ?: start().also { session = it }
+    }
+
+    /** Perintahnya diberi waktu berhenti sendiri setelah masukannya ditutup. */
+    fun openTerminal(): TerminalSession {
+        val process = ProcessBuilder("su", "-c", TerminalMain.command(context.applicationInfo.sourceDir)).start()
+        return TerminalSession(process.inputStream, process.outputStream, "root", startTimeoutMs = 40_000) {
+            if (!process.waitFor(6, TimeUnit.SECONDS)) process.destroyForcibly()
+        }
     }
 
     private fun start(): RemoteOperations {

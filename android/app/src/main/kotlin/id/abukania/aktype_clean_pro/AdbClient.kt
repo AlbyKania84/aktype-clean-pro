@@ -127,7 +127,12 @@ class LoopbackManager(
 }
 
 class AdbClient(private val context: Context) {
-    private val manager by lazy { AdbKeys(context).run { LoopbackManager(privateKey, certificate) } }
+    private val manager by lazy(::newManager)
+
+    /** Sambungan sendiri, supaya pembersih dan terminal tidak saling memutus. */
+    private val terminalManager by lazy(::newManager)
+
+    private fun newManager() = AdbKeys(context).run { LoopbackManager(privateKey, certificate) }
 
     /** Kode salah membuat ADB menutup sambungan tanpa penjelasan. */
     fun pair(port: Int, code: String) {
@@ -141,15 +146,22 @@ class AdbClient(private val context: Context) {
         }
     }
 
-    fun open(port: Int): RemoteOperations {
+    fun open(port: Int): RemoteOperations = connected(manager, port) {
+        val stream = manager.openStream("exec:" + ShellMain.command(context.applicationInfo.sourceDir))
+        RemoteOperations(stream.openInputStream(), stream.openOutputStream(), "ADB") { manager.disconnect() }
+    }
+
+    fun openTerminal(port: Int): TerminalSession = connected(terminalManager, port) {
+        val stream = terminalManager.openStream("exec:" + TerminalMain.command(context.applicationInfo.sourceDir))
+        TerminalSession(stream.openInputStream(), stream.openOutputStream(), "ADB") { terminalManager.disconnect() }
+    }
+
+    private fun <T> connected(manager: LoopbackManager, port: Int, use: () -> T): T {
         try {
             manager.disconnect()
             manager.connect(Loopback.HOST, port)
             if (!manager.isConnected) throw IOException("ADB tidak merespons")
-            val stream = manager.openStream("exec:" + ShellMain.command(context.applicationInfo.sourceDir))
-            return RemoteOperations(stream.openInputStream(), stream.openOutputStream(), "ADB") {
-                manager.disconnect()
-            }
+            return use()
         } catch (e: AdbPairingRequiredException) {
             throw AdbNotPairedException().initCause(e)
         } catch (e: AdbAuthenticationFailedException) {

@@ -5,10 +5,14 @@ import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.IBinder
+import android.os.ParcelFileDescriptor
+import android.os.RemoteException
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 
@@ -76,12 +80,39 @@ class ShizukuGateway(private val context: Context) : ShellExecutor {
     }
 
     private var cleaner: IBinder? = null
+    private var terminal: IBinder? = null
 
-    override suspend fun connect(mayEnable: Boolean): ShellOperations {
-        val binder = cleaner?.takeIf { it.pingBinder() }
+    suspend fun openTerminal(): TerminalSession {
+        val binder = alive(terminal) { bind(TerminalService::class.java, "terminal") }
+        terminal = binder
+        return withContext(Dispatchers.IO) {
+            val (theirInput, ourOutput) = ParcelFileDescriptor.createPipe()
+            val (ourInput, theirOutput) = ParcelFileDescriptor.createPipe()
+            val input = ParcelFileDescriptor.AutoCloseInputStream(ourInput)
+            val output = ParcelFileDescriptor.AutoCloseOutputStream(ourOutput)
+            try {
+                ITerminalService.Stub.asInterface(binder).open(theirInput, theirOutput)
+            } catch (e: RemoteException) {
+                input.close()
+                output.close()
+                throw IOException("Sambungan Shizuku terputus", e)
+            } finally {
+                theirInput.close()
+                theirOutput.close()
+            }
+            // Pipa bacanya tertutup sendiri begitu proses di seberang selesai.
+            TerminalSession(input, output, "Shizuku") { }
+        }
+    }
+
+    private suspend fun alive(known: IBinder?, bind: suspend () -> IBinder): IBinder =
+        known?.takeIf { it.pingBinder() }
             ?: withTimeoutOrNull(BIND_TIMEOUT_MS) { bind() }
             ?: withTimeoutOrNull(BIND_TIMEOUT_MS) { bind() }
             ?: throw IOException("Layanan Shizuku tidak merespons")
+
+    override suspend fun connect(mayEnable: Boolean): ShellOperations {
+        val binder = alive(cleaner) { bind(ShellCleaner::class.java, "cleaner") }
         cleaner = binder
         return ShizukuOperations(IShellCleaner.Stub.asInterface(binder))
     }
@@ -89,13 +120,13 @@ class ShizukuGateway(private val context: Context) : ShellExecutor {
     // Sambungan sengaja tidak dilepas di antara dua pemakaian. Shizuku menyimpan satu
     // sambungan per tag, jadi kabar matinya layanan lama bisa menghapus sambungan baru
     // yang dibuka tepat sesudahnya. Karena daemon(false), layanan berhenti bersama aplikasi.
-    private suspend fun bind(): IBinder {
+    private suspend fun bind(service: Class<*>, name: String): IBinder {
         val args = Shizuku.UserServiceArgs(
-            ComponentName(context.packageName, ShellCleaner::class.java.name),
+            ComponentName(context.packageName, service.name),
         )
             .daemon(false)
-            .tag("cleaner")
-            .processNameSuffix("cleaner")
+            .tag(name)
+            .processNameSuffix(name)
             .debuggable(BuildConfig.DEBUG)
             .version(BuildConfig.VERSION_CODE)
 

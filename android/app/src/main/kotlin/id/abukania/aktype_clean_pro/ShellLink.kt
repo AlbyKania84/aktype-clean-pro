@@ -42,11 +42,13 @@ object ShellMain {
         exitProcess(0)
     }
 
-    /** Satu-satunya perintah yang dikirim ke ADB atau su. */
-    fun command(apkPath: String): String {
+    fun command(apkPath: String) = launch(apkPath, "aktype_cleaner", "ShellMain")
+
+    /** Satu-satunya bentuk perintah yang dikirim ke ADB atau su. [name] dan [main] selalu tetap. */
+    fun launch(apkPath: String, name: String, main: String): String {
         require(safePath.matches(apkPath)) { "Lokasi aplikasi tidak wajar" }
-        return "CLASSPATH='$apkPath' exec app_process /system/bin --nice-name=aktype_cleaner " +
-            "id.abukania.aktype_clean_pro.ShellMain 2>/dev/null"
+        return "CLASSPATH='$apkPath' exec app_process /system/bin --nice-name=$name " +
+            "id.abukania.aktype_clean_pro.$main 2>/dev/null"
     }
 
     private val safePath = Regex("/[A-Za-z0-9/_.=~+-]+\\.apk")
@@ -60,8 +62,7 @@ object ShellLink {
     fun serve(input: InputStream, output: OutputStream, work: ShellOperations) {
         val requests = DataInputStream(input)
         val replies = DataOutputStream(BufferedOutputStream(output))
-        replies.write(greeting)
-        replies.flush()
+        greet(replies)
         while (true) {
             val code = requests.read()
             if (code < 0) return
@@ -119,6 +120,11 @@ object ShellLink {
             }
             replies.flush()
         }
+    }
+
+    fun greet(output: OutputStream) {
+        output.write(greeting)
+        output.flush()
     }
 
     fun awaitGreeting(input: InputStream) {

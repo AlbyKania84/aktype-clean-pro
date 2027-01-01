@@ -1516,6 +1516,86 @@ class GameReports {
   GameReport? withoutMode;
 }
 
+/// Keadaan Terminal ADB. [locked] berarti polanya perlu dibuka dulu.
+class TerminalInfo {
+  TerminalInfo({
+    this.path,
+    required this.root,
+    required this.locked,
+    required this.hasPattern,
+    required this.protected,
+    required this.noticeSeen,
+    required this.textSize,
+    required this.history,
+  });
+
+  /// Jalur yang tersambung, atau yang akan dicoba pertama. Null bila belum ada.
+  ShellPath? path;
+  bool root;
+  bool locked;
+  bool hasPattern;
+  bool protected;
+  bool noticeSeen;
+  int textSize;
+
+  /// Terlama lebih dulu.
+  List<String> history;
+}
+
+class TerminalCheck {
+  TerminalCheck({required this.command, this.refusal, required this.risks});
+
+  /// Yang akan benar-benar dijalankan, tanpa awalan adb shell.
+  String command;
+  String? refusal;
+  List<String> risks;
+}
+
+class TerminalStart {
+  TerminalStart({
+    this.problem,
+    this.path,
+    required this.root,
+    required this.fresh,
+  });
+
+  /// Terisi bila perintahnya tidak dijalankan.
+  String? problem;
+  ShellPath? path;
+  bool root;
+
+  /// Sambungan lama putus, jadi folder kerja dan variabelnya mulai dari awal.
+  bool fresh;
+}
+
+class TerminalPiece {
+  TerminalPiece({required this.text, required this.error});
+  String text;
+  bool error;
+}
+
+class TerminalOutput {
+  TerminalOutput({required this.run, required this.pieces, this.end});
+  int run;
+  List<TerminalPiece> pieces;
+  TerminalEnd? end;
+}
+
+class TerminalEnd {
+  TerminalEnd({
+    this.exitCode,
+    required this.stopped,
+    required this.durationMs,
+    this.folder,
+    this.problem,
+  });
+  int? exitCode;
+  bool stopped;
+  int durationMs;
+  String? folder;
+  String? problem;
+}
+
 @HostApi()
 abstract class CleanerHostApi {
   @async
@@ -1778,6 +1858,26 @@ abstract class CleanerHostApi {
   /// Null bila setelan HP dari sesi lama sudah kembali.
   @async
   String? retryGameRestore();
+
+  /// Selama terbuka, debugging nirkabel tidak dimatikan. Belum menyambung apa pun.
+  @async
+  TerminalInfo openTerminal();
+  void closeTerminal();
+
+  TerminalCheck checkTerminal(String text);
+
+  /// Diperiksa ulang di sini. Yang berisiko ditolak bila belum [confirmed].
+  @async
+  TerminalStart runTerminal(int run, String text, bool confirmed);
+  void stopTerminal();
+  void acceptTerminalNotice();
+  void clearTerminalHistory();
+  void setTerminalTextSize(int size);
+  String? setTerminalProtected(bool protected);
+  void shareText(String text);
+
+  @asyncCallback
+  Stream<TerminalOutput> terminalOutput();
 
   @asyncCallback
   Stream<WorkProgress> progress();

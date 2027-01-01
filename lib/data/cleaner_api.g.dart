@@ -5778,6 +5778,365 @@ class GameReports {
   }
 }
 
+/// Keadaan Terminal ADB. [locked] berarti polanya perlu dibuka dulu.
+class TerminalInfo {
+  TerminalInfo({
+    this.path,
+    required this.root,
+    required this.locked,
+    required this.hasPattern,
+    required this.protected,
+    required this.noticeSeen,
+    required this.textSize,
+    required this.history,
+  });
+
+  /// Jalur yang tersambung, atau yang akan dicoba pertama. Null bila belum ada.
+  ShellPath? path;
+
+  bool root;
+
+  bool locked;
+
+  bool hasPattern;
+
+  bool protected;
+
+  bool noticeSeen;
+
+  int textSize;
+
+  /// Terlama lebih dulu.
+  List<String> history;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      path,
+      root,
+      locked,
+      hasPattern,
+      protected,
+      noticeSeen,
+      textSize,
+      history,
+    ];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TerminalInfo decode(Object result) {
+    result as List<Object?>;
+    return TerminalInfo(
+      path: result[0] as ShellPath?,
+      root: result[1]! as bool,
+      locked: result[2]! as bool,
+      hasPattern: result[3]! as bool,
+      protected: result[4]! as bool,
+      noticeSeen: result[5]! as bool,
+      textSize: result[6]! as int,
+      history: (result[7]! as List<Object?>).cast<String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TerminalInfo || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(path, other.path) &&
+        _deepEquals(root, other.root) &&
+        _deepEquals(locked, other.locked) &&
+        _deepEquals(hasPattern, other.hasPattern) &&
+        _deepEquals(protected, other.protected) &&
+        _deepEquals(noticeSeen, other.noticeSeen) &&
+        _deepEquals(textSize, other.textSize) &&
+        _deepEquals(history, other.history);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TerminalInfo(path: $path, root: $root, locked: $locked, hasPattern: $hasPattern, protected: $protected, noticeSeen: $noticeSeen, textSize: $textSize, history: $history)';
+  }
+}
+
+class TerminalCheck {
+  TerminalCheck({required this.command, this.refusal, required this.risks});
+
+  /// Yang akan benar-benar dijalankan, tanpa awalan adb shell.
+  String command;
+
+  String? refusal;
+
+  List<String> risks;
+
+  List<Object?> _toList() {
+    return <Object?>[command, refusal, risks];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TerminalCheck decode(Object result) {
+    result as List<Object?>;
+    return TerminalCheck(
+      command: result[0]! as String,
+      refusal: result[1] as String?,
+      risks: (result[2]! as List<Object?>).cast<String>(),
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TerminalCheck || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(command, other.command) &&
+        _deepEquals(refusal, other.refusal) &&
+        _deepEquals(risks, other.risks);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TerminalCheck(command: $command, refusal: $refusal, risks: $risks)';
+  }
+}
+
+class TerminalStart {
+  TerminalStart({
+    this.problem,
+    this.path,
+    required this.root,
+    required this.fresh,
+  });
+
+  /// Terisi bila perintahnya tidak dijalankan.
+  String? problem;
+
+  ShellPath? path;
+
+  bool root;
+
+  /// Sambungan lama putus, jadi folder kerja dan variabelnya mulai dari awal.
+  bool fresh;
+
+  List<Object?> _toList() {
+    return <Object?>[problem, path, root, fresh];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TerminalStart decode(Object result) {
+    result as List<Object?>;
+    return TerminalStart(
+      problem: result[0] as String?,
+      path: result[1] as ShellPath?,
+      root: result[2]! as bool,
+      fresh: result[3]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TerminalStart || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(problem, other.problem) &&
+        _deepEquals(path, other.path) &&
+        _deepEquals(root, other.root) &&
+        _deepEquals(fresh, other.fresh);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TerminalStart(problem: $problem, path: $path, root: $root, fresh: $fresh)';
+  }
+}
+
+class TerminalPiece {
+  TerminalPiece({required this.text, required this.error});
+
+  String text;
+
+  bool error;
+
+  List<Object?> _toList() {
+    return <Object?>[text, error];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TerminalPiece decode(Object result) {
+    result as List<Object?>;
+    return TerminalPiece(text: result[0]! as String, error: result[1]! as bool);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TerminalPiece || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(text, other.text) && _deepEquals(error, other.error);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TerminalPiece(text: $text, error: $error)';
+  }
+}
+
+class TerminalOutput {
+  TerminalOutput({required this.run, required this.pieces, this.end});
+
+  int run;
+
+  List<TerminalPiece> pieces;
+
+  TerminalEnd? end;
+
+  List<Object?> _toList() {
+    return <Object?>[run, pieces, end];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TerminalOutput decode(Object result) {
+    result as List<Object?>;
+    return TerminalOutput(
+      run: result[0]! as int,
+      pieces: (result[1]! as List<Object?>).cast<TerminalPiece>(),
+      end: result[2] as TerminalEnd?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TerminalOutput || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(run, other.run) &&
+        _deepEquals(pieces, other.pieces) &&
+        _deepEquals(end, other.end);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TerminalOutput(run: $run, pieces: $pieces, end: $end)';
+  }
+}
+
+class TerminalEnd {
+  TerminalEnd({
+    this.exitCode,
+    required this.stopped,
+    required this.durationMs,
+    this.folder,
+    this.problem,
+  });
+
+  int? exitCode;
+
+  bool stopped;
+
+  int durationMs;
+
+  String? folder;
+
+  String? problem;
+
+  List<Object?> _toList() {
+    return <Object?>[exitCode, stopped, durationMs, folder, problem];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static TerminalEnd decode(Object result) {
+    result as List<Object?>;
+    return TerminalEnd(
+      exitCode: result[0] as int?,
+      stopped: result[1]! as bool,
+      durationMs: result[2]! as int,
+      folder: result[3] as String?,
+      problem: result[4] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! TerminalEnd || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(exitCode, other.exitCode) &&
+        _deepEquals(stopped, other.stopped) &&
+        _deepEquals(durationMs, other.durationMs) &&
+        _deepEquals(folder, other.folder) &&
+        _deepEquals(problem, other.problem);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'TerminalEnd(exitCode: $exitCode, stopped: $stopped, durationMs: $durationMs, folder: $folder, problem: $problem)';
+  }
+}
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -6079,6 +6438,24 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is GameReports) {
       buffer.putUint8(226);
       writeValue(buffer, value.encode());
+    } else if (value is TerminalInfo) {
+      buffer.putUint8(227);
+      writeValue(buffer, value.encode());
+    } else if (value is TerminalCheck) {
+      buffer.putUint8(228);
+      writeValue(buffer, value.encode());
+    } else if (value is TerminalStart) {
+      buffer.putUint8(229);
+      writeValue(buffer, value.encode());
+    } else if (value is TerminalPiece) {
+      buffer.putUint8(230);
+      writeValue(buffer, value.encode());
+    } else if (value is TerminalOutput) {
+      buffer.putUint8(231);
+      writeValue(buffer, value.encode());
+    } else if (value is TerminalEnd) {
+      buffer.putUint8(232);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -6309,6 +6686,18 @@ class _PigeonCodec extends StandardMessageCodec {
         return GameReport.decode(readValue(buffer)!);
       case 226:
         return GameReports.decode(readValue(buffer)!);
+      case 227:
+        return TerminalInfo.decode(readValue(buffer)!);
+      case 228:
+        return TerminalCheck.decode(readValue(buffer)!);
+      case 229:
+        return TerminalStart.decode(readValue(buffer)!);
+      case 230:
+        return TerminalPiece.decode(readValue(buffer)!);
+      case 231:
+        return TerminalOutput.decode(readValue(buffer)!);
+      case 232:
+        return TerminalEnd.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -8206,6 +8595,209 @@ class CleanerHostApi {
       isNullValid: true,
     );
     return pigeonVar_replyValue as String?;
+  }
+
+  /// Selama terbuka, debugging nirkabel tidak dimatikan. Belum menyambung apa pun.
+  Future<TerminalInfo> openTerminal() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.openTerminal$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as TerminalInfo;
+  }
+
+  Future<void> closeTerminal() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.closeTerminal$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<TerminalCheck> checkTerminal(String text) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.checkTerminal$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[text],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as TerminalCheck;
+  }
+
+  /// Diperiksa ulang di sini. Yang berisiko ditolak bila belum [confirmed].
+  Future<TerminalStart> runTerminal(
+    int run,
+    String text,
+    bool confirmed,
+  ) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.runTerminal$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[run, text, confirmed],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return pigeonVar_replyValue! as TerminalStart;
+  }
+
+  Future<void> stopTerminal() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.stopTerminal$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> acceptTerminalNotice() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.acceptTerminalNotice$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> clearTerminalHistory() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.clearTerminalHistory$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<void> setTerminalTextSize(int size) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setTerminalTextSize$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[size],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Future<String?> setTerminalProtected(bool protected) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.setTerminalProtected$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[protected],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+    return pigeonVar_replyValue as String?;
+  }
+
+  Future<void> shareText(String text) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.shareText$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
+      <Object?>[text],
+    );
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+    _extractReplyValueOrThrow(
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: true,
+    );
+  }
+
+  Stream<TerminalOutput> terminalOutput() {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.aktype_clean_pro.CleanerHostApi.terminalOutput$pigeonVar_messageChannelSuffix';
+    return _pigeonChannelStream<TerminalOutput>(
+      controlChannelName: pigeonVar_channelName,
+      codec: pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+      arguments: const <Object?>[],
+      decodeEvent: (Object? pigeonVar_event) =>
+          pigeonVar_event! as TerminalOutput,
+    );
   }
 
   Stream<WorkProgress> progress() {

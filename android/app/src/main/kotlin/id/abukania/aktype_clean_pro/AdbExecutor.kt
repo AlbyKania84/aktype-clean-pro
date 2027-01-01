@@ -45,6 +45,9 @@ class AdbExecutor(
     private var session: RemoteOperations? = null
     private var idle: Job? = null
 
+    /** Selama terminal terbuka, debugging nirkabel tidak dimatikan. */
+    @Volatile private var holds = 0
+
     override val isConfigured get() = memory.paired
 
     override suspend fun connect(mayEnable: Boolean): ShellOperations = mutex.withLock {
@@ -90,9 +93,26 @@ class AdbExecutor(
         return door.open(port).also { memory.lastPort = port }
     }
 
+    suspend fun hold() = mutex.withLock {
+        holds++
+        idle?.cancel()
+    }
+
+    suspend fun unhold() {
+        mutex.withLock { if (holds > 0) holds-- }
+        afterUse()
+    }
+
+    /** Port yang sudah terbukti bisa disambung, untuk membuka sambungan kedua. */
+    suspend fun port(): Int {
+        connect(mayEnable = true)
+        afterUse()
+        return memory.lastPort
+    }
+
     override fun afterUse() {
         idle?.cancel()
-        if (!memory.turnedOn) return
+        if (!memory.turnedOn || holds > 0) return
         idle = scope.launch {
             delay(idleMs)
             release()
@@ -107,7 +127,7 @@ class AdbExecutor(
     }
 
     private fun restore() {
-        if (!memory.turnedOn) return
+        if (!memory.turnedOn || holds > 0) return
         if (door.canToggle) door.setWirelessDebugging(false)
         memory.turnedOn = false
         memory.lastPort = 0
